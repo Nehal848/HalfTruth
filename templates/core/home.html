@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PARALLAX // WebSocket Echo{% endblock %}
+
+{% block content %}
+<section
+    x-data="echoTerminal()"
+    class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-6 shadow-xl"
+>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+        <div>
+            <h1 class="text-xl font-semibold text-neutral-100">WebSocket &amp; Redis Channel Test</h1>
+            <p class="text-sm text-neutral-400">
+                Endpoint: <code class="text-emerald-400" x-text="wsUrl"></code>
+            </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-wider">
+            <span
+                class="inline-block w-2.5 h-2.5 rounded-full"
+                :class="{
+                    'bg-emerald-400': status === 'connected',
+                    'bg-amber-400 animate-pulse': status === 'connecting',
+                    'bg-rose-500': status === 'disconnected'
+                }"
+            ></span>
+            <span
+                x-text="status"
+                :class="{
+                    'text-emerald-400': status === 'connected',
+                    'text-amber-400': status === 'connecting',
+                    'text-rose-400': status === 'disconnected'
+                }"
+            ></span>
+        </div>
+    </div>
+
+    <form @submit.prevent="sendEcho" class="flex flex-col sm:flex-row gap-3">
+        <input
+            type="text"
+            x-model="message"
+            placeholder="Type a message..."
+            class="flex-1 bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
+        >
+        <button
+            type="submit"
+            :disabled="status !== 'connected' || !message.trim()"
+            class="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold text-neutral-950 transition"
+        >
+            Send Echo
+        </button>
+        <button
+            type="button"
+            @click="sendBroadcast"
+            :disabled="status !== 'connected' || !message.trim()"
+            class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold text-neutral-950 transition"
+        >
+            Broadcast
+        </button>
+    </form>
+
+    <div class="bg-neutral-950 border border-neutral-800 rounded p-4 h-72 overflow-y-auto space-y-2 text-xs">
+        <template x-if="logs.length === 0">
+            <p class="text-neutral-600">No messages yet.</p>
+        </template>
+        <template x-for="(entry, idx) in logs" :key="idx">
+            <div class="flex gap-2">
+                <span class="text-neutral-600 shrink-0" x-text="entry.time"></span>
+                <span
+                    class="uppercase font-bold shrink-0"
+                    :class="{
+                        'text-sky-400': entry.direction === 'sent',
+                        'text-emerald-400': entry.direction === 'recv',
+                        'text-amber-400': entry.direction === 'sys'
+                    }"
+                    x-text="entry.direction"
+                ></span>
+                <span class="text-neutral-200 break-all" x-text="entry.text"></span>
+            </div>
+        </template>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/echo_test.js' %}"></script>
+{% endblock %}

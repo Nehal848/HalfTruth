@@ -1,0 +1,45 @@
+<section
+    x-show="$store.judge.layout !== 'presenter'"
+    class="bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-[11px]"
+>
+    <div class="flex flex-wrap items-center gap-4">
+        <div>
+            <span class="text-neutral-500 uppercase">Server Ack (n=<span x-text="$store.judge.metrics.ack_ms?.n ?? 0"></span>)</span>
+            <span class="ml-1 font-bold text-emerald-300" x-text="'p50 ' + ($store.judge.metrics.ack_ms?.p50 ?? 0) + 'ms / p95 ' + ($store.judge.metrics.ack_ms?.p95 ?? 0) + 'ms'"></span>
+        </div>
+        <div>
+            <span class="text-neutral-500 uppercase">Pipeline (n=<span x-text="$store.judge.metrics.pipeline_ms?.n ?? 0"></span>)</span>
+            <span class="ml-1 font-bold text-sky-300" x-text="'p50 ' + ($store.judge.metrics.pipeline_ms?.p50 ?? 0) + 'ms / p95 ' + ($store.judge.metrics.pipeline_ms?.p95 ?? 0) + 'ms'"></span>
+        </div>
+        <div>
+            <span class="text-neutral-500 uppercase">Broadcast (n=<span x-text="$store.judge.metrics.broadcast_ms?.n ?? 0"></span>)</span>
+            <span class="ml-1 font-bold text-amber-300" x-text="'p50 ' + ($store.judge.metrics.broadcast_ms?.p50 ?? 0) + 'ms / p95 ' + ($store.judge.metrics.broadcast_ms?.p95 ?? 0) + 'ms'"></span>
+        </div>
+        <div>
+            <span class="text-neutral-500 uppercase">Redis / DB</span>
+            <span class="ml-1 font-bold text-neutral-200" x-text="($store.judge.metrics.redis_ms ?? 0) + 'ms / ' + ($store.judge.metrics.db_ms ?? 0) + 'ms'"></span>
+        </div>
+        <div>
+            <span class="text-neutral-500 uppercase">Browser → Server RTT</span>
+            <span class="ml-1 font-bold text-cyan-300" x-text="$store.judge.networkRttMs !== null ? ($store.judge.networkRttMs + 'ms') : '—'"></span>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+        <span class="text-neutral-400" x-text="'Actions: ' + ($store.judge.metrics.actions_total ?? 0) + ' | v' + ($store.judge.metrics.version ?? 0)"></span>
+        <span class="text-neutral-400" x-text="'Players: ' + ($store.judge.metrics.connections?.players ?? 0) + ' | Specs: ' + ($store.judge.metrics.connections?.spectators ?? 0)"></span>
+        <span
+            class="px-1.5 py-0.5 rounded border uppercase"
+            :class="$store.judge.metrics.supervisor === 'ok' ? 'bg-emerald-950 text-emerald-300 border-emerald-700' : 'bg-amber-950 text-amber-300 border-amber-700'"
+            x-text="'Sup: ' + ($store.judge.metrics.supervisor || 'missing')"
+        ></span>
+        <svg class="w-28 h-6 bg-neutral-950 border border-neutral-800 rounded" viewBox="0 0 120 26" aria-label="Ack p95 sparkline">
+            <polyline
+                fill="none"
+                stroke="#34d399"
+                stroke-width="1.5"
+                :points="$store.judge.sparklinePoints"
+            />
+        </svg>
+    </div>
+</section>

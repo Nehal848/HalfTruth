@@ -1,10 +1,12 @@
-# HalfTruth (Phase 0: Foundations)
+# HalfTruth / PARALLAX (Phase 8: Forensic Replay)
 
 Asymmetric real-time multiplayer escape-room engine built with Django 5 (ASGI), Django Channels, Daphne, Redis, PostgreSQL, Tailwind CSS, and Alpine.js.
 
 ## Prerequisites
 
 - Docker & Docker Compose
+- Node.js 22+ (for JS client unit tests)
+- Playwright + Chromium (optional, for `@pytest.mark.e2e` browser tests)
 
 ## Quickstart
 
@@ -13,70 +15,143 @@ cp .env.example .env
 docker compose up --build
 ```
 
-This starts PostgreSQL (`db`), Redis (`redis`), and the Daphne ASGI server (`web`), runs migrations automatically, and serves the app at:
+This starts PostgreSQL (`db`), Redis (`redis`), the Daphne ASGI server (`web`), and the stateless clock/presence supervisor (`supervisor`), runs migrations automatically, and serves the app at `http://localhost:8000/`.
 
-- **Home / WebSocket Echo Tester:** `http://localhost:8000/`
-- **Health Check:** `http://localhost:8000/health`
-- **WebSocket Echo Endpoint:** `ws://localhost:8000/ws/echo/`
-
-## Running Tests
-
-### Inside Docker (recommended)
+## Running the Supervisor Without Docker
 
 ```bash
-docker compose exec web pytest
+python manage.py run_supervisor
+python manage.py run_supervisor --once          # single sweep pass (cron / restart recovery)
 ```
 
-If `pytest` is not in the runtime image, install dev dependencies or run locally against the compose `db` and `redis` services:
+Settings defaults (configurable via `.env`):
+- `SUPERVISOR_MAX_SLEEP_SECONDS=1.0`
+- `PRESENCE_STALE_SECONDS=25`
+- `GAME_ABANDON_SECONDS=120`
+- `GAME_MAX_TOTAL_EXTENSION_SECONDS=120`
+- `STRIKE_TIME_PENALTY_SECONDS=0`
 
-### Locally (with `.venv` + compose `db` & `redis`)
+## Running a 4-Player Game Locally (Five Browser Windows)
+
+1. Start the stack (`docker compose up --build`) and open `http://localhost:8000/`.
+2. Create a room with Mode `4P` and claim `Hacker`.
+3. Open three incognito/separate-browser sessions (or different browsers/profiles so Django session cookies differ) and join the room code as `Analyst`, `Agent`, and `Coordinator`.
+4. Mark all four ready, copy the **Judge Link** in the host lobby, and open it in a 5th window to watch the live 2×2 Judge Dashboard (`God View`, answer key, live Coordinator telemetry).
+5. **Play flow:** Coordinator opens cooling vents and boosts Vault (`>= auth_reveal_vault` per Analyst's Ops Manual) to read the 3-digit Auth Code, restores Comms (`>= hacker_terminal_comms`) while keeping Vault `>= otp_vault`, Hacker runs `diag`/`scan`, Agent disarms Wires, enters Auth Code, and submits OTP.
+
+### Offline 4P Simulation & Balance Commands
 
 ```bash
-pip install -r requirements-dev.txt
+python manage.py simulate_game --mode 4P --show-solution
+python manage.py simulate_game --mode 4P --idle-coordinator
+python manage.py balance_report --seeds 300
+```
+
+### Forensic Replay, Integrity Audit & Retention Commands (Phase 8)
+
+Once a match ends (`WON` or `LOST`), players see **View replay**, judges see **Open replay**, and staff judges see finished rooms at `/judge/`:
+
+```bash
+python manage.py verify_replay ABC123
+python manage.py verify_replay --all --json
+python manage.py export_replay ABC123 --out replay-ABC123.json
+python manage.py cleanup_rooms --dry-run
+```
+
+Replay & retention environment settings (`config/settings/base.py`):
+- `ENGINE_VERSION="1"`
+- `REPLAY_IDLE_GAP_SECONDS=15`
+- `REPLAY_NEAR_MISS_HEAT=90`
+- `REPLAY_CACHE_TTL=3600`
+- `REPLAY_MAX_FRAMES=2000`
+- `REPLAY_RATE_LIMIT_PER_MIN=60`
+- `FINISHED_SESSION_RETENTION_DAYS=30`
+
+## Documentation
+
+- [Data Model (Phase 1)](docs/data-model.md)
+- [WebSocket Protocol](docs/protocol.md)
+- [Puzzle Engine Reference (Phases 3 & 7)](docs/puzzles.md)
+- [Coordinator & 4P Mechanics (Phase 7)](docs/coordinator.md)
+- [4P Environment Balance Report (Phase 7)](docs/balance.md)
+- [Forensic Replay Contract & Schema (Phase 8)](docs/replay.md)
+- [Judge Forensics & Audit Guide (Phase 8)](docs/forensics.md)
+- [Adding a New Puzzle](docs/adding-a-puzzle.md)
+- [Frontend Architecture (Phase 4)](docs/frontend.md)
+- [UI Guide & Layouts (Phases 4, 7 & 8)](docs/ui-guide.md)
+- [Game Loop, Supervisor & Replay Contract (Phases 5, 7 & 8)](docs/game-loop.md)
+- [Spectator / Judge Guide (Phases 6–8)](docs/spectator.md)
+- [Architecture & Isolation (Phase 6)](docs/architecture.md)
+- [Threat Model (Phase 9)](docs/threat-model.md)
+- [Security Architecture & Controls (Phase 9)](docs/security.md)
+- [Reliability & Failure Recovery (Phase 9)](docs/reliability.md)
+- [Load Testing & SLOs (Phase 9)](docs/loadtest.md)
+- [Testing & Quality Gates (Phase 9)](docs/testing.md)
+- [Operations Runbook (Phase 9)](docs/runbook.md)
+
+## Judge Hub & Spectator Access
+
+Create a staff judge account to access `GET /judge/` (live room directory):
+
+```bash
+python manage.py create_judge_user --username judge --password "change-me"
+```
+
+Spectator settings defaults (configurable via environment variables):
+- `JUDGE_MAX_SPECTATORS=20`
+- `JUDGE_MSG_RATE_PER_SEC=5`
+- `JUDGE_EVENT_BACKLOG=200`
+- `JUDGE_METRICS_INTERVAL_SECONDS=2.0`
+- `JUDGE_FAILED_ATTEMPTS_LIMIT=10`
+- `JUDGE_FAILED_ATTEMPTS_WINDOW_SECONDS=300`
+- `METRICS_WINDOW_SIZE=200`
+
+## Running Tests & Linting
+
+### Python Unit & Integration Tests (against Compose `db` and `redis`)
+
+```bash
 docker compose up -d db redis
-pytest
+pytest -m "not slow"
+pytest -m slow          # 1,000-seed validator stress test + 20-spectator load benchmark
 ```
 
-### Linting & Formatting
+### Frontend JS Logic Tests (Node 22 built-in runner)
+
+```bash
+npm test
+```
+
+### Playwright E2E Tests (includes timeout supervisor & tab-disconnect scenarios)
+
+```bash
+pip install -r requirements-e2e.txt
+playwright install chromium
+docker compose up -d db redis
+pytest -m e2e
+```
+
+### Lint, Format & Checks
 
 ```bash
 ruff check .
 black --check .
 python manage.py check
-```
-
-## Project Structure
-
-```text
-HalfTruth/
-├── config/                  # Django settings (base/dev/prod), ASGI, routing, URLs
-├── apps/
-│   ├── core/                # Base views, /health endpoint, EchoConsumer
-│   ├── lobby/               # Room create/join & lobby (Phase 1+)
-│   ├── game/                # Puzzle engine & game loop (Phase 1+)
-│   └── spectate/            # Judge spectator & replay (Phase 6+)
-├── templates/               # Base layout and core templates
-├── static/                  # Static JS/CSS assets
-├── tests/                   # Pytest suite (health & WebSocket consumer)
-├── docker-compose.yml       # PostgreSQL, Redis, and web services
-├── Dockerfile               # Python 3.12 slim + Daphne image
-├── requirements.txt         # Pinned runtime dependencies
-├── requirements-dev.txt     # Test, lint, and format dependencies
-└── pyproject.toml           # Ruff, Black, and Pytest configuration
+python manage.py makemigrations --check --dry-run
 ```
 
 ## Phases
 
 See [HalfTruth_Implementation_Plan.md](HalfTruth_Implementation_Plan.md) for the full roadmap:
 
-- **Phase 0:** Foundations (current)
-- **Phase 1:** Data Model and Room Lifecycle
-- **Phase 2:** Realtime Core
-- **Phase 3:** Puzzle Engine
-- **Phase 4:** Role Interfaces (Frontend)
-- **Phase 5:** Game Loop and Server Clock
-- **Phase 6:** Spectator / Judge Mode
-- **Phase 7:** Coordinator Role and 4-Player Mode
-- **Phase 8:** Forensic Replay
-- **Phase 9:** Hardening and Testing
-- **Phase 10:** Deployment, Demo and Documentation
+- **Phase 0:** Foundations (complete)
+- **Phase 1:** Data Model and Room Lifecycle (complete)
+- **Phase 2:** Realtime Core (`pipeline.py`, `rules.py`, `projector.py`, `GameConsumer`) (complete)
+- **Phase 3:** Puzzle Engine (Wires, OTP, Generator, Validator, Bot) (complete)
+- **Phase 4:** Role Interfaces / Frontend (complete)
+- **Phase 5:** Game Loop and Server Clock (complete)
+- **Phase 6:** Spectator / Judge Mode (complete)
+- **Phase 7:** Coordinator Role and 4-Player Mode (complete)
+- **Phase 8:** Forensic Replay (complete)
+- **Phase 9:** Hardening, Reliability, Observability & Testing (complete)
+- **Phase 10:** Production Deployment Packaging

@@ -1,0 +1,141 @@
+<header class="bg-neutral-900/95 border border-neutral-800 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+    <!-- Left: Role badge + Room code -->
+    <div class="flex items-center gap-3">
+        <a
+            href="/"
+            class="text-sm font-bold tracking-widest text-neutral-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 rounded px-1"
+        >
+            PARALLAX
+        </a>
+
+        <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider border"
+            :class="{
+                'bg-emerald-950/80 text-emerald-300 border-emerald-700': $store.ht.role === 'hacker',
+                'bg-sky-950/80 text-sky-300 border-sky-700': $store.ht.role === 'analyst',
+                'bg-amber-950/80 text-amber-300 border-amber-700': $store.ht.role === 'agent',
+                'bg-cyan-950/80 text-cyan-300 border-cyan-700': $store.ht.role === 'coordinator'
+            }"
+        >
+            <!-- Role SVG icon -->
+            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <template x-if="$store.ht.role === 'hacker'">
+                    <path d="M3 4a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V4zm3 3l3 3-3 3 1.4 1.4L11.8 10 7.4 5.6 6 7zm5 6h4v-2h-4v2z"/>
+                </template>
+                <template x-if="$store.ht.role === 'analyst'">
+                    <path d="M4 3h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm2 4v2h8V7H6zm0 4v2h5v-2H6z"/>
+                </template>
+                <template x-if="$store.ht.role === 'agent'">
+                    <path d="M11 2L4 11h5l-1 7 8-10h-5l0-6z"/>
+                </template>
+                <template x-if="$store.ht.role === 'coordinator'">
+                    <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 3a2 2 0 100 4 2 2 0 000-4z"/>
+                </template>
+            </svg>
+            <span x-text="$store.ht.role"></span>
+        </span>
+
+        <span class="text-xs text-neutral-400">
+            Room <strong class="text-neutral-200 tracking-widest">{{ game_session.room_code }}</strong>
+        </span>
+    </div>
+
+    <!-- Center: Countdown + Progress + Strikes -->
+    <div class="flex flex-wrap items-center gap-5">
+        <!-- Countdown Ring + Time -->
+        <div class="flex items-center gap-2.5" aria-label="Mission countdown timer">
+            <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+                <circle
+                    cx="18" cy="18" r="15"
+                    fill="none" stroke="currentColor" stroke-width="3"
+                    class="text-neutral-800"
+                />
+                <circle
+                    cx="18" cy="18" r="15"
+                    fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-dasharray="94.25"
+                    :stroke-dashoffset="94.25 * (1 - $store.ht.timeFraction)"
+                    :class="{
+                        'text-emerald-400': !$store.ht.timeCritical && $store.ht.timeFraction >= 0.4,
+                        'text-amber-400': !$store.ht.timeCritical && $store.ht.timeFraction < 0.4,
+                        'text-rose-500 ht-pulse': $store.ht.timeCritical
+                    }"
+                />
+            </svg>
+            <span
+                class="text-2xl font-bold tracking-wider tabular-nums"
+                :class="{
+                    'text-neutral-100': !$store.ht.timeCritical && $store.ht.timeFraction >= 0.4,
+                    'text-amber-300': !$store.ht.timeCritical && $store.ht.timeFraction < 0.4,
+                    'text-rose-400 ht-pulse': $store.ht.timeCritical
+                }"
+                x-text="$htFormatTime($store.ht.remainingMs)"
+            ></span>
+        </div>
+
+        <!-- Strikes -->
+        <div
+            class="flex items-center gap-1.5"
+            :class="{ 'ht-shake': $store.ht.strikeShake }"
+            :aria-label="'Strikes: ' + $store.ht.strikes + ' of ' + $store.ht.maxStrikes"
+        >
+            <span class="text-[11px] uppercase tracking-wider text-neutral-400 mr-1">Strikes</span>
+            <template x-for="idx in $store.ht.maxStrikes" :key="idx">
+                <span
+                    class="w-6 h-6 rounded border flex items-center justify-center text-xs font-bold"
+                    :class="idx <= $store.ht.strikes
+                        ? 'bg-rose-600/90 border-rose-400 text-white'
+                        : 'bg-neutral-950 border-neutral-700 text-neutral-600'"
+                    x-text="idx <= $store.ht.strikes ? 'X' : '·'"
+                ></span>
+            </template>
+        </div>
+
+        <!-- Progress Pips -->
+        <div
+            class="flex items-center gap-1.5"
+            :aria-label="'Modules solved: ' + $store.ht.progress.solved + ' of ' + $store.ht.progress.required"
+        >
+            <span class="text-[11px] uppercase tracking-wider text-neutral-400 mr-1">Modules</span>
+            <template x-for="idx in ($store.ht.progress.required || 2)" :key="idx">
+                <span
+                    class="w-3.5 h-3.5 rounded-sm border"
+                    :class="idx <= $store.ht.progress.solved
+                        ? 'bg-emerald-400 border-emerald-300'
+                        : 'bg-neutral-950 border-neutral-700'"
+                ></span>
+            </template>
+            <span class="text-xs text-neutral-300 ml-1" x-text="$store.ht.progress.solved + '/' + $store.ht.progress.required"></span>
+        </div>
+    </div>
+
+    <!-- Right: Connection Pill + Sound Mute -->
+    <div class="flex items-center gap-2">
+        <div class="px-2.5 py-1 rounded-full border border-neutral-700 bg-neutral-950 text-xs flex items-center gap-1.5">
+            <span
+                class="w-2 h-2 rounded-full"
+                :class="{
+                    'bg-emerald-400': $store.ht.connection === 'open',
+                    'bg-amber-400 animate-pulse': $store.ht.connection === 'connecting' || $store.ht.connection === 'reconnecting',
+                    'bg-rose-500': $store.ht.connection === 'closed'
+                }"
+            ></span>
+            <span
+                x-text="$store.ht.connection === 'open'
+                    ? ($store.ht.latencyMs !== null ? 'Connected (' + $store.ht.latencyMs + 'ms)' : 'Connected')
+                    : ($store.ht.connection === 'reconnecting' ? 'Reconnecting…' : $store.ht.connection)"
+            ></span>
+        </div>
+
+        <button
+            type="button"
+            @click="$store.ht.toggleMute()"
+            :aria-label="$store.ht.muted ? 'Unmute audio cues' : 'Mute audio cues'"
+            :aria-pressed="String(!$store.ht.muted)"
+            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        >
+            <span x-text="$store.ht.muted ? 'Audio: OFF' : 'Audio: ON'"></span>
+        </button>
+    </div>
+</header>

@@ -1,0 +1,70 @@
+<template x-if="$store.ht.isFinished">
+    <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ht-end-title"
+        class="fixed inset-0 z-50 bg-neutral-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+        <div
+            class="w-full max-w-lg rounded-xl border p-6 sm:p-8 space-y-6 shadow-2xl"
+            :class="$store.ht.result === 'WON'
+                ? 'bg-neutral-900 border-emerald-500'
+                : 'bg-neutral-900 border-rose-600'"
+        >
+            <div class="space-y-2 text-center">
+                <p class="text-xs uppercase tracking-widest text-neutral-400">
+                    Room {{ game_session.room_code }} // Mission Complete
+                </p>
+                <h2
+                    id="ht-end-title"
+                    class="text-4xl font-extrabold tracking-widest"
+                    :class="$store.ht.result === 'WON' ? 'text-emerald-400' : 'text-rose-400'"
+                    x-text="$store.ht.result"
+                ></h2>
+                <p
+                    class="text-sm text-neutral-300"
+                    x-text="$store.ht.endReasonText"
+                ></p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
+                    <span class="block text-neutral-500 uppercase mb-1">Time Taken</span>
+                    <span
+                        class="text-base font-bold text-neutral-100"
+                        x-text="$htFormatTime(Math.max(0, $store.ht.durationMs - $store.ht.remainingMs))"
+                    ></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
+                    <span class="block text-neutral-500 uppercase mb-1">Strikes</span>
+                    <span
+                        class="text-base font-bold text-amber-300"
+                        x-text="$store.ht.strikes + ' / ' + $store.ht.maxStrikes"
+                    ></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
+                    <span class="block text-neutral-500 uppercase mb-1">Modules</span>
+                    <span
+                        class="text-base font-bold text-emerald-300"
+                        x-text="$store.ht.progress.solved + ' / ' + $store.ht.progress.required"
+                    ></span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a
+                    href="/"
+                    class="flex-1 text-center py-2.5 px-4 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                >
+                    Back to Home
+                </a>
+                <a
+                    href="/replay/{{ game_session.room_code }}/"
+                    class="flex-1 text-center py-2.5 px-4 rounded bg-sky-600 hover:bg-sky-500 text-neutral-950 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                >
+                    View replay
+                </a>
+            </div>
+        </div>
+    </div>
+</template>

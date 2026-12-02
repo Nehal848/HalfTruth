@@ -1,0 +1,161 @@
+"""Deterministic seeded world-state generator."""
+
+import hashlib
+import random
+from typing import TYPE_CHECKING, Any
+
+from django.conf import settings
+
+import apps.game.puzzles  # noqa: F401
+from apps.game import environment
+from apps.game.puzzles import registry
+from apps.game.validator import validate_state
+
+if TYPE_CHECKING:
+    from apps.game.models import GameSession
+
+_FORBIDDEN_AUTH_CODES = frozenset(
+    {
+        "000",
+        "100",
+        "200",
+        "300",
+        "400",
+        "500",
+        "600",
+        "700",
+        "800",
+        "900",
+        "150",
+        "250",
+        "350",
+        "450",
+        "550",
+        "650",
+        "750",
+        "850",
+        "950",
+        "840",
+        "720",
+        "480",
+        "401",
+        "403",
+        "404",
+        "502",
+        "503",
+    }
+)
+
+
+class GenerationError(Exception):
+    """Raised when no valid puzzle state can be generated within max_attempts."""
+
+
+def _derive_seed(seed: int, label: str) -> int:
+    digest = hashlib.sha256(f"{seed}:{label}".encode()).digest()
+    return int.from_bytes(digest[:8], "big")
+
+
+def generate_state(seed: int, mode: str = "3P", difficulty: str = "normal") -> dict[str, Any]:
+    """Deterministically generate a candidate world state for the given seed, mode, difficulty."""
+    if difficulty not in settings.PUZZLE_DIFFICULTY:
+        raise ValueError(f"Unsupported difficulty: {difficulty}")
+
+    puzzles_state: dict[str, dict[str, Any]] = {}
+
+    for puzzle in registry.all_for_mode(mode):
+        sub_rng = random.Random(_derive_seed(seed, puzzle.key))  # noqa: S311
+        puzzles_state[puzzle.key] = puzzle.generate(sub_rng, mode, difficulty)
+
+    state: dict[str, Any] = {
+        "meta": {
+            "seed": seed,
+            "final_seed": seed,
+            "attempts": 1,
+            "mode": mode,
+            "difficulty": difficulty,
+        },
+        "puzzles": puzzles_state,
+        "revealed": {
+            "hacker": {
+                "serial": False,
+                "feed": False,
+            }
+        },
+        "strikes": 0,
+        "max_strikes": settings.PUZZLE_DIFFICULTY[difficulty]["max_strikes"],
+        "progress": {
+            "solved": 0,
+            "required": len(puzzles_state),
+        },
+        "log": [],
+    }
+
+    if mode == "4P":
+        env_rng = random.Random(f"{seed}:env")  # noqa: S311
+        env_config = environment.get_env_config(difficulty)
+        state["environment"] = environment.init_environment(env_rng, env_config)
+
+        while True:
+            hacker_terminal_comms = env_rng.choice((40, 45, 50, 55))
+            otp_vault = env_rng.choice((40, 45, 50, 55))
+            if hacker_terminal_comms + otp_vault <= 100:
+                break
+        auth_reveal_vault = env_rng.choice((60, 65, 70, 75))
+
+        puzzle_digits = (
+            puzzles_state.get("wires", {}).get("hidden", {}).get("hacker", {}).get("serial", "")
+            + "|"
+            + puzzles_state.get("otp", {}).get("secrets", {}).get("cipher", "")
+            + "|"
+            + puzzles_state.get("otp", {}).get("secrets", {}).get("answer", "")
+        )
+        while True:
+            candidate = f"{env_rng.randint(0, 999):03d}"
+            if (
+                candidate not in _FORBIDDEN_AUTH_CODES
+                and len(set(candidate)) > 1
+                and candidate not in puzzle_digits
+            ):
+                auth_code = candidate
+                break
+
+        state["secrets"] = {
+            "env_thresholds": {
+                "hacker_terminal_comms": hacker_terminal_comms,
+                "otp_vault": otp_vault,
+                "auth_reveal_vault": auth_reveal_vault,
+            },
+            "auth_code": auth_code,
+        }
+
+    return state
+
+
+def generate_valid_state(
+    seed: int,
+    mode: str = "3P",
+    difficulty: str = "normal",
+    max_attempts: int | None = None,
+) -> dict[str, Any]:
+    """Generate and validate a world state, incrementing seed until validation passes."""
+    limit = settings.PUZZLE_MAX_GENERATION_ATTEMPTS if max_attempts is None else max_attempts
+    for attempt in range(limit):
+        candidate_seed = seed + attempt
+        state = generate_state(candidate_seed, mode, difficulty)
+        report = validate_state(state)
+        if report.passed:
+            state["meta"]["seed"] = seed
+            state["meta"]["final_seed"] = candidate_seed
+            state["meta"]["attempts"] = attempt + 1
+            return state
+    raise GenerationError(
+        f"Failed to generate a valid {mode}/{difficulty} state within {limit} attempts."
+    )
+
+
+def generate_initial_state(session: "GameSession") -> dict[str, Any]:
+    """Entry point called at game start; updates session.seed to final_seed."""
+    state = generate_valid_state(session.seed, session.mode, session.difficulty)
+    session.seed = state["meta"]["final_seed"]
+    return state

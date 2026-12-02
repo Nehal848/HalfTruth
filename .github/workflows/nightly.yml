@@ -1,0 +1,105 @@
+name: Nightly Hardening
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: halftruth
+          POSTGRES_USER: halftruth
+          POSTGRES_PASSWORD: halftruth
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U halftruth -d halftruth"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      SECRET_KEY: nightly-hardening-secret-key
+      DATABASE_URL: postgres://halftruth:halftruth@localhost:5432/halftruth
+      REDIS_URL: redis://localhost:6379/0
+      LEAK_AUDIT_SEEDS: "500"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies and mutmut
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt mutmut
+
+      - name: 1,000-seed validator and 500-seed traffic leak audit
+        run: |
+          python manage.py migrate --noinput
+          pytest -m slow tests/test_traffic_leak_audit.py tests/test_validator_and_bot.py
+
+      - name: Mutation tests on critical modules
+        run: |
+          make mutate
+
+      - name: Build container and run Trivy CVE scan
+        run: docker build -t halftruth-nightly:scan .
+
+      - name: Trivy image vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: halftruth-nightly:scan
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: 60s WebSocket adversarial fuzz smoke
+        run: |
+          daphne --no-server-name -b 127.0.0.1 -p 8010 config.asgi:application &
+          SERVER_PID=$!
+          sleep 3
+          python tests/fuzz_ws.py --url ws://127.0.0.1:8010/ws/echo/ --origin http://127.0.0.1:8010 --duration 60
+          kill $SERVER_PID
+
+  chaos-and-load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install load/chaos tooling
+        run: pip install -r requirements-dev.txt
+
+      - name: Start Docker Compose stack and run chaos suite
+        run: |
+          cp -n .env.example .env || true
+          docker compose up -d --build
+          pytest -m chaos
+          docker compose down -v

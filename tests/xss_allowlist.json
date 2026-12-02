@@ -1,0 +1,13 @@
+{
+  "patterns": {
+    "|safe": [],
+    "mark_safe": [],
+    "x-html": [],
+    "innerHTML": [],
+    "outerHTML": [],
+    "document.write(": [],
+    "eval(": [],
+    "new Function": []
+  },
+  "cdn_hosts": []
+}

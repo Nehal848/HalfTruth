@@ -1,0 +1,8 @@
+exclude_dirs:
+  - .venv
+  - tests
+  - loadtest
+skips:
+  - B101
+  - B110
+  - B311

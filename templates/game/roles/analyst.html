@@ -1,0 +1,229 @@
+<div x-data="analystBlueprint()" data-role-panel="analyst" class="ht-blueprint-bg border border-sky-400/40 rounded-lg p-4 sm:p-5 space-y-5 shadow-xl">
+    <!-- Header + Advisory Notice -->
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-sky-400/30 pb-3">
+        <div>
+            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200">
+                Analyst Blueprint
+            </h1>
+            <p class="text-xs text-sky-300/80">
+                Advisory role — you can't touch controls, they can't see your pages.
+            </p>
+        </div>
+
+        <!-- Tabs -->
+        <div role="tablist" aria-label="Blueprint sections" class="flex flex-wrap gap-1.5">
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="String(activeTab === 'wires')"
+                @click="activeTab = 'wires'"
+                @keydown.arrow-right.prevent="switchTabKey(1)"
+                @keydown.arrow-left.prevent="switchTabKey(-1)"
+                class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
+                :class="activeTab === 'wires' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
+            >
+                Wires
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="String(activeTab === 'otp')"
+                @click="activeTab = 'otp'"
+                @keydown.arrow-right.prevent="switchTabKey(1)"
+                @keydown.arrow-left.prevent="switchTabKey(-1)"
+                class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
+                :class="activeTab === 'otp' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
+            >
+                OTP
+            </button>
+            <template x-if="opsManual">
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="String(activeTab === 'ops')"
+                    @click="activeTab = 'ops'"
+                    @keydown.arrow-right.prevent="switchTabKey(1)"
+                    @keydown.arrow-left.prevent="switchTabKey(-1)"
+                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                    :class="activeTab === 'ops' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
+                >
+                    Ops Manual
+                </button>
+            </template>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="String(activeTab === 'notes')"
+                @click="activeTab = 'notes'"
+                @keydown.arrow-right.prevent="switchTabKey(1)"
+                @keydown.arrow-left.prevent="switchTabKey(-1)"
+                class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
+                :class="activeTab === 'notes' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
+            >
+                Notes
+            </button>
+        </div>
+    </div>
+
+    <!-- 4P Lockout Banner -->
+    <template x-if="isLocked">
+        <div role="status" class="bg-rose-950/85 border border-rose-500 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-200">
+            <span class="font-bold uppercase tracking-wider">SYSTEM LOCKOUT — Hacker &amp; Agent paused</span>
+            <span class="tabular-nums font-bold text-rose-300" x-text="(lockoutRemainingMs / 1000).toFixed(1) + 's'"></span>
+        </div>
+    </template>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+        <div class="xl:col-span-2 space-y-4">
+            <!-- WIRES TAB -->
+            <section x-show="activeTab === 'wires'" role="tabpanel" class="space-y-3">
+                <div class="bg-sky-900/40 border border-sky-400/40 rounded px-3 py-2 text-xs text-sky-100 flex items-center justify-between">
+                    <span><strong>Rulebook Evaluation:</strong> First matching rule wins. Click a rule to cross it out locally.</span>
+                    <span class="uppercase text-[11px] text-sky-300" x-text="'Status: ' + (puzzles.wires?.status || 'pending')"></span>
+                </div>
+
+                <ol class="space-y-2">
+                    <template x-for="(ruleText, idx) in (priv.rulebook || [])" :key="idx">
+                        <li>
+                            <button
+                                type="button"
+                                @click="toggleRule(idx)"
+                                :aria-pressed="String(Boolean(crossedRules[idx]))"
+                                class="w-full text-left p-3 rounded border transition flex items-start gap-3 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                                :class="crossedRules[idx]
+                                    ? 'bg-sky-950/30 border-sky-400/20 text-sky-400/50 line-through'
+                                    : 'bg-sky-950/70 border-sky-400/40 text-sky-100 hover:border-sky-300'"
+                            >
+                                <span class="px-1.5 py-0.5 rounded bg-sky-900/80 border border-sky-400/30 text-[11px] font-bold shrink-0" x-text="idx + 1"></span>
+                                <span class="text-xs sm:text-sm" x-text="ruleText"></span>
+                            </button>
+                        </li>
+                    </template>
+                </ol>
+            </section>
+
+            <!-- OTP TAB -->
+            <section x-show="activeTab === 'otp'" role="tabpanel" class="space-y-4">
+                <div class="bg-sky-900/40 border border-sky-400/40 rounded p-3 text-xs text-sky-100 space-y-1">
+                    <p class="font-bold uppercase tracking-wider text-sky-200">Worked Example (Decode Order)</p>
+                    <p>1. Ask Hacker for the <strong>header code</strong> and decoded ASCII hex digits (e.g. hex <code>34 39</code> = digits <code>49</code>).</p>
+                    <p>2. Subtract the header's shift pattern mod 10 (for alternating <code>+k/-k</code>, subtract <code>k</code> on positions 1, 3, 5… and add <code>k</code> on positions 2, 4, 6…).</p>
+                    <p>3. Ask Field Agent for the <strong>LED colour</strong>, then apply its final transform (<code>none</code>, <code>reverse</code>, or <code>+1 mod 10</code>).</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Header Table -->
+                    <div class="bg-sky-950/70 border border-sky-400/30 rounded overflow-hidden">
+                        <h3 class="px-3 py-2 text-xs uppercase tracking-wider font-bold text-sky-200 border-b border-sky-400/30">
+                            Header → Shift Pattern
+                        </h3>
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-sky-900/40 text-sky-300">
+                                <tr>
+                                    <th class="px-3 py-1.5">Header</th>
+                                    <th class="px-3 py-1.5">Shift Pattern</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-sky-400/20">
+                                <template x-for="[code, pattern] in Object.entries(priv.header_table || {})" :key="code">
+                                    <tr
+                                        tabindex="0"
+                                        @click="toggleHeader(code)"
+                                        @keydown.enter.prevent="toggleHeader(code)"
+                                        @keydown.space.prevent="toggleHeader(code)"
+                                        class="cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-sky-300"
+                                        :class="selectedHeader === code ? 'bg-sky-500/30 text-white font-semibold' : 'hover:bg-sky-900/40 text-sky-100'"
+                                    >
+                                        <td class="px-3 py-2 font-bold" x-text="code"></td>
+                                        <td class="px-3 py-2" x-text="formatPattern(pattern)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- LED Table -->
+                    <div class="bg-sky-950/70 border border-sky-400/30 rounded overflow-hidden">
+                        <h3 class="px-3 py-2 text-xs uppercase tracking-wider font-bold text-sky-200 border-b border-sky-400/30">
+                            LED → Final Transform
+                        </h3>
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-sky-900/40 text-sky-300">
+                                <tr>
+                                    <th class="px-3 py-1.5">LED</th>
+                                    <th class="px-3 py-1.5">Transform</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-sky-400/20">
+                                <template x-for="[led, mod] in Object.entries(priv.led_table || {})" :key="led">
+                                    <tr
+                                        tabindex="0"
+                                        @click="toggleLed(led)"
+                                        @keydown.enter.prevent="toggleLed(led)"
+                                        @keydown.space.prevent="toggleLed(led)"
+                                        class="cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-sky-300"
+                                        :class="selectedLed === led ? 'bg-sky-500/30 text-white font-semibold' : 'hover:bg-sky-900/40 text-sky-100'"
+                                    >
+                                        <td class="px-3 py-2 uppercase font-bold" x-text="led"></td>
+                                        <td class="px-3 py-2" x-text="formatTransform(mod)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- OPS MANUAL TAB (4P Only) -->
+            <template x-if="opsManual">
+                <section x-show="activeTab === 'ops'" role="tabpanel" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-sky-950/80 border border-emerald-500/40 rounded p-3 space-y-1">
+                            <span class="block text-[10px] uppercase text-emerald-300 font-bold">Hacker Terminal Comms</span>
+                            <span class="block text-2xl font-bold text-emerald-200" x-text="'>= ' + opsManual.thresholds.hacker_terminal_comms + '%'"></span>
+                            <span class="block text-[11px] text-sky-300/80">Required for diag &amp; scan</span>
+                        </div>
+                        <div class="bg-sky-950/80 border border-amber-500/40 rounded p-3 space-y-1">
+                            <span class="block text-[10px] uppercase text-amber-300 font-bold">Agent Auth &amp; OTP Vault</span>
+                            <span class="block text-2xl font-bold text-amber-200" x-text="'>= ' + opsManual.thresholds.otp_vault + '%'"></span>
+                            <span class="block text-[11px] text-sky-300/80">Required for enter_auth &amp; OTP</span>
+                        </div>
+                        <div class="bg-sky-950/80 border border-cyan-500/40 rounded p-3 space-y-1">
+                            <span class="block text-[10px] uppercase text-cyan-300 font-bold">Coordinator Auth Reveal</span>
+                            <span class="block text-2xl font-bold text-cyan-200" x-text="'>= ' + opsManual.thresholds.auth_reveal_vault + '%'"></span>
+                            <span class="block text-[11px] text-sky-300/80">Vault boost to expose 3-digit code</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-sky-950/70 border border-sky-400/30 rounded p-4 space-y-2 text-xs text-sky-100">
+                        <h3 class="text-xs uppercase tracking-wider font-bold text-cyan-300">Operations Manual &amp; Thermal Rules</h3>
+                        <ul class="list-disc pl-4 space-y-1.5">
+                            <template x-for="(ruleLine, ridx) in (opsManual.rules || [])" :key="ridx">
+                                <li x-text="ruleLine"></li>
+                            </template>
+                        </ul>
+                    </div>
+                </section>
+            </template>
+
+            <!-- NOTES TAB -->
+            <section x-show="activeTab === 'notes'" role="tabpanel" class="space-y-2">
+                <label for="analyst-notes" class="block text-xs uppercase tracking-wider text-sky-300">
+                    Local Scratchpad (stored in sessionStorage only — never transmitted)
+                </label>
+                <textarea
+                    id="analyst-notes"
+                    x-model="notes"
+                    rows="8"
+                    placeholder="Jot down serial digits, wire colours, header shift, or decoded digits..."
+                    class="w-full bg-sky-950/80 border border-sky-400/40 rounded p-3 text-xs sm:text-sm text-sky-100 placeholder-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                ></textarea>
+            </section>
+        </div>
+
+        <!-- Sticky Mini Glossary -->
+        <div class="xl:sticky xl:top-4">
+            {% include "game/roles/_analyst_glossary.html" %}
+        </div>
+    </div>
+</div>

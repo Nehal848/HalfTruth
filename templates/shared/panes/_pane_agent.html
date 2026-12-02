@@ -1,0 +1,49 @@
+{% with s=pane_store|default:"$store.judge" %}
+<article
+    data-spectate-pane="agent"
+    class="bg-neutral-900/95 border rounded-lg p-3.5 space-y-2.5 transition"
+    :class="{{ s }}.paneFlash.agent ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-amber-700/60'"
+>
+    <header class="flex items-center justify-between gap-2 border-b border-amber-800/60 pb-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                :class="{{ s }}.playerForRole('agent')?.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
+            ></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amber-400">3. Field Agent</h2>
+            <span class="text-xs text-neutral-300 truncate" x-text="{{ s }}.playerForRole('agent')?.nickname || 'Unassigned'"></span>
+        </div>
+        <span class="text-[11px] text-neutral-400" x-text="'Last: ' + ({{ s }}.lastActionByRole.agent || '—')"></span>
+    </header>
+
+    <template x-if="{{ s }}.session?.mode === '4P' && {{ s }}.views.agent?.systems">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] px-2 py-1 rounded border" :class="{{ s }}.views.agent.systems.locked ? 'bg-rose-950/70 border-rose-700 text-rose-200 font-bold' : 'bg-neutral-950 border-neutral-800 text-amber-200'">
+            <span x-text="{{ s }}.views.agent.systems.locked ? 'SYSTEM LOCKED (OVERHEAT)' : ({{ s }}.views.agent.systems.vault_online ? 'VAULT: ONLINE' : 'VAULT: OFFLINE')"></span>
+            <span :class="{{ s }}.views.agent.systems.auth_ok ? 'text-emerald-300 font-bold' : 'text-neutral-400'" x-text="{{ s }}.views.agent.systems.auth_ok ? 'AUTHORISED' : 'AUTH REQUIRED'"></span>
+        </div>
+    </template>
+
+    <div class="space-y-1">
+        <div class="flex items-center justify-between text-[10px] uppercase text-amber-300">
+            <span>Wires</span>
+            <span x-text="{{ s }}.views.agent?.puzzles?.wires?.status || 'pending'"></span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+            <template x-for="w in ({{ s }}.views.agent?.private?.wires || [])" :key="w.id">
+                <div
+                    class="px-2 py-1 rounded border flex items-center justify-between"
+                    :class="w.cut ? 'bg-neutral-950/40 border-neutral-800 text-neutral-500 line-through' : 'bg-neutral-950 border-neutral-700 text-neutral-200'"
+                >
+                    <span class="font-bold" x-text="'#' + w.id"></span>
+                    <span x-text="w.colour + '/' + w.pattern"></span>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <div class="bg-neutral-950 border border-neutral-800 rounded p-2 flex items-center justify-between text-xs">
+        <span class="uppercase font-bold text-amber-300" x-text="'Keypad LED: ' + ({{ s }}.views.agent?.private?.led || '—')"></span>
+        <span class="text-neutral-400" x-text="'OTP: ' + ({{ s }}.views.agent?.puzzles?.otp?.status || 'pending') + ' (' + ({{ s }}.views.agent?.private?.otp_attempts ?? 0) + ' wrong)'"></span>
+    </div>
+</article>
+{% endwith %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}PARALLAX // Staff Judge Hub{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    <header class="border-b border-neutral-800 pb-4 flex items-center justify-between">
+        <div>
+            <p class="text-xs uppercase tracking-widest text-emerald-400">Staff Operations</p>
+            <h1 class="text-2xl font-bold text-neutral-100">Active &amp; Waiting Rooms</h1>
+        </div>
+        <span class="text-xs text-neutral-400">{{ rooms|length }} room(s)</span>
+    </header>
+
+    {% if not rooms %}
+    <p class="text-sm text-neutral-500">No waiting or active sessions right now.</p>
+    {% else %}
+    <div class="overflow-x-auto bg-neutral-900 border border-neutral-800 rounded-lg">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-neutral-950 text-neutral-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3">Code</th>
+                    <th class="px-4 py-3">Mode</th>
+                    <th class="px-4 py-3">Difficulty</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3">Players</th>
+                    <th class="px-4 py-3">Remaining</th>
+                    <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-800">
+                {% for r in rooms %}
+                <tr>
+                    <td class="px-4 py-3 font-bold tracking-widest text-emerald-400">{{ r.room_code }}</td>
+                    <td class="px-4 py-3">{{ r.mode }}</td>
+                    <td class="px-4 py-3 uppercase">{{ r.difficulty }}</td>
+                    <td class="px-4 py-3">{{ r.status }}</td>
+                    <td class="px-4 py-3">{{ r.player_count }}</td>
+                    <td class="px-4 py-3">{% if r.remaining_ms is not None %}{{ r.remaining_ms }} ms{% else %}—{% endif %}</td>
+                    <td class="px-4 py-3 text-right">
+                        <a href="{{ r.spectate_url }}" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold">
+                            Spectate
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <div class="border-t border-neutral-800 pt-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-neutral-100">Finished Rooms (Forensic Replay)</h2>
+            <span class="text-xs text-neutral-400">{{ finished_rooms|length }} room(s)</span>
+        </div>
+
+        {% if not finished_rooms %}
+        <p class="text-sm text-neutral-500">No finished rooms yet.</p>
+        {% else %}
+        <div class="overflow-x-auto bg-neutral-900 border border-neutral-800 rounded-lg">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-neutral-950 text-neutral-400 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">Code</th>
+                        <th class="px-4 py-3">Mode</th>
+                        <th class="px-4 py-3">Difficulty</th>
+                        <th class="px-4 py-3">Outcome</th>
+                        <th class="px-4 py-3">Players</th>
+                        <th class="px-4 py-3 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-800">
+                    {% for r in finished_rooms %}
+                    <tr>
+                        <td class="px-4 py-3 font-bold tracking-widest text-sky-400">{{ r.room_code }}</td>
+                        <td class="px-4 py-3">{{ r.mode }}</td>
+                        <td class="px-4 py-3 uppercase">{{ r.difficulty }}</td>
+                        <td class="px-4 py-3 font-semibold {% if r.status == 'WON' %}text-emerald-400{% else %}text-rose-400{% endif %}">{{ r.status }}</td>
+                        <td class="px-4 py-3">{{ r.player_count }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="{{ r.replay_url }}" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-neutral-950 font-semibold">
+                                Replay
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% with s=pane_store|default:"$store.judge" %}
+<article
+    data-spectate-pane="hacker"
+    class="bg-black border rounded-lg p-3.5 space-y-2.5 transition"
+    :class="{{ s }}.paneFlash.hacker ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-emerald-800/70'"
+>
+    <header class="flex items-center justify-between gap-2 border-b border-emerald-900/60 pb-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                :class="{{ s }}.playerForRole('hacker')?.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
+            ></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-emerald-400">1. Hacker</h2>
+            <span class="text-xs text-neutral-300 truncate" x-text="{{ s }}.playerForRole('hacker')?.nickname || 'Unassigned'"></span>
+        </div>
+        <span class="text-[11px] text-neutral-400" x-text="'Last: ' + ({{ s }}.lastActionByRole.hacker || '—')"></span>
+    </header>
+
+    <template x-if="{{ s }}.session?.mode === '4P' && {{ s }}.views.hacker?.systems">
+        <div class="flex items-center justify-between text-[10px] px-2 py-1 rounded border" :class="{{ s }}.views.hacker.systems.locked ? 'bg-rose-950/70 border-rose-700 text-rose-200 font-bold' : ({{ s }}.views.hacker.systems.comms_online ? 'bg-emerald-950/50 border-emerald-800 text-emerald-300' : 'bg-amber-950/50 border-amber-800 text-amber-300')">
+            <span x-text="{{ s }}.views.hacker.systems.locked ? 'SYSTEM LOCKED (OVERHEAT)' : ({{ s }}.views.hacker.systems.comms_online ? 'COMMS: ONLINE' : 'COMMS: OFFLINE')"></span>
+            <span x-text="{{ s }}.views.hacker.puzzles?.wires?.status || ''"></span>
+        </div>
+    </template>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div class="bg-neutral-950 border border-emerald-950 rounded p-2">
+            <span class="block text-[10px] uppercase text-emerald-500">Serial (diag)</span>
+            <span
+                class="font-bold tracking-widest"
+                :class="{{ s }}.views.hacker?.private?.serial ? 'text-emerald-300' : 'text-neutral-600'"
+                x-text="{{ s }}.views.hacker?.private?.serial || 'Locked (not yet scanned)'"
+            ></span>
+        </div>
+        <div class="bg-neutral-950 border border-emerald-950 rounded p-2">
+            <span class="block text-[10px] uppercase text-emerald-500">Terminal Activity</span>
+            <span
+                class="font-bold text-emerald-200"
+                x-text="{{ s }}.events.filter(e => e.role === 'hacker').length + ' command(s)'"
+            ></span>
+        </div>
+    </div>
+
+    <div class="bg-neutral-950 border border-emerald-950 rounded p-2 text-xs">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] uppercase text-emerald-500">Intercepted Feed (scan)</span>
+            <span class="text-[10px] text-emerald-300 font-bold" x-text="{{ s }}.views.hacker?.private?.header ? 'HDR: ' + {{ s }}.views.hacker.private.header : 'Locked'"></span>
+        </div>
+        <pre class="text-[11px] text-emerald-300 overflow-x-auto max-h-24" x-text="{{ s }}.views.hacker?.private?.feed || 'Not yet revealed by Hacker'"></pre>
+    </div>
+</article>
+{% endwith %}

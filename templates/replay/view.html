@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PARALLAX // Forensic Replay {{ room_code }}{% endblock %}
+
+{% block head_extra %}{% endblock %}
+
+{% block head_scripts %}
+<script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/replay/boot.js' %}"></script>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block main_container_class %}w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-3{% endblock %}
+
+{% block content %}
+{{ bootstrap|json_script:"ht-replay-bootstrap" }}
+
+<div
+    x-data
+    @keydown.window="$store.replay.handleKeydown($event)"
+    class="space-y-3"
+    :class="$store.replay.projectorMode ? 'text-base sm:text-lg' : 'text-sm'"
+>
+    <!-- Live Screen Reader Event Announcements (throttled in JS for <= 2x playback) -->
+    <div class="sr-only" aria-live="polite" x-text="$store.replay.liveAnnouncement"></div>
+
+    <!-- Header -->
+    <header class="bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="/" class="font-bold tracking-widest text-emerald-400 hover:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-400 rounded px-1">
+                PARALLAX // REPLAY
+            </a>
+            <span class="px-2 py-0.5 rounded bg-neutral-950 border border-neutral-700 text-xs font-bold tracking-widest" x-text="$store.replay.meta.room_code"></span>
+            <span class="px-2 py-0.5 rounded bg-neutral-800 text-xs text-sky-300" x-text="$store.replay.meta.mode"></span>
+            <span class="px-2 py-0.5 rounded bg-neutral-800 text-xs uppercase text-amber-300" x-text="$store.replay.meta.difficulty"></span>
+            <span
+                class="px-2.5 py-0.5 rounded border text-xs font-bold uppercase"
+                :class="$store.replay.meta.status === 'WON' ? 'bg-emerald-950 border-emerald-500 text-emerald-300' : 'bg-rose-950 border-rose-500 text-rose-300'"
+                x-text="$store.replay.meta.status + ($store.replay.meta.reason ? (' · ' + $store.replay.endReasonText) : '')"
+            ></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button
+                type="button"
+                @click="$store.replay.integrityDrawerOpen = !$store.replay.integrityDrawerOpen"
+                data-replay-integrity-badge
+                class="px-2.5 py-1 rounded border font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400"
+                :class="$store.replay.integrityBadge.badgeClass"
+                x-text="$store.replay.integrityBadge.label"
+            ></button>
+
+            <a
+                :href="$store.replay.exportHref"
+                download
+                class="px-2.5 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            >
+                Export JSON
+            </a>
+
+            <button
+                type="button"
+                @click="$store.replay.toggleProjectorMode()"
+                class="px-2.5 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-sky-400"
+                :class="$store.replay.projectorMode ? 'bg-sky-500 text-neutral-950 border-sky-300 font-bold' : 'bg-neutral-950 border-neutral-700 text-neutral-300'"
+            >
+                Projector (p)
+            </button>
+
+            <button
+                type="button"
+                @click="$store.replay.helpOpen = !$store.replay.helpOpen"
+                aria-label="Keyboard shortcuts help"
+                class="px-2.5 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            >
+                ?
+            </button>
+        </div>
+    </header>
+
+    <!-- Loading / Error States -->
+    <template x-if="$store.replay.loading">
+        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-8 text-center text-sm text-neutral-300">
+            Loading deterministic replay bundle…
+        </div>
+    </template>
+
+    <template x-if="!$store.replay.loading && $store.replay.loadError">
+        <div role="alert" class="bg-rose-950/80 border border-rose-600 rounded-lg p-6 text-center space-y-2">
+            <h1 class="text-lg font-bold text-rose-200" x-text="'Replay Unavailable (' + $store.replay.loadError.status + ')'"></h1>
+            <p class="text-sm text-rose-300" x-text="$store.replay.loadError.message"></p>
+            <a href="/" class="inline-block mt-2 px-4 py-1.5 rounded bg-neutral-800 text-xs text-neutral-100">Return Home</a>
+        </div>
+    </template>
+
+    <!-- Integrity Details Drawer -->
+    <template x-if="$store.replay.integrityDrawerOpen">
+        <section class="bg-neutral-900 border border-neutral-700 rounded-lg p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h2 class="font-bold uppercase tracking-wider text-neutral-200">Forensic Integrity Report</h2>
+                <button type="button" @click="$store.replay.integrityDrawerOpen = false" class="text-neutral-400 hover:text-white px-2 py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-neutral-400">Close</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                    <span class="block text-[10px] uppercase text-neutral-500">Hash Chain</span>
+                    <span class="font-bold uppercase" :class="$store.replay.integrity.chain === 'verified' ? 'text-emerald-400' : 'text-rose-400'" x-text="$store.replay.integrity.chain"></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                    <span class="block text-[10px] uppercase text-neutral-500">Replay Fold</span>
+                    <span class="font-bold uppercase" :class="$store.replay.integrity.replay === 'verified' ? 'text-emerald-400' : 'text-rose-400'" x-text="$store.replay.integrity.replay"></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                    <span class="block text-[10px] uppercase text-neutral-500">Final State</span>
+                    <span class="font-bold uppercase" :class="$store.replay.integrity.final_state === 'match' ? 'text-emerald-400' : 'text-rose-400'" x-text="$store.replay.integrity.final_state"></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                    <span class="block text-[10px] uppercase text-neutral-500">Regeneration</span>
+                    <span class="font-bold uppercase text-amber-300" x-text="$store.replay.integrity.regeneration"></span>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                    <span class="block text-[10px] uppercase text-neutral-500">Head Hash</span>
+                    <span class="font-mono text-[11px] text-neutral-300 truncate block" x-text="$store.replay.integrity.head_hash || '—'"></span>
+                </div>
+            </div>
+            <template x-if="($store.replay.integrity.problems || []).length > 0">
+                <div class="bg-rose-950/50 border border-rose-700 rounded p-3 space-y-1">
+                    <p class="font-bold text-rose-300 uppercase text-[11px]">Detected Problems</p>
+                    <ul class="space-y-1 list-disc list-inside text-rose-200">
+                        <template x-for="(prob, idx) in $store.replay.integrity.problems" :key="idx">
+                            <li x-text="'[' + prob.code + '] ' + prob.message"></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+        </section>
+    </template>
+
+    <!-- Main Loaded Body -->
+    <template x-if="!$store.replay.loading && !$store.replay.loadError">
+        <div class="space-y-3">
+            <!-- Replay HUD + Playback Transport -->
+            <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-3 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <!-- HUD Metrics mirroring live game -->
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center gap-2" aria-label="Mission countdown timer at playhead">
+                            <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+                                <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" class="text-neutral-800"/>
+                                <circle
+                                    cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="94.25"
+                                    :stroke-dashoffset="94.25 * (1 - $store.replay.timeFraction)"
+                                    :class="$store.replay.timeCritical ? 'text-rose-500' : 'text-emerald-400'"
+                                />
+                            </svg>
+                            <div>
+                                <span class="text-2xl font-bold tabular-nums block leading-none" data-replay-hud-countdown x-text="$htFormatTime($store.replay.remainingMs)"></span>
+                                <span class="text-[10px] text-neutral-400 tabular-nums" x-text="'t = ' + $htFormatTime($store.replay.tMs) + ' / Frame ' + ($store.replay.frameIndex + 1) + '/' + $store.replay.frames.length"></span>
+                            </div>
+                        </div>
+
+                        <!-- Strikes -->
+                        <div class="flex items-center gap-1" data-replay-hud-strikes :aria-label="'Strikes: ' + $store.replay.strikes + ' of ' + $store.replay.maxStrikes">
+                            <span class="text-[11px] uppercase text-neutral-400 mr-1">Strikes</span>
+                            <template x-for="idx in $store.replay.maxStrikes" :key="idx">
+                                <span
+                                    class="w-5 h-5 rounded border flex items-center justify-center text-[11px] font-bold"
+                                    :class="idx <= $store.replay.strikes ? 'bg-rose-600 border-rose-400 text-white' : 'bg-neutral-950 border-neutral-700 text-neutral-600'"
+                                    x-text="idx <= $store.replay.strikes ? 'X' : '·'"
+                                ></span>
+                            </template>
+                        </div>
+
+                        <!-- Progress -->
+                        <div class="flex items-center gap-1" data-replay-hud-progress :aria-label="'Modules solved: ' + $store.replay.progress.solved + ' of ' + $store.replay.progress.required">
+                            <span class="text-[11px] uppercase text-neutral-400 mr-1">Modules</span>
+                            <template x-for="idx in ($store.replay.progress.required || 2)" :key="idx">
+                                <span
+                                    class="w-3.5 h-3.5 rounded-sm border"
+                                    :class="idx <= $store.replay.progress.solved ? 'bg-emerald-400 border-emerald-300' : 'bg-neutral-950 border-neutral-700'"
+                                ></span>
+                            </template>
+                            <span class="text-xs text-neutral-200 ml-1" x-text="$store.replay.progress.solved + '/' + $store.replay.progress.required"></span>
+                        </div>
+                    </div>
+
+                    <!-- Transport Controls -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <button type="button" @click="$store.replay.restart()" title="Restart (Home)" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">|&lt;</button>
+                        <button type="button" @click="$store.replay.prevHighlight()" title="Previous highlight ([)" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">[★</button>
+                        <button type="button" @click="$store.replay.stepPrev()" title="Previous event (Left arrow)" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">◀</button>
+                        <button
+                            type="button"
+                            @click="$store.replay.togglePlay()"
+                            data-replay-play-btn
+                            class="px-3 py-1 rounded font-bold focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                            :class="$store.replay.playing ? 'bg-amber-500 text-neutral-950' : 'bg-emerald-500 text-neutral-950'"
+                            x-text="$store.replay.playing ? 'Pause' : 'Play'"
+                        ></button>
+                        <button type="button" @click="$store.replay.stepNext()" title="Next event (Right arrow)" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">▶</button>
+                        <button type="button" @click="$store.replay.nextHighlight()" title="Next highlight (])" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">★]</button>
+                        <button type="button" @click="$store.replay.goToEnd()" title="Go to end (End)" class="px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-sky-400">&gt;|</button>
+
+                        <button type="button" @click="$store.replay.playToNextKeyMoment()" class="px-2 py-1 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700 text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                            Play to next strike/solve
+                        </button>
+
+                        <!-- Speed buttons -->
+                        <div class="flex items-center border border-neutral-700 rounded overflow-hidden">
+                            <button type="button" @click="$store.replay.slower()" aria-label="Slower (-)" class="px-2 py-1 bg-neutral-950 hover:bg-neutral-800 text-neutral-300">-</button>
+                            <template x-for="spd in $store.replay.speedSteps" :key="spd">
+                                <button
+                                    type="button"
+                                    @click="$store.replay.setSpeed(spd)"
+                                    class="px-2 py-1 tabular-nums"
+                                    :class="$store.replay.speed === spd ? 'bg-emerald-600 text-neutral-950 font-bold' : 'bg-neutral-950 text-neutral-400 hover:bg-neutral-800'"
+                                    x-text="spd + 'x'"
+                                ></button>
+                            </template>
+                            <button type="button" @click="$store.replay.faster()" aria-label="Faster (+)" class="px-2 py-1 bg-neutral-950 hover:bg-neutral-800 text-neutral-300">+</button>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="$store.replay.toggleLoopMarker()"
+                            class="px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-sky-400"
+                            :class="$store.replay.loopRange ? 'bg-cyan-600 text-neutral-950 border-cyan-400 font-bold' : ($store.replay.loopDraftStartMs !== null ? 'bg-amber-600 text-neutral-950 border-amber-400' : 'bg-neutral-950 border-neutral-700 text-neutral-300')"
+                            x-text="$store.replay.loopRange ? 'Clear Loop' : ($store.replay.loopDraftStartMs !== null ? 'Set Loop End' : 'Loop')"
+                        ></button>
+                    </div>
+                </div>
+
+                <!-- Interactive Timeline Scrubber -->
+                <div class="space-y-1.5">
+                    <div class="relative h-10 bg-neutral-950 border border-neutral-800 rounded overflow-hidden select-none">
+                        <!-- Communication Gap Shading (heuristic estimates) -->
+                        <template x-for="(gap, idx) in $store.replay.gapBands" :key="'gap-' + idx">
+                            <div
+                                class="absolute top-0 bottom-0 bg-amber-500/15 border-x border-amber-500/30 pointer-events-none"
+                                :style="'left: ' + gap.leftPct + '%; width: ' + gap.widthPct + '%'"
+                                :title="gap.tooltip"
+                            ></div>
+                        </template>
+
+                        <!-- Loop Range Overlay -->
+                        <template x-if="$store.replay.loopRange && $store.replay.maxMs > 0">
+                            <div
+                                class="absolute top-0 bottom-0 bg-cyan-500/20 border-x-2 border-cyan-400 pointer-events-none"
+                                :style="'left: ' + (($store.replay.loopRange.fromMs / $store.replay.maxMs) * 100) + '%; width: ' + ((($store.replay.loopRange.toMs - $store.replay.loopRange.fromMs) / $store.replay.maxMs) * 100) + '%'"
+                            ></div>
+                        </template>
+
+                        <!-- 4P Full-Timeline Heat Sparkline -->
+                        <template x-if="$store.replay.meta.mode === '4P'">
+                            <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-65" viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true">
+                                <polyline fill="none" stroke="#22d3ee" stroke-width="1.5" :points="$store.replay.timelineHeatPoints" />
+                            </svg>
+                        </template>
+
+                        <!-- Playhead Needle -->
+                        <div
+                            class="absolute top-0 bottom-0 w-0.5 bg-white pointer-events-none z-10"
+                            :style="'left: ' + $store.replay.playheadPct + '%'"
+                        ></div>
+
+                        <!-- Highlight Markers (colour AND symbol/shape for accessibility) -->
+                        <template x-for="m in $store.replay.timelineMarkers" :key="m.i + '-' + m.kind">
+                            <button
+                                type="button"
+                                @click="$store.replay.seekToFrame(m.i)"
+                                :title="m.tooltip"
+                                :aria-label="m.tooltip"
+                                :data-replay-highlight="m.kind"
+                                class="absolute top-1 -translate-x-1/2 z-20 w-5 h-5 rounded-full border text-[10px] font-bold flex items-center justify-center shadow focus:outline-none focus:ring-2 focus:ring-white"
+                                :class="m.colorClass"
+                                :style="'left: ' + m.pct + '%'"
+                                x-text="m.symbol"
+                            ></button>
+                        </template>
+                    </div>
+
+                    <input
+                        type="range"
+                        aria-label="Replay timeline scrubber"
+                        data-replay-scrubber
+                        min="0"
+                        :max="$store.replay.maxMs"
+                        :value="$store.replay.tMs"
+                        @input="$store.replay.seekToMs(Number($event.target.value))"
+                        class="w-full accent-emerald-400 cursor-pointer"
+                    />
+                </div>
+            </section>
+
+            <!-- View / Tab Navigation -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Replay main sections">
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="$store.replay.activeTab === 'stage'"
+                        @click="$store.replay.activeTab = 'stage'"
+                        class="px-3 py-1.5 rounded font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400"
+                        :class="$store.replay.activeTab === 'stage' ? 'bg-emerald-600 text-neutral-950' : 'bg-neutral-950 text-neutral-300 border border-neutral-800'"
+                    >
+                        Replay View
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="$store.replay.activeTab === 'summary'"
+                        @click="$store.replay.activeTab = 'summary'"
+                        class="px-3 py-1.5 rounded font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400"
+                        :class="$store.replay.activeTab === 'summary' ? 'bg-emerald-600 text-neutral-950' : 'bg-neutral-950 text-neutral-300 border border-neutral-800'"
+                    >
+                        Post-Game Summary
+                    </button>
+                </div>
+
+                <template x-if="$store.replay.activeTab === 'stage'">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" @click="$store.replay.setViewMode('grid')" class="px-2.5 py-1 rounded border" :class="$store.replay.viewMode === 'grid' ? 'bg-sky-500 text-neutral-950 border-sky-300 font-bold' : 'bg-neutral-950 border-neutral-700 text-neutral-300'">Grid</button>
+                        <button type="button" @click="$store.replay.setViewMode('focus')" class="px-2.5 py-1 rounded border" :class="$store.replay.viewMode === 'focus' ? 'bg-sky-500 text-neutral-950 border-sky-300 font-bold' : 'bg-neutral-950 border-neutral-700 text-neutral-300'">Focus</button>
+                        <button type="button" @click="$store.replay.setViewMode('answer_key')" class="px-2.5 py-1 rounded border" :class="$store.replay.viewMode === 'answer_key' ? 'bg-rose-500 text-neutral-950 border-rose-300 font-bold' : 'bg-neutral-950 border-neutral-700 text-neutral-300'">Answer key</button>
+
+                        <template x-if="$store.replay.viewMode !== 'grid'">
+                            <div class="flex items-center gap-1 ml-2">
+                                <template x-for="(r, idx) in ($store.replay.meta.mode === '4P' ? ['hacker', 'analyst', 'agent', 'coordinator'] : ['hacker', 'analyst', 'agent'])" :key="r">
+                                    <button
+                                        type="button"
+                                        @click="$store.replay.focusedRole = r"
+                                        class="px-2 py-1 rounded border uppercase"
+                                        :class="$store.replay.focusedRole === r ? 'bg-emerald-600 text-neutral-950 border-emerald-400 font-bold' : 'bg-neutral-950 border-neutral-800 text-neutral-400'"
+                                        x-text="(idx + 1) + '.' + r"
+                                    ></button>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template x-if="$store.replay.viewMode === 'focus'">
+                            <button
+                                type="button"
+                                @click="$store.replay.whatDidTheyKnow = !$store.replay.whatDidTheyKnow"
+                                class="px-2.5 py-1 rounded border ml-2"
+                                :class="$store.replay.whatDidTheyKnow ? 'bg-amber-500 text-neutral-950 border-amber-300 font-bold' : 'bg-neutral-950 border-neutral-700 text-amber-200'"
+                            >
+                                What did they know?
+                            </button>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <!-- STAGE TAB -->
+            <template x-if="$store.replay.activeTab === 'stage'">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                    <!-- Main View Area -->
+                    <div :class="$store.replay.projectorMode ? 'lg:col-span-12' : 'lg:col-span-8'" class="space-y-3">
+                        <!-- GRID MODE -->
+                        <template x-if="$store.replay.viewMode === 'grid'">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {% include "shared/panes/_pane_hacker.html" with pane_store="$store.replay" %}
+                                {% include "shared/panes/_pane_analyst.html" with pane_store="$store.replay" %}
+                                {% include "shared/panes/_pane_agent.html" with pane_store="$store.replay" %}
+                                {% include "shared/panes/_pane_coordinator.html" with pane_store="$store.replay" %}
+                            </div>
+                        </template>
+
+                        <!-- FOCUS MODE -->
+                        <template x-if="$store.replay.viewMode === 'focus'">
+                            <div class="space-y-3">
+                                <div class="grid gap-3" :class="$store.replay.whatDidTheyKnow ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'">
+                                    <div>
+                                        <div x-show="$store.replay.focusedRole === 'hacker'">{% include "shared/panes/_pane_hacker.html" with pane_store="$store.replay" %}</div>
+                                        <div x-show="$store.replay.focusedRole === 'analyst'">{% include "shared/panes/_pane_analyst.html" with pane_store="$store.replay" %}</div>
+                                        <div x-show="$store.replay.focusedRole === 'agent'">{% include "shared/panes/_pane_agent.html" with pane_store="$store.replay" %}</div>
+                                        <div x-show="$store.replay.focusedRole === 'coordinator'">{% include "shared/panes/_pane_coordinator.html" with pane_store="$store.replay" %}</div>
+                                    </div>
+
+                                    <!-- "What did they know?" comparison panel -->
+                                    <template x-if="$store.replay.whatDidTheyKnow">
+                                        <div class="bg-neutral-900 border border-amber-700/70 rounded-lg p-4 space-y-3 text-xs">
+                                            <header class="border-b border-amber-800/60 pb-2 flex items-center justify-between">
+                                                <h3 class="font-bold uppercase tracking-wider text-amber-300">Truth (Answer Key) vs Focused Role</h3>
+                                                <span class="uppercase text-neutral-400" x-text="$store.replay.focusedRole"></span>
+                                            </header>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+                                                    <p class="uppercase text-[10px] text-emerald-400 font-bold">Ground Truth</p>
+                                                    <p x-text="'Wire Solution: #' + ($store.replay.answerKey.wires?.solution_id ?? '—')"></p>
+                                                    <p x-text="'OTP Answer: ' + ($store.replay.answerKey.otp?.answer ?? '—')"></p>
+                                                    <template x-if="$store.replay.answerKey.coordinator">
+                                                        <p x-text="'Auth Code: ' + ($store.replay.answerKey.coordinator.auth_code ?? '—')"></p>
+                                                    </template>
+                                                </div>
+                                                <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+                                                    <p class="uppercase text-[10px] text-sky-400 font-bold">Visible to Role Right Now</p>
+                                                    <pre class="text-[11px] text-neutral-300 overflow-x-auto max-h-40" x-text="$store.replay.focusedViewJson"></pre>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Compact switcher strip for remaining roles -->
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <template x-for="r in ($store.replay.meta.mode === '4P' ? ['hacker', 'analyst', 'agent', 'coordinator'] : ['hacker', 'analyst', 'agent']).filter(x => x !== $store.replay.focusedRole)" :key="r">
+                                        <button
+                                            type="button"
+                                            @click="$store.replay.focusedRole = r"
+                                            class="text-left bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400"
+                                        >
+                                            <span class="uppercase font-bold text-sky-300 block" x-text="r"></span>
+                                            <span class="text-neutral-400 truncate block" x-text="$store.replay.lastActionByRole[r] || 'Click to focus'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- ANSWER KEY + GOD VIEW MODE -->
+                        <template x-if="$store.replay.viewMode === 'answer_key'">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                <div class="space-y-3">
+                                    <div x-show="$store.replay.focusedRole === 'hacker'">{% include "shared/panes/_pane_hacker.html" with pane_store="$store.replay" %}</div>
+                                    <div x-show="$store.replay.focusedRole === 'analyst'">{% include "shared/panes/_pane_analyst.html" with pane_store="$store.replay" %}</div>
+                                    <div x-show="$store.replay.focusedRole === 'agent'">{% include "shared/panes/_pane_agent.html" with pane_store="$store.replay" %}</div>
+                                    <div x-show="$store.replay.focusedRole === 'coordinator'">{% include "shared/panes/_pane_coordinator.html" with pane_store="$store.replay" %}</div>
+                                </div>
+
+                                <aside class="bg-neutral-900 border border-rose-800/70 rounded-lg p-4 space-y-3 text-xs">
+                                    <header class="flex items-center justify-between border-b border-rose-900/60 pb-2">
+                                        <h2 class="font-bold uppercase tracking-wider text-rose-400">God View // Frame Full State</h2>
+                                        <span class="text-[11px] text-neutral-400" x-text="$store.replay.frameGodLoading ? 'Fetching…' : ('Frame #' + $store.replay.frameIndex)"></span>
+                                    </header>
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+                                        <p x-text="'Wire #' + ($store.replay.answerKey.wires?.solution_id ?? '—') + ' · Serial: ' + ($store.replay.answerKey.wires?.serial ?? '—')"></p>
+                                        <p x-text="'OTP Answer: ' + ($store.replay.answerKey.otp?.answer ?? '—') + ' (Cipher: ' + ($store.replay.answerKey.otp?.cipher ?? '—') + ')'"></p>
+                                        <template x-if="$store.replay.answerKey.coordinator">
+                                            <p x-text="'Auth Code: ' + ($store.replay.answerKey.coordinator.auth_code ?? '—')"></p>
+                                        </template>
+                                    </div>
+                                    <div class="bg-rose-950/35 border border-rose-800/70 rounded p-2.5">
+                                        <span class="block text-[10px] uppercase text-rose-300 font-bold mb-1">Highlighted Secrets at Frame</span>
+                                        <pre class="text-[11px] text-rose-200 overflow-x-auto max-h-40" x-text="$store.replay.godFrameSecretsJson"></pre>
+                                    </div>
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5">
+                                        <span class="block text-[10px] uppercase text-neutral-400 font-bold mb-1">Full State Snapshot</span>
+                                        <pre class="text-[10px] text-neutral-300 overflow-x-auto max-h-56" x-text="$store.replay.godFrameFullJson"></pre>
+                                    </div>
+                                </aside>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Synchronized Event List (hidden in projectorMode) -->
+                    <template x-if="!$store.replay.projectorMode">
+                        <aside class="lg:col-span-4 bg-neutral-900 border border-neutral-800 rounded-lg p-3 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+                                <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-200">
+                                    Event Log (<span x-text="$store.replay.filteredEvents.length"></span>)
+                                </h2>
+                                <div class="flex flex-wrap gap-1 text-[10px]">
+                                    <template x-for="r in ['all', 'hacker', 'analyst', 'agent', 'coordinator', 'system']" :key="r">
+                                        <button type="button" @click="$store.replay.roleFilter = r" class="px-1.5 py-0.5 rounded border uppercase" :class="$store.replay.roleFilter === r ? 'bg-emerald-600 text-neutral-950 border-emerald-400 font-bold' : 'bg-neutral-950 border-neutral-800 text-neutral-400'" x-text="r"></button>
+                                    </template>
+                                    <template x-for="t in ['all', 'env', 'strike', 'solve', 'reveal', 'system']" :key="t">
+                                        <button type="button" @click="$store.replay.tagFilter = t" class="px-1.5 py-0.5 rounded border uppercase" :class="$store.replay.tagFilter === t ? 'bg-sky-500 text-neutral-950 border-sky-300 font-bold' : 'bg-neutral-950 border-neutral-800 text-neutral-400'" x-text="t"></button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="max-h-[460px] overflow-y-auto space-y-1 text-xs">
+                                <template x-for="f in $store.replay.filteredEvents" :key="f.i">
+                                    <button
+                                        type="button"
+                                        :data-replay-event-i="f.i"
+                                        @click="$store.replay.seekToFrame(f.i)"
+                                        class="w-full text-left px-2.5 py-1.5 rounded border flex flex-col gap-0.5 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                                        :class="f.i === $store.replay.frameIndex ? 'bg-sky-950/80 border-sky-400 text-white' : (f.i < $store.replay.frameIndex ? 'bg-neutral-950 border-neutral-800 text-neutral-200' : 'bg-neutral-950/40 border-neutral-900 text-neutral-500')"
+                                    >
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="tabular-nums text-[11px]" x-text="$htFormatTime(f.at_ms)"></span>
+                                                <span class="px-1 py-0.5 rounded text-[10px] uppercase font-bold bg-neutral-800 text-neutral-200" x-text="f.tag"></span>
+                                                <span class="uppercase font-semibold text-sky-300" x-text="f.event?.role || 'system'"></span>
+                                            </div>
+                                            <span class="text-[10px] text-neutral-500" x-text="'#' + (f.seq ?? ('~' + f.i))"></span>
+                                        </div>
+                                        <span class="text-[11px] truncate" x-text="f.event?.summary"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </aside>
+                    </template>
+                </div>
+            </template>
+
+            <!-- SUMMARY TAB -->
+            <template x-if="$store.replay.activeTab === 'summary'">
+                <div class="space-y-4 text-xs">
+                    <!-- Outcome Row -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
+                            <span class="block text-[10px] uppercase text-neutral-400">Result</span>
+                            <span class="text-xl font-bold" :class="$store.replay.summary.outcome?.result === 'WON' ? 'text-emerald-400' : 'text-rose-400'" x-text="$store.replay.summary.outcome?.result + ' (' + $store.replay.summary.outcome?.reason + ')'"></span>
+                        </div>
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
+                            <span class="block text-[10px] uppercase text-neutral-400">Time Used vs Deadline</span>
+                            <span class="text-xl font-bold text-neutral-100" x-text="$htFormatTime($store.replay.summary.outcome?.duration_used_ms) + ' / ' + $htFormatTime($store.replay.summary.outcome?.final_deadline_ms)"></span>
+                        </div>
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
+                            <span class="block text-[10px] uppercase text-neutral-400">Strikes Used</span>
+                            <span class="text-xl font-bold text-amber-300" x-text="($store.replay.summary.outcome?.strikes_used ?? 0) + ' / ' + ($store.replay.summary.outcome?.strikes_allowed ?? 3)"></span>
+                        </div>
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
+                            <span class="block text-[10px] uppercase text-neutral-400">Module Decision Latencies (estimate)</span>
+                            <span class="text-neutral-200 block" x-text="'Wires: ' + ($store.replay.summary.modules?.wires?.decision_latency_ms !== null ? ($store.replay.summary.modules?.wires?.decision_latency_ms / 1000).toFixed(1) + 's' : '—') + ' | OTP: ' + ($store.replay.summary.modules?.otp?.decision_latency_ms !== null ? ($store.replay.summary.modules?.otp?.decision_latency_ms / 1000).toFixed(1) + 's' : '—')"></span>
+                        </div>
+                    </div>
+
+                    <!-- Per-Role Stats Table -->
+                    <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-2 overflow-x-auto">
+                        <h3 class="font-bold uppercase tracking-wider text-neutral-200">Per-Role Activity Stats</h3>
+                        <table class="w-full text-left">
+                            <thead class="text-neutral-400 uppercase border-b border-neutral-800">
+                                <tr>
+                                    <th class="py-2 pr-4">Role</th>
+                                    <th class="py-2 pr-4">Actions</th>
+                                    <th class="py-2 pr-4">Accepted</th>
+                                    <th class="py-2 pr-4">Wrong</th>
+                                    <th class="py-2 pr-4">First</th>
+                                    <th class="py-2 pr-4">Last</th>
+                                    <th class="py-2">Longest Idle (estimate)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-neutral-800">
+                                <template x-for="[roleName, rs] in Object.entries($store.replay.summary.roles || {})" :key="roleName">
+                                    <tr>
+                                        <td class="py-2 pr-4 uppercase font-bold text-sky-300" x-text="roleName"></td>
+                                        <td class="py-2 pr-4" x-text="rs.action_count"></td>
+                                        <td class="py-2 pr-4 text-emerald-300" x-text="rs.accepted_count"></td>
+                                        <td class="py-2 pr-4 text-rose-300" x-text="rs.wrong_count"></td>
+                                        <td class="py-2 pr-4 tabular-nums" x-text="rs.first_action_ms !== null ? $htFormatTime(rs.first_action_ms) : '—'"></td>
+                                        <td class="py-2 pr-4 tabular-nums" x-text="rs.last_action_ms !== null ? $htFormatTime(rs.last_action_ms) : '—'"></td>
+                                        <td class="py-2 tabular-nums" x-text="(rs.longest_idle_ms / 1000).toFixed(1) + 's'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Mistakes & Communication Gaps -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-2">
+                            <h3 class="font-bold uppercase tracking-wider text-rose-300">Mistakes (<span x-text="($store.replay.summary.mistakes || []).length"></span>)</h3>
+                            <template x-if="($store.replay.summary.mistakes || []).length === 0">
+                                <p class="text-neutral-500">Clean run — zero mistakes recorded.</p>
+                            </template>
+                            <div class="space-y-1.5">
+                                <template x-for="m in ($store.replay.summary.mistakes || [])" :key="m.i">
+                                    <button type="button" @click="$store.replay.activeTab = 'stage'; $store.replay.seekToFrame(m.i)" class="w-full text-left bg-neutral-950 hover:bg-neutral-800 border border-rose-900/60 rounded p-2 space-y-0.5 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                        <div class="flex items-center justify-between text-[11px] font-bold text-rose-300">
+                                            <span x-text="m.role.toUpperCase() + ' · ' + m.action_type"></span>
+                                            <span x-text="$htFormatTime(m.at_ms)"></span>
+                                        </div>
+                                        <p class="text-neutral-300" x-text="m.explanation"></p>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-2">
+                            <h3 class="font-bold uppercase tracking-wider text-amber-300">Communication Gaps (estimate)</h3>
+                            <template x-if="($store.replay.summary.communication_gaps || []).length === 0">
+                                <p class="text-neutral-500">No major idle gaps detected.</p>
+                            </template>
+                            <div class="space-y-1.5">
+                                <template x-for="(g, idx) in ($store.replay.summary.communication_gaps || [])" :key="idx">
+                                    <button type="button" @click="$store.replay.activeTab = 'stage'; $store.replay.seekToMs(g.start_ms)" class="w-full text-left bg-neutral-950 hover:bg-neutral-800 border border-amber-900/60 rounded p-2 flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                        <span class="text-amber-200" x-text="$htFormatTime(g.start_ms) + ' → ' + $htFormatTime(g.end_ms) + ' (' + (g.before_role || 'start') + ' → ' + (g.after_role || 'end') + ')'"></span>
+                                        <span class="font-bold text-amber-300" x-text="(g.duration_ms / 1000).toFixed(1) + 's (est.)'"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4P Env Stats & Critical Path -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <template x-if="$store.replay.summary.environment">
+                            <div class="bg-neutral-900 border border-cyan-900/60 rounded-lg p-4 space-y-2">
+                                <h3 class="font-bold uppercase tracking-wider text-cyan-300">4P Environment Summary</h3>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                                        <span class="text-neutral-500 block">Peak Heat</span>
+                                        <span class="font-bold text-cyan-200" x-text="$store.replay.summary.environment.peak_heat + ' / 100'"></span>
+                                    </div>
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                                        <span class="text-neutral-500 block">Overheats / Lockout</span>
+                                        <span class="font-bold text-rose-300" x-text="$store.replay.summary.environment.overheats + ' / ' + ($store.replay.summary.environment.total_lockout_ms / 1000).toFixed(1) + 's'"></span>
+                                    </div>
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                                        <span class="text-neutral-500 block">Vault >= Auth Reveal</span>
+                                        <span class="font-bold text-emerald-300" x-text="($store.replay.summary.environment.vault_above_auth_ms / 1000).toFixed(1) + 's'"></span>
+                                    </div>
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2">
+                                        <span class="text-neutral-500 block">Vents / Coordinator Actions</span>
+                                        <span class="font-bold text-neutral-200" x-text="$store.replay.summary.environment.vents_toggled + ' / ' + $store.replay.summary.environment.coordinator_actions"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-2">
+                            <h3 class="font-bold uppercase tracking-wider text-emerald-300">Critical Path</h3>
+                            <ol class="space-y-1">
+                                <template x-for="(cp, idx) in ($store.replay.summary.critical_path || [])" :key="idx">
+                                    <li>
+                                        <button type="button" @click="$store.replay.activeTab = 'stage'; $store.replay.seekToFrame(cp.i)" class="w-full text-left px-2 py-1 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-between gap-2">
+                                            <span x-text="(idx + 1) + '. ' + cp.label"></span>
+                                            <span class="tabular-nums text-neutral-400" x-text="$htFormatTime(cp.at_ms)"></span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <!-- Keyboard Help Overlay -->
+    <template x-if="$store.replay.helpOpen">
+        <div role="dialog" aria-modal="true" aria-label="Replay keyboard shortcuts" class="fixed inset-0 z-50 bg-neutral-950/85 flex items-center justify-center p-4">
+            <div class="w-full max-w-md bg-neutral-900 border border-neutral-700 rounded-xl p-6 space-y-4 text-xs shadow-2xl">
+                <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">Keyboard Shortcuts</h2>
+                    <button type="button" @click="$store.replay.helpOpen = false" class="px-2 py-1 rounded bg-neutral-800 text-neutral-200">Esc</button>
+                </div>
+                <ul class="space-y-1.5 text-neutral-200">
+                    <li><strong class="text-sky-300">Space</strong> — Play / Pause</li>
+                    <li><strong class="text-sky-300">← / →</strong> — Step previous / next event</li>
+                    <li><strong class="text-sky-300">[ / ]</strong> — Jump previous / next highlight</li>
+                    <li><strong class="text-sky-300">- / +</strong> — Decrease / increase speed</li>
+                    <li><strong class="text-sky-300">Home / End</strong> — Restart / jump to end</li>
+                    <li><strong class="text-sky-300">1 – 4</strong> — Focus Hacker / Analyst / Agent / Coordinator</li>
+                    <li><strong class="text-sky-300">p</strong> — Toggle Projector mode</li>
+                    <li><strong class="text-sky-300">?</strong> — Toggle this help overlay</li>
+                </ul>
+            </div>
+        </div>
+    </template>
+</div>
+{% endblock %}

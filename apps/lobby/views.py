@@ -1,0 +1,464 @@
+"""HTTP views for room creation, joining, and lobby management."""
+
+import json
+import secrets
+from typing import Any
+
+from django.conf import settings
+from django.db import transaction
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_POST
+
+from apps.core.ratelimit import (
+    check_fixed_window,
+    check_fixed_window_readonly,
+    client_ip_from_request,
+    get_active_ip_room_count,
+    track_ip_room,
+)
+from apps.game.broadcast import broadcast_judge_revoke
+from apps.game.models import GameSession, PlayerParticipant
+from apps.lobby.services import (
+    CannotStartGame,
+    LobbyError,
+    NotHost,
+    RoleTaken,
+    RoomNotFound,
+    claim_role,
+    create_room,
+    join_room,
+    lobby_snapshot,
+    release_role,
+    set_ready,
+    start_game,
+)
+
+
+def _ensure_session_key(request: HttpRequest) -> str:
+    if not request.session.session_key:
+        request.session.create()
+    return request.session.session_key or ""
+
+
+def _cycle_session_key_preserving_membership(request: HttpRequest, old_key: str) -> str:
+    """Rotate session key inside an atomic block and migrate existing room memberships."""
+    request.session.cycle_key()
+    new_key = request.session.session_key or ""
+    if old_key and new_key and new_key != old_key:
+        GameSession.objects.filter(host_session_key=old_key).update(host_session_key=new_key)
+        PlayerParticipant.objects.filter(session_key=old_key).update(session_key=new_key)
+    return new_key
+
+
+def _parse_body(request: HttpRequest) -> dict[str, Any]:
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            data = json.loads(request.body.decode("utf-8") or "{}")
+            return data if isinstance(data, dict) else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return {}
+    return dict(request.POST.items())
+
+
+def _get_session_and_participant(
+    room_code: str,
+    session_key: str,
+) -> tuple[GameSession | None, PlayerParticipant | None]:
+    normalized = room_code.strip().upper()
+    try:
+        game_session = GameSession.objects.get(room_code=normalized)
+    except GameSession.DoesNotExist:
+        return None, None
+    participant = PlayerParticipant.objects.filter(
+        session=game_session,
+        session_key=session_key,
+    ).first()
+    return game_session, participant
+
+
+@require_GET
+def landing(request: HttpRequest) -> HttpResponse:
+    """Render the landing page with Create Room and Join Room forms."""
+    _ensure_session_key(request)
+    prefill_code = request.GET.get("code", "").strip().upper()
+    return render(
+        request,
+        "lobby/landing.html",
+        {
+            "prefill_code": prefill_code,
+            "modes": GameSession.Mode.choices,
+            "difficulties": GameSession.Difficulty.choices,
+        },
+    )
+
+
+@require_POST
+def room_create(request: HttpRequest) -> HttpResponse:
+    """Create a new room and redirect the host to the lobby."""
+    ip = client_ip_from_request(request)
+    create_limit = int(getattr(settings, "ROOM_CREATE_LIMIT_PER_HOUR", 10))
+    rl = check_fixed_window(
+        f"create:{ip}",
+        limit=create_limit,
+        window_seconds=3600,
+        fail_closed=False,
+    )
+    if not rl.allowed:
+        resp = render(
+            request,
+            "lobby/landing.html",
+            {
+                "create_error": "Too many rooms created from this network. Try again shortly.",
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=429,
+        )
+        resp["Retry-After"] = str(max(1, rl.retry_after))
+        return resp
+
+    max_active = int(getattr(settings, "ROOM_CREATE_MAX_ACTIVE_PER_IP", 3))
+    if get_active_ip_room_count(ip) >= max_active:
+        resp = render(
+            request,
+            "lobby/landing.html",
+            {
+                "create_error": "Maximum active rooms per IP reached.",
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=429,
+        )
+        resp["Retry-After"] = "60"
+        return resp
+
+    old_key = request.session.session_key or ""
+    session_key = _ensure_session_key(request)
+    nickname = request.POST.get("nickname", "")
+    mode = request.POST.get("mode", GameSession.Mode.THREE_PLAYER)
+    difficulty = request.POST.get("difficulty", GameSession.Difficulty.NORMAL)
+
+    try:
+        with transaction.atomic():
+            game_session, _ = create_room(
+                host_session_key=session_key,
+                nickname=nickname,
+                mode=mode,
+                difficulty=difficulty,
+            )
+            if old_key:
+                _cycle_session_key_preserving_membership(request, old_key)
+    except LobbyError as exc:
+        return render(
+            request,
+            "lobby/landing.html",
+            {
+                "create_error": str(exc),
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=400,
+        )
+
+    track_ip_room(ip, game_session.room_code)
+    return redirect("room_lobby", room_code=game_session.room_code)
+
+
+@require_POST
+def room_join(request: HttpRequest) -> HttpResponse:
+    """Join an existing room by code and redirect to the lobby."""
+    ip = client_ip_from_request(request)
+    room_code = request.POST.get("room_code", "")
+    nickname = request.POST.get("nickname", "")
+    prefill = room_code.strip().upper()
+
+    join_limit = int(getattr(settings, "ROOM_JOIN_LIMIT_PER_10M", 30))
+    rl_join = check_fixed_window(
+        f"join:{ip}",
+        limit=join_limit,
+        window_seconds=600,
+        fail_closed=False,
+    )
+    if not rl_join.allowed:
+        resp = render(
+            request,
+            "lobby/landing.html",
+            {
+                "join_error": "Too many join attempts. Please wait and try again.",
+                "prefill_code": prefill,
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=429,
+        )
+        resp["Retry-After"] = str(max(1, rl_join.retry_after))
+        return resp
+
+    unknown_limit = int(getattr(settings, "ROOM_JOIN_UNKNOWN_LIMIT_PER_10M", 8))
+    rl_unknown = check_fixed_window_readonly(
+        f"join_unknown:{ip}",
+        limit=unknown_limit,
+        window_seconds=600,
+        fail_closed=False,
+    )
+    if not rl_unknown.allowed:
+        resp = render(
+            request,
+            "lobby/landing.html",
+            {
+                "join_error": "Too many failed room lookups. Please wait and try again.",
+                "prefill_code": prefill,
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=429,
+        )
+        resp["Retry-After"] = str(max(1, rl_unknown.retry_after))
+        return resp
+
+    old_key = request.session.session_key or ""
+    session_key = _ensure_session_key(request)
+
+    try:
+        with transaction.atomic():
+            was_participant = False
+            if old_key:
+                was_participant = PlayerParticipant.objects.filter(
+                    session__room_code=prefill,
+                    session_key=old_key,
+                ).exists()
+            game_session, _ = join_room(
+                room_code=room_code,
+                session_key=session_key,
+                nickname=nickname,
+            )
+            if old_key and not was_participant:
+                _cycle_session_key_preserving_membership(request, old_key)
+    except RoomNotFound as exc:
+        check_fixed_window(
+            f"join_unknown:{ip}",
+            limit=unknown_limit,
+            window_seconds=600,
+            fail_closed=False,
+        )
+        return render(
+            request,
+            "lobby/landing.html",
+            {
+                "join_error": str(exc),
+                "prefill_code": prefill,
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=400,
+        )
+    except LobbyError as exc:
+        return render(
+            request,
+            "lobby/landing.html",
+            {
+                "join_error": str(exc),
+                "prefill_code": prefill,
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=400,
+        )
+
+    return redirect("room_lobby", room_code=game_session.room_code)
+
+
+def _check_lobby_session_ratelimit(session_key: str) -> JsonResponse | None:
+    limit = int(getattr(settings, "LOBBY_ACTION_LIMIT_PER_MIN", 60))
+    rl = check_fixed_window(
+        f"lobby_act:{session_key}",
+        limit=limit,
+        window_seconds=60,
+        fail_closed=False,
+    )
+    if not rl.allowed:
+        resp = JsonResponse({"error": "Too many lobby actions. Slow down."}, status=429)
+        resp["Retry-After"] = str(max(1, rl.retry_after))
+        return resp
+    return None
+
+
+@require_GET
+def room_lobby(request: HttpRequest, room_code: str) -> HttpResponse:
+    """Render the live lobby page for participants, or redirect non-participants to join."""
+    session_key = _ensure_session_key(request)
+    normalized = room_code.strip().upper()
+    game_session, participant = _get_session_and_participant(normalized, session_key)
+
+    if game_session is None:
+        return render(
+            request,
+            "lobby/landing.html",
+            {
+                "join_error": f"Room '{normalized}' not found.",
+                "prefill_code": normalized,
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=404,
+        )
+
+    if participant is None:
+        return redirect(f"{reverse('landing')}?code={game_session.room_code}")
+
+    if game_session.status != GameSession.Status.WAITING:
+        return redirect("play_placeholder", room_code=game_session.room_code)
+
+    snapshot = lobby_snapshot(game_session)
+    is_host = game_session.host_session_key == session_key
+
+    return render(
+        request,
+        "lobby/room.html",
+        {
+            "game_session": game_session,
+            "participant": participant,
+            "is_host": is_host,
+            "snapshot": snapshot,
+        },
+    )
+
+
+@require_GET
+def room_snapshot(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Return the current lobby snapshot JSON for polling fallback."""
+    session_key = _ensure_session_key(request)
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    data = lobby_snapshot(game_session)
+    if game_session.status != GameSession.Status.WAITING:
+        data["play_url"] = reverse("play_placeholder", kwargs={"room_code": game_session.room_code})
+    return JsonResponse(data)
+
+
+@require_POST
+def room_role(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Claim or release a role for the current participant."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    body = _parse_body(request)
+    action = str(body.get("action", "")).strip().lower()
+    role = str(body.get("role", "")).strip().lower()
+
+    try:
+        if action == "release" or (not role and action != "claim"):
+            release_role(game_session, participant)
+        else:
+            claim_role(game_session, participant, role)
+    except RoleTaken as exc:
+        return JsonResponse({"error": str(exc)}, status=409)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "snapshot": lobby_snapshot(game_session)})
+
+
+@require_POST
+def room_ready(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Toggle or set the ready state for the current participant."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    body = _parse_body(request)
+    if "ready" in body:
+        raw_ready = body["ready"]
+        if isinstance(raw_ready, bool):
+            target_ready = raw_ready
+        else:
+            target_ready = str(raw_ready).strip().lower() in ("true", "1", "yes", "on")
+    else:
+        target_ready = not participant.ready
+
+    try:
+        set_ready(game_session, participant, target_ready)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "snapshot": lobby_snapshot(game_session)})
+
+
+@require_POST
+def room_start(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Start the game (host only)."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    try:
+        started_session = start_game(game_session, session_key)
+    except NotHost as exc:
+        return JsonResponse({"error": str(exc)}, status=403)
+    except (CannotStartGame, LobbyError) as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    play_url = reverse("play_placeholder", kwargs={"room_code": started_session.room_code})
+    return JsonResponse({"ok": True, "play_url": play_url})
+
+
+@require_GET
+def room_judge_link(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Return the spectator URL with judge_token (host only)."""
+    session_key = _ensure_session_key(request)
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None or game_session.host_session_key != session_key:
+        return JsonResponse({"error": "Only the host can view the judge link."}, status=403)
+
+    spectate_path = reverse("spectate_placeholder", kwargs={"room_code": game_session.room_code})
+    return JsonResponse({"judge_url": f"{spectate_path}?token={game_session.judge_token}"})
+
+
+@require_POST
+def room_judge_link_rotate(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Rotate judge_token (host only) and revoke all open spectator sockets."""
+    session_key = _ensure_session_key(request)
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None or game_session.host_session_key != session_key:
+        return JsonResponse({"error": "Only the host can rotate the judge link."}, status=403)
+
+    with transaction.atomic():
+        locked = GameSession.objects.select_for_update().get(pk=game_session.pk)
+        locked.judge_token = secrets.token_urlsafe(24)
+        locked.save(update_fields=["judge_token"])
+        transaction.on_commit(lambda: broadcast_judge_revoke(locked))
+
+    spectate_path = reverse("spectate_placeholder", kwargs={"room_code": locked.room_code})
+    return JsonResponse({"judge_url": f"{spectate_path}?token={locked.judge_token}"})

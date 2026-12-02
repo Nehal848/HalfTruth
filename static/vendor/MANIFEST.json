@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "alpine": {
+      "version": "3.14.8",
+      "file": "static/vendor/alpine.min.js",
+      "upstream_url": "https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js",
+      "sha256": "b600e363d99d95444db54acbfb2deffec9ae792aa99a09229bcda078e5b55643",
+      "license": "MIT"
+    },
+    "tailwind_css": {
+      "compiler": "tailwindcss-standalone-cli",
+      "compiler_version": "3.4.17",
+      "input": "static/css/input.css",
+      "config": "tailwind.config.js",
+      "output": "static/css/app.css",
+      "sha256": "e291d60093bac1f1b2962951d85fbcd8e64333ad1663092155383ee9fca9fce6",
+      "cli_sha256": {
+        "linux-x64": "7d24f7fa191d2193b78cd78cd5f5a42a6093e4409521908529f42d80b11fde1f1d4",
+        "linux-arm64": "69b1378b8133192d7d2feb12a116fa12d035594f58db3eff215879e4ad8cf39b",
+        "windows-x64": "67f1c5e3f5a03406a7bf5badf5ada09b79f3ae78ec43450c15f7e983068da346"
+      }
+    },
+    "axe_core": {
+      "version": "4.10.2",
+      "file": "tests/vendor/axe.min.js",
+      "upstream_url": "https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js",
+      "sha256": "b511cd9dec01c76f4b2ad1723b66b6db37d4c2eb4ed199076e1829d9ee7b75e3",
+      "license": "MPL-2.0"
+    }
+  }
+}

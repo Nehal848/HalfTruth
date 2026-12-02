@@ -83,5 +83,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'js/echo_test.js' %}"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/echo_test.js' %}"></script>
 {% endblock %}

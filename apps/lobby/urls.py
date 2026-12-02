@@ -1,0 +1,22 @@
+"""URL routes for the lobby app."""
+
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.landing, name="landing"),
+    path("room/create/", views.room_create, name="room_create"),
+    path("room/join/", views.room_join, name="room_join"),
+    path("room/<str:room_code>/", views.room_lobby, name="room_lobby"),
+    path("room/<str:room_code>/snapshot/", views.room_snapshot, name="room_snapshot"),
+    path("room/<str:room_code>/role/", views.room_role, name="room_role"),
+    path("room/<str:room_code>/ready/", views.room_ready, name="room_ready"),
+    path("room/<str:room_code>/start/", views.room_start, name="room_start"),
+    path("room/<str:room_code>/judge-link/", views.room_judge_link, name="room_judge_link"),
+    path(
+        "room/<str:room_code>/judge-link/rotate/",
+        views.room_judge_link_rotate,
+        name="room_judge_link_rotate",
+    ),
+]

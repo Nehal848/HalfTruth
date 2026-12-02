@@ -1,0 +1,76 @@
+<section class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-300">
+            Full Event Feed (<span x-text="$store.judge.filteredEvents.length"></span>)
+        </h2>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <template x-for="r in ['all', 'hacker', 'analyst', 'agent', 'coordinator', 'system']" :key="r">
+                <button
+                    type="button"
+                    @click="$store.judge.roleFilter = r"
+                    class="px-2 py-0.5 rounded border uppercase"
+                    :class="$store.judge.roleFilter === r ? 'bg-emerald-600 text-neutral-950 border-emerald-400 font-bold' : 'bg-neutral-950 text-neutral-400 border-neutral-800'"
+                    x-text="r"
+                ></button>
+            </template>
+            <span class="text-neutral-700">|</span>
+            <template x-for="t in ['all', 'env', 'strike', 'solve', 'reveal', 'system']" :key="t">
+                <button
+                    type="button"
+                    @click="$store.judge.tagFilter = t"
+                    class="px-2 py-0.5 rounded border uppercase"
+                    :class="$store.judge.tagFilter === t ? 'bg-sky-500 text-neutral-950 border-sky-300 font-bold' : 'bg-neutral-950 text-neutral-400 border-neutral-800'"
+                    x-text="t"
+                ></button>
+            </template>
+        </div>
+    </div>
+
+    <!-- Timeline Bar -->
+    <div class="relative h-5 bg-neutral-950 border border-neutral-800 rounded overflow-hidden" aria-label="Event timeline markers">
+        <template x-for="m in $store.judge.timelineMarkers" :key="m.seq">
+            <span
+                class="absolute top-0.5 bottom-0.5 w-1.5 rounded-sm"
+                :style="'left: ' + m.pct + '%'"
+                :title="m.tooltip"
+                :class="{
+                    'bg-rose-500': m.tag === 'strike' || m.kind === 'env_overheat',
+                    'bg-cyan-400': m.tag === 'env' && m.kind !== 'env_overheat',
+                    'bg-emerald-400': m.tag === 'solve',
+                    'bg-sky-400': m.tag === 'reveal'
+                }"
+            ></span>
+        </template>
+    </div>
+
+    <!-- Feed Rows -->
+    <div
+        x-ref="eventBox"
+        @scroll="const el = $refs.eventBox; $store.judge.autoScroll = (el.scrollHeight - el.scrollTop - el.clientHeight) < 24"
+        class="bg-neutral-950 border border-neutral-800 rounded p-2.5 max-h-56 overflow-y-auto space-y-1.5 text-xs"
+    >
+        <template x-if="$store.judge.filteredEvents.length === 0">
+            <p class="text-neutral-600">No events matching filters.</p>
+        </template>
+        <template x-for="ev in $store.judge.filteredEvents" :key="ev.seq">
+            <div class="flex flex-wrap items-center gap-2 border-b border-neutral-900 pb-1">
+                <span class="text-neutral-500 tabular-nums" x-text="$htFormatTime(ev.t_ms)"></span>
+                <span class="text-neutral-600" x-text="'#' + ev.seq"></span>
+                <span
+                    class="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold"
+                    :class="{
+                        'bg-rose-950 text-rose-300 border border-rose-800': ev.tag === 'strike',
+                        'bg-cyan-950 text-cyan-300 border border-cyan-800': ev.tag === 'env',
+                        'bg-emerald-950 text-emerald-300 border border-emerald-800': ev.tag === 'solve',
+                        'bg-sky-950 text-sky-300 border border-sky-800': ev.tag === 'reveal',
+                        'bg-neutral-800 text-neutral-300': ev.tag === 'system' || ev.tag === 'action'
+                    }"
+                    x-text="ev.tag"
+                ></span>
+                <span class="uppercase font-semibold text-neutral-300" x-text="ev.role || 'system'"></span>
+                <span class="text-neutral-200" x-text="$store.judge.summarizeEvent(ev)"></span>
+            </div>
+        </template>
+    </div>
+</section>

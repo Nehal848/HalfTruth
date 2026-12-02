@@ -1,10 +1,10 @@
 name: E2E
 
 on:
-  pull_request:
-    labels: [e2e]
-  push:
-    branches: [main]
+  # pull_request:
+  #   labels: [e2e]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 jobs:

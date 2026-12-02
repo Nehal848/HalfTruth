@@ -1,0 +1,46 @@
+{% with s=pane_store|default:"$store.judge" %}
+<article
+    data-spectate-pane="analyst"
+    class="bg-sky-950/35 border rounded-lg p-3.5 space-y-2.5 transition"
+    :class="{{ s }}.paneFlash.analyst ? 'border-sky-300 ring-2 ring-sky-400/50' : 'border-sky-700/60'"
+>
+    <header class="flex items-center justify-between gap-2 border-b border-sky-800/60 pb-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                :class="{{ s }}.playerForRole('analyst')?.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
+            ></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-sky-300">2. Analyst</h2>
+            <span class="text-xs text-neutral-300 truncate" x-text="{{ s }}.playerForRole('analyst')?.nickname || 'Unassigned'"></span>
+        </div>
+        <span class="text-[11px] text-neutral-400" x-text="'Advisory (read-only)'"></span>
+    </header>
+
+    <div class="space-y-1.5 text-xs">
+        <p class="text-[10px] uppercase text-sky-400">Wires Rulebook</p>
+        <ol class="bg-neutral-950/80 border border-sky-900/60 rounded p-2 space-y-1 max-h-28 overflow-y-auto text-[11px] text-sky-100">
+            <template x-for="(rule, idx) in ({{ s }}.views.analyst?.private?.rulebook || [])" :key="idx">
+                <li class="truncate" x-text="(idx + 1) + '. ' + rule"></li>
+            </template>
+        </ol>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 text-[11px]">
+        <div class="bg-neutral-950/80 border border-sky-900/60 rounded p-2">
+            <span class="block text-[10px] uppercase text-sky-400">Header Table</span>
+            <span class="text-sky-100" x-text="Object.keys({{ s }}.views.analyst?.private?.header_table || {}).length + ' headers mapped'"></span>
+        </div>
+        <div class="bg-neutral-950/80 border border-sky-900/60 rounded p-2">
+            <span class="block text-[10px] uppercase text-sky-400">LED Table</span>
+            <span class="text-sky-100" x-text="Object.entries({{ s }}.views.analyst?.private?.led_table || {}).map(([k, v]) => k + '→' + v).join(', ')"></span>
+        </div>
+    </div>
+
+    <template x-if="{{ s }}.session?.mode === '4P' && {{ s }}.views.analyst?.ops_manual?.thresholds">
+        <div class="bg-neutral-950/80 border border-sky-900/60 rounded p-2 text-[11px] text-sky-200">
+            <span class="block text-[10px] uppercase text-sky-400">Ops Manual Thresholds</span>
+            <span x-text="'Comms>=' + {{ s }}.views.analyst.ops_manual.thresholds.hacker_terminal_comms + '% | OTP>=' + {{ s }}.views.analyst.ops_manual.thresholds.otp_vault + '% | AuthReveal>=' + {{ s }}.views.analyst.ops_manual.thresholds.auth_reveal_vault + '%'"></span>
+        </div>
+    </template>
+</article>
+{% endwith %}

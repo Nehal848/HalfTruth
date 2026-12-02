@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}PARALLAX // Mission {{ game_session.room_code }} ({{ participant.role }}){% endblock %}
+
+{% block content %}
+{{ projection|json_script:"play-projection-data" }}
+<div
+    x-data="{
+        proj: JSON.parse(document.getElementById('play-projection-data').textContent),
+        wsStatus: 'connecting',
+        lastAck: '{{ action_feedback|escapejs }}',
+        lastError: '{{ action_error|escapejs }}',
+        events: [],
+        actionName: '{{ allowed_actions.0|default:''|escapejs }}',
+        payloadText: '{}',
+        socket: null,
+        seq: 1,
+        init() {
+            const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            this.socket = new WebSocket(`${scheme}://${window.location.host}/ws/game/${this.roomCode}/`);
+            this.socket.onopen = () => { this.wsStatus = 'connected'; };
+            this.socket.onclose = () => { this.wsStatus = 'disconnected'; };
+            this.socket.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                if (msg.type === 'state' && msg.version >= this.proj.version) {
+                    this.proj = msg.state;
+                } else if (msg.type === 'ack') {
+                    this.lastAck = JSON.stringify(msg.feedback);
+                    this.lastError = '';
+                } else if (msg.type === 'error') {
+                    this.lastError = `${msg.code}: ${msg.msg}`;
+                } else if (msg.type === 'event') {
+                    this.events.unshift(msg);
+                } else if (msg.type === 'end') {
+                    this.proj.status = msg.result;
+                }
+            };
+        },
+        roomCode: '{{ game_session.room_code|escapejs }}',
+        sendWsAction() {
+            this.lastError = '';
+            try {
+                const payload = JSON.parse(this.payloadText || '{}');
+                this.socket.send(JSON.stringify({
+                    type: 'action',
+                    action: this.actionName,
+                    payload,
+                    client_seq: this.seq++,
+                }));
+            } catch (err) {
+                this.lastError = 'Invalid JSON payload: ' + err.message;
+            }
+        }
+    }"
+    class="space-y-6"
+>
+    <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+            <div>
+                <p class="text-xs uppercase tracking-widest text-emerald-400">
+                    Room {{ game_session.room_code }} // Role: {{ participant.role|upper }}
+                </p>
+                <h1 class="text-xl font-bold text-neutral-100">Phase 3 Debug Console</h1>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+                <span class="px-2 py-1 rounded bg-neutral-800 text-neutral-300" x-text="'Status: ' + proj.status"></span>
+                <span class="px-2 py-1 rounded bg-neutral-800 text-amber-300" x-text="'Strikes: ' + proj.strikes + '/' + proj.max_strikes"></span>
+                <span class="px-2 py-1 rounded bg-neutral-800 text-emerald-300" x-text="'Solved: ' + proj.progress.solved + '/' + proj.progress.required"></span>
+                <span class="px-2 py-1 rounded bg-neutral-800 text-sky-300" x-text="'WS: ' + wsStatus"></span>
+            </div>
+        </div>
+
+        <p class="text-xs text-neutral-400">
+            Server Expires At (UTC): {{ game_session.expires_at|date:"Y-m-d H:i:s" }} UTC
+        </p>
+
+        <template x-if="lastError">
+            <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs rounded px-3 py-2" x-text="lastError"></div>
+        </template>
+        <template x-if="lastAck">
+            <div class="bg-emerald-950/60 border border-emerald-700 text-emerald-200 text-xs rounded px-3 py-2" x-text="'Ack: ' + lastAck"></div>
+        </template>
+    </section>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-3">
+            <h2 class="text-sm uppercase tracking-wider text-emerald-400">Private Role View</h2>
+            <pre class="bg-neutral-950 border border-neutral-800 rounded p-3 text-xs text-neutral-200 overflow-x-auto" x-text="JSON.stringify(proj.private, null, 2)"></pre>
+
+            <h3 class="text-xs uppercase tracking-wider text-neutral-400 pt-2">Puzzles Status</h3>
+            <pre class="bg-neutral-950 border border-neutral-800 rounded p-3 text-xs text-neutral-300 overflow-x-auto" x-text="JSON.stringify(proj.puzzles, null, 2)"></pre>
+        </section>
+
+        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-sky-400">Submit Action</h2>
+            <form method="post" action="" @submit.prevent="sendWsAction()" class="space-y-3">
+                {% csrf_token %}
+                <div>
+                    <label for="debug-action" class="block text-xs text-neutral-400 mb-1">Action</label>
+                    <select
+                        id="debug-action"
+                        name="action"
+                        x-model="actionName"
+                        class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100"
+                    >
+                        {% for act in allowed_actions %}
+                        <option value="{{ act }}">{{ act }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="debug-payload" class="block text-xs text-neutral-400 mb-1">JSON Payload</label>
+                    <textarea
+                        id="debug-payload"
+                        name="payload"
+                        rows="4"
+                        x-model="payloadText"
+                        class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-xs text-neutral-100 font-mono"
+                    ></textarea>
+                </div>
+                <button
+                    type="submit"
+                    :disabled="!actionName"
+                    class="w-full py-2 rounded bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-neutral-950 font-semibold text-sm"
+                >
+                    Send Action
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-neutral-800 space-y-2">
+                <h3 class="text-xs uppercase tracking-wider text-neutral-400">Team Events</h3>
+                <ul class="space-y-1 text-xs text-neutral-300 max-h-40 overflow-y-auto">
+                    <template x-for="(ev, idx) in events" :key="idx">
+                        <li x-text="ev.summary"></li>
+                    </template>
+                </ul>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

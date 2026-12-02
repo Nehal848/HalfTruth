@@ -1,0 +1,100 @@
+{% with s=pane_store|default:"$store.judge" %}
+<article
+    data-spectate-pane="coordinator"
+    class="bg-neutral-950 border rounded-lg p-3.5 space-y-2.5 transition"
+    :class="{{ s }}.paneFlash.coordinator ? 'border-cyan-400 ring-2 ring-cyan-400/50' : 'border-cyan-800/60'"
+>
+    <header class="flex items-center justify-between gap-2 border-b border-cyan-900/60 pb-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                :class="{{ s }}.playerForRole('coordinator')?.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
+            ></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-cyan-400">4. Coordinator</h2>
+            <span class="text-xs text-neutral-300 truncate" x-text="{{ s }}.session?.mode === '4P' ? ({{ s }}.playerForRole('coordinator')?.nickname || 'Unassigned') : '3P Session'"></span>
+        </div>
+        <span
+            class="text-[11px]"
+            :class="{{ s }}.views.coordinator?.environment?.lockout_until_ms ? 'text-rose-400 font-bold uppercase' : 'text-neutral-400'"
+            x-text="{{ s }}.session?.mode === '4P' ? ({{ s }}.views.coordinator?.environment?.lockout_until_ms ? 'LOCKOUT' : ('Last: ' + ({{ s }}.lastActionByRole.coordinator || '—'))) : 'Disabled'"
+        ></span>
+    </header>
+
+    <template x-if="{{ s }}.session?.mode !== '4P'">
+        <div class="h-28 flex items-center justify-center text-xs text-neutral-500 border border-dashed border-neutral-800 rounded">
+            Not in this game
+        </div>
+    </template>
+
+    <template x-if="{{ s }}.session?.mode === '4P'">
+        <div class="space-y-2.5 text-xs">
+            <!-- Power Split Bar -->
+            <div class="bg-black/60 border border-cyan-900/60 rounded p-2 space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-emerald-300 font-bold" x-text="'Comms ' + ({{ s }}.views.coordinator?.environment?.power?.comms ?? 50) + '%'"></span>
+                    <span class="text-amber-300 font-bold" x-text="'Vault ' + ({{ s }}.views.coordinator?.environment?.power?.vault ?? 50) + '%'"></span>
+                </div>
+                <div class="h-2 rounded bg-neutral-900 overflow-hidden flex">
+                    <div
+                        class="bg-emerald-500 transition-all"
+                        :style="'width: ' + ({{ s }}.views.coordinator?.environment?.power?.comms ?? 50) + '%'"
+                    ></div>
+                    <div
+                        class="bg-amber-500 transition-all"
+                        :style="'width: ' + ({{ s }}.views.coordinator?.environment?.power?.vault ?? 50) + '%'"
+                    ></div>
+                </div>
+            </div>
+
+            <!-- Heat Readout + Sparkline -->
+            <div class="bg-black/60 border border-cyan-900/60 rounded p-2 flex items-center justify-between gap-3">
+                <div class="space-y-0.5 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] uppercase text-neutral-400">Heat</span>
+                        <span
+                            class="font-bold tabular-nums"
+                            :class="{{ s }}.coordinatorHeat >= 85 ? 'text-rose-400' : ({{ s }}.coordinatorHeat >= 60 ? 'text-amber-300' : 'text-cyan-300')"
+                            x-text="{{ s }}.coordinatorHeat.toFixed(1) + ' / 100'"
+                        ></span>
+                    </div>
+                    <div class="text-[10px] text-neutral-400" x-text="(({{ s }}.views.coordinator?.environment?.heat?.rate_per_s ?? 0) >= 0 ? '+' : '') + Number({{ s }}.views.coordinator?.environment?.heat?.rate_per_s ?? 0).toFixed(2) + '/s'"></div>
+                </div>
+
+                <svg class="w-28 h-7 bg-neutral-950 border border-neutral-800 rounded shrink-0" viewBox="0 0 120 26" aria-label="Heat over time sparkline">
+                    <polyline
+                        fill="none"
+                        stroke="#22d3ee"
+                        stroke-width="1.5"
+                        :points="{{ s }}.heatSparklinePoints"
+                    />
+                </svg>
+            </div>
+
+            <!-- Vents + Auth + Override -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                <div class="flex items-center gap-1">
+                    <template x-for="v in ({{ s }}.views.coordinator?.environment?.vents || [])" :key="v.id">
+                        <span
+                            class="px-1.5 py-0.5 rounded border uppercase font-bold"
+                            :class="v.open ? 'bg-cyan-950 border-cyan-500 text-cyan-200' : 'bg-neutral-900 border-neutral-800 text-neutral-500'"
+                            x-text="'V' + v.id + ':' + (v.open ? 'ON' : 'OFF')"
+                        ></span>
+                    </template>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span
+                        class="px-1.5 py-0.5 rounded border font-bold"
+                        :class="{{ s }}.views.coordinator?.environment?.auth_code ? 'bg-emerald-950 border-emerald-600 text-emerald-300' : 'bg-neutral-900 border-neutral-700 text-neutral-400'"
+                        x-text="{{ s }}.views.coordinator?.environment?.auth_code ? ('AUTH ' + {{ s }}.views.coordinator.environment.auth_code) : 'AUTH LOCKED'"
+                    ></span>
+                    <span
+                        class="px-1.5 py-0.5 rounded border uppercase"
+                        :class="{{ s }}.views.coordinator?.environment?.override?.available ? 'bg-amber-950/60 border-amber-700 text-amber-300' : 'bg-neutral-900 border-neutral-800 text-neutral-500'"
+                        x-text="{{ s }}.views.coordinator?.environment?.override?.available ? 'OVR READY' : 'OVR USED'"
+                    ></span>
+                </div>
+            </div>
+        </div>
+    </template>
+</article>
+{% endwith %}

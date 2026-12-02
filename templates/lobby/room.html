@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PARALLAX // Lobby {{ game_session.room_code }}{% endblock %}
+
+{% block content %}
+{{ snapshot|json_script:"lobby-snapshot-data" }}
+<div
+    x-data="lobbyRoom({
+        roomCode: '{{ game_session.room_code|escapejs }}',
+        participantId: {{ participant.id }},
+        isHost: {{ is_host|yesno:'true,false' }},
+        csrfToken: '{{ csrf_token|escapejs }}',
+        snapshotElementId: 'lobby-snapshot-data'
+    })"
+    class="space-y-6"
+>
+    <!-- Header Banner -->
+    <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-2">
+            <div class="flex items-center gap-3">
+                <span class="text-xs uppercase tracking-widest text-neutral-400">Room Code</span>
+                <span class="px-2 py-0.5 text-xs rounded bg-neutral-800 text-emerald-400 border border-neutral-700" x-text="snapshot.mode"></span>
+                <span class="px-2 py-0.5 text-xs rounded bg-neutral-800 text-sky-400 border border-neutral-700 uppercase" x-text="snapshot.difficulty"></span>
+            </div>
+            <div class="flex items-center gap-3">
+                <h1 class="text-4xl font-bold tracking-widest text-emerald-400" x-text="snapshot.room_code"></h1>
+                <button
+                    type="button"
+                    @click="copyCode()"
+                    class="px-3 py-1.5 text-xs rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition"
+                >
+                    <span x-text="copiedCode ? 'Copied!' : 'Copy Code'"></span>
+                </button>
+                <button
+                    type="button"
+                    @click="copyShareLink()"
+                    class="px-3 py-1.5 text-xs rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition"
+                >
+                    <span x-text="copiedLink ? 'Link Copied!' : 'Copy Share Link'"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs uppercase tracking-wider">
+            <span
+                class="inline-block w-2.5 h-2.5 rounded-full"
+                :class="{
+                    'bg-emerald-400': wsStatus === 'connected',
+                    'bg-amber-400 animate-pulse': wsStatus === 'reconnecting' || wsStatus === 'polling',
+                    'bg-rose-500': wsStatus === 'disconnected'
+                }"
+            ></span>
+            <span class="text-neutral-400" x-text="'Live: ' + wsStatus"></span>
+        </div>
+    </section>
+
+    <!-- Error Banner -->
+    <template x-if="errorMessage">
+        <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs rounded px-4 py-3 flex items-center justify-between">
+            <span x-text="errorMessage"></span>
+            <button type="button" @click="errorMessage = ''" class="text-rose-400 hover:text-rose-200 ml-4">Dismiss</button>
+        </div>
+    </template>
+
+    <!-- Role Slots -->
+    <section class="space-y-3">
+        <h2 class="text-sm uppercase tracking-wider text-neutral-400">Select Your Role</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <template x-for="role in snapshot.roles" :key="role">
+                <div
+                    class="bg-neutral-900 border rounded-lg p-4 flex flex-col justify-between gap-4 transition"
+                    :class="roleHolder(role)?.id === participantId ? 'border-emerald-500' : 'border-neutral-800'"
+                >
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-semibold text-neutral-100 uppercase tracking-wider text-sm" x-text="roleLabel(role)"></h3>
+                            <span
+                                class="text-[11px] px-2 py-0.5 rounded"
+                                :class="roleHolder(role) ? 'bg-neutral-800 text-neutral-300' : 'bg-emerald-950/60 text-emerald-400'"
+                                x-text="roleHolder(role) ? (roleHolder(role).ready ? 'READY' : 'CLAIMED') : 'OPEN'"
+                            ></span>
+                        </div>
+                        <p class="text-xs text-neutral-400" x-text="roleHolder(role) ? roleHolder(role).nickname : 'Unassigned'"></p>
+                    </div>
+
+                    <div>
+                        <template x-if="roleHolder(role)?.id === participantId">
+                            <button
+                                type="button"
+                                @click="releaseRole()"
+                                class="w-full py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs font-semibold text-neutral-200 transition"
+                            >
+                                Release Role
+                            </button>
+                        </template>
+                        <template x-if="roleHolder(role)?.id !== participantId">
+                            <button
+                                type="button"
+                                @click="claimRole(role)"
+                                :disabled="Boolean(roleHolder(role))"
+                                class="w-full py-2 rounded bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed text-xs font-semibold text-neutral-950 transition"
+                            >
+                                <span x-text="roleHolder(role) ? 'Taken' : 'Claim'"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <!-- Ready & Host Controls + Participants -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section class="lg:col-span-2 bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-neutral-400">Squad Roster</h2>
+            <div class="divide-y divide-neutral-800">
+                <template x-for="p in snapshot.participants" :key="p.id">
+                    <div class="py-3 flex items-center justify-between gap-4 text-sm">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="w-2 h-2 rounded-full"
+                                :class="p.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
+                                :title="p.connected ? 'Connected' : 'Disconnected'"
+                            ></span>
+                            <span class="font-medium text-neutral-100" x-text="p.nickname"></span>
+                            <template x-if="p.is_host">
+                                <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">Host</span>
+                            </template>
+                            <template x-if="p.id === participantId">
+                                <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800">You</span>
+                            </template>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <span class="text-neutral-400 uppercase" x-text="p.role ? roleLabel(p.role) : 'No Role'"></span>
+                            <span
+                                class="px-2 py-0.5 rounded font-semibold"
+                                :class="p.ready ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-neutral-800 text-neutral-500'"
+                                x-text="p.ready ? 'READY' : 'NOT READY'"
+                            ></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+                <h2 class="text-sm uppercase tracking-wider text-neutral-400">Mission Readiness</h2>
+
+                <button
+                    type="button"
+                    @click="toggleReady()"
+                    :disabled="!currentParticipant()?.role"
+                    class="w-full py-2.5 rounded font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    :class="currentParticipant()?.ready ? 'bg-amber-500 hover:bg-amber-400 text-neutral-950' : 'bg-sky-600 hover:bg-sky-500 text-neutral-950'"
+                >
+                    <span x-text="currentParticipant()?.ready ? 'Cancel Ready' : 'Mark Ready'"></span>
+                </button>
+
+                <template x-if="isHost">
+                    <div class="pt-3 border-t border-neutral-800 space-y-3">
+                        <button
+                            type="button"
+                            @click="startGame()"
+                            :disabled="!snapshot.can_start"
+                            class="w-full py-3 rounded bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-bold text-sm text-neutral-950 transition"
+                        >
+                            Start Mission
+                        </button>
+
+                        <template x-if="!snapshot.can_start && snapshot.cannot_start_reasons.length > 0">
+                            <ul class="text-xs text-amber-400 space-y-1 list-disc list-inside">
+                                <template x-for="reason in snapshot.cannot_start_reasons" :key="reason">
+                                    <li x-text="reason"></li>
+                                </template>
+                            </ul>
+                        </template>
+
+                        <div class="pt-2 space-y-2">
+                            <button
+                                type="button"
+                                @click="fetchJudgeLink()"
+                                class="w-full py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs text-neutral-200 transition"
+                            >
+                                Get Spectator / Judge Link
+                            </button>
+                            <template x-if="judgeUrl">
+                                <div class="space-y-2">
+                                    <div class="bg-neutral-950 border border-neutral-800 rounded p-2 text-[11px] text-emerald-400 break-all" x-text="judgeUrl"></div>
+                                    <button
+                                        type="button"
+                                        @click="rotateJudgeLink()"
+                                        class="w-full py-1.5 rounded bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800 text-[11px] text-rose-200 transition"
+                                    >
+                                        Regenerate judge link
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/lobby.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,18 @@
+title = "HalfTruth gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore vendored hashes, placeholder build secret, and synthetic test keys"
+regexes = [
+  "replace-me-with-a-long-random-secret-key",
+  "build-only-placeholder-secret-key-not-used-at-runtime-0123456789",
+  "ci-test-secret-key",
+  "sha256:[0-9a-f]{64}",
+]
+paths = [
+  '''^static/vendor/MANIFEST\.json$''',
+  '''^requirements\.lock$''',
+  '''^tests/''',
+]

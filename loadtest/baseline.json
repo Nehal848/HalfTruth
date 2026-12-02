@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "status": "uncalibrated_pending_ci_run",
+  "notes": "Targets defined in Phase 9 Step 6. Measured baseline latency samples will be recorded from CI/Docker benchmark runs against PostgreSQL + Redis + Daphne.",
+  "slos": {
+    "target_rooms_4p": 40,
+    "target_players_ws": 160,
+    "target_spectators_ws": 40,
+    "sustained_duration_seconds": 180,
+    "action_rate_per_room_per_second": 1.0,
+    "ack_p95_ms_max": 80.0,
+    "ack_p99_ms_max": 150.0,
+    "broadcast_p95_ms_max": 120.0,
+    "http_p95_ms_max": 150.0,
+    "max_unexpected_error_rate": 0.0,
+    "regression_threshold_multiplier": 1.2
+  },
+  "payload_budgets_bytes": {
+    "player_state_4p_max": 8192,
+    "judge_state_max": 40960,
+    "metrics_snapshot_max": 2048
+  },
+  "offline_measured_payloads_4p_hard_seed_20260909": {
+    "hacker": 473,
+    "analyst": 3453,
+    "agent": 1349,
+    "coordinator": 741,
+    "judge_state": 11596
+  },
+  "local_environment_hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13450HX",
+    "cores": 10,
+    "logical_processors": 16,
+    "ram_gb": 7.69,
+    "os": "Microsoft Windows NT 10.0.26200.0"
+  },
+  "measured_baseline": {
+    "calibrated": false,
+    "latencies_ms": {}
+  }
+}

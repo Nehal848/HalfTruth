@@ -32,16 +32,20 @@ INSTALLED_APPS = [
     "apps.lobby",
     "apps.game",
     "apps.spectate",
+    "apps.replay",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.RequestCorrelationMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.SecurityHeadersAndCSPMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -57,6 +61,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.csp_nonce",
             ],
         },
     },
@@ -71,6 +76,15 @@ DATABASES = {
         default="postgres://halftruth:halftruth@localhost:5432/halftruth",
     )
 }
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+if "postgresql" in DATABASES["default"].get("ENGINE", ""):
+    db_options = dict(DATABASES["default"].get("OPTIONS") or {})
+    db_options.setdefault(
+        "options",
+        env("PG_OPTIONS", default="-c lock_timeout=2000 -c statement_timeout=5000"),
+    )
+    DATABASES["default"]["OPTIONS"] = db_options
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 
@@ -79,6 +93,8 @@ CHANNEL_LAYERS = {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
             "hosts": [REDIS_URL],
+            "capacity": env.int("CHANNEL_LAYER_CAPACITY", default=500),
+            "expiry": env.int("CHANNEL_LAYER_EXPIRY", default=15),
         },
     },
 }
@@ -95,8 +111,207 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 43200
+SESSION_SAVE_EVERY_REQUEST = False
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+CSP_REPORT_ONLY = env.bool("CSP_REPORT_ONLY", default=False)
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+
+ROOM_CREATE_LIMIT_PER_HOUR = env.int("ROOM_CREATE_LIMIT_PER_HOUR", default=10)
+ROOM_CREATE_MAX_ACTIVE_PER_IP = env.int("ROOM_CREATE_MAX_ACTIVE_PER_IP", default=3)
+ROOM_JOIN_LIMIT_PER_10M = env.int("ROOM_JOIN_LIMIT_PER_10M", default=30)
+ROOM_JOIN_UNKNOWN_LIMIT_PER_10M = env.int("ROOM_JOIN_UNKNOWN_LIMIT_PER_10M", default=8)
+LOBBY_ACTION_LIMIT_PER_MIN = env.int("LOBBY_ACTION_LIMIT_PER_MIN", default=60)
+CSP_REPORT_LIMIT_PER_MIN = env.int("CSP_REPORT_LIMIT_PER_MIN", default=60)
+WS_MAX_CONCURRENT_PER_IP = env.int("WS_MAX_CONCURRENT_PER_IP", default=20)
+WS_NEW_PER_MIN_PER_IP = env.int("WS_NEW_PER_MIN_PER_IP", default=10)
+WS_MAX_JSON_DEPTH = env.int("WS_MAX_JSON_DEPTH", default=6)
+WS_MAX_DICT_KEYS = env.int("WS_MAX_DICT_KEYS", default=32)
+WS_MAX_STRING_LEN = env.int("WS_MAX_STRING_LEN", default=512)
+WS_OUTBOUND_MAX_MESSAGES = env.int("WS_OUTBOUND_MAX_MESSAGES", default=100)
+WS_OUTBOUND_MAX_BYTES = env.int("WS_OUTBOUND_MAX_BYTES", default=1_048_576)
+
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+GAME_DURATION_SECONDS = {
+    "3P": {"easy": 720, "normal": 600, "hard": 480},
+    "4P": {"easy": 840, "normal": 720, "hard": 600},
+}
+
+ROOM_CLEANUP_WAITING_MAX_AGE_SECONDS = env.int(
+    "ROOM_CLEANUP_WAITING_MAX_AGE_SECONDS",
+    default=7200,
+)
+ROOM_CLEANUP_ACTIVE_GRACE_SECONDS = env.int(
+    "ROOM_CLEANUP_ACTIVE_GRACE_SECONDS",
+    default=60,
+)
+
+PUZZLE_DIFFICULTY = {
+    "easy": {
+        "wire_count": 4,
+        "rule_count": 4,
+        "otp_length": 4,
+        "max_strikes": 4,
+    },
+    "normal": {
+        "wire_count": 5,
+        "rule_count": 5,
+        "otp_length": 6,
+        "max_strikes": 3,
+    },
+    "hard": {
+        "wire_count": 6,
+        "rule_count": 6,
+        "otp_length": 8,
+        "max_strikes": 2,
+    },
+}
+PUZZLE_VALIDATOR_ALTERNATIVES = 64
+PUZZLE_MAX_GENERATION_ATTEMPTS = 50
+
+GAME_MAX_MESSAGE_BYTES = 8192
+SUPERVISOR_MAX_SLEEP_SECONDS = env.float("SUPERVISOR_MAX_SLEEP_SECONDS", default=1.0)
+PRESENCE_STALE_SECONDS = env.int("PRESENCE_STALE_SECONDS", default=25)
+GAME_ABANDON_SECONDS = env.int("GAME_ABANDON_SECONDS", default=120)
+GAME_MAX_TOTAL_EXTENSION_SECONDS = env.int("GAME_MAX_TOTAL_EXTENSION_SECONDS", default=120)
+STRIKE_TIME_PENALTY_SECONDS = env.int("STRIKE_TIME_PENALTY_SECONDS", default=0)
+
+ENV_DEFAULTS = {
+    "easy": {
+        "heat_start": 10,
+        "base_rate": 0.35,
+        "vault_rate": 0.6,
+        "vent_cooling": 0.55,
+        "max_open_vents": 2,
+        "vent_cooldown_s": 10,
+        "action_heat": 1.5,
+        "overheat_at": 100,
+        "reset_to": 50,
+        "lockout_s": 6,
+        "override_bonus_s": 45,
+        "override_heat": 20,
+        "override_max_heat_to_use": 75,
+    },
+    "normal": {
+        "heat_start": 20,
+        "base_rate": 0.5,
+        "vault_rate": 0.8,
+        "vent_cooling": 0.55,
+        "max_open_vents": 2,
+        "vent_cooldown_s": 12,
+        "action_heat": 2,
+        "overheat_at": 100,
+        "reset_to": 55,
+        "lockout_s": 8,
+        "override_bonus_s": 40,
+        "override_heat": 25,
+        "override_max_heat_to_use": 70,
+    },
+    "hard": {
+        "heat_start": 25,
+        "base_rate": 0.6,
+        "vault_rate": 1.0,
+        "vent_cooling": 0.5,
+        "max_open_vents": 2,
+        "vent_cooldown_s": 15,
+        "action_heat": 2.5,
+        "overheat_at": 100,
+        "reset_to": 60,
+        "lockout_s": 10,
+        "override_bonus_s": 30,
+        "override_heat": 30,
+        "override_max_heat_to_use": 65,
+    },
+}
+
+ENV_CONFIG = {diff: dict(vals) for diff, vals in ENV_DEFAULTS.items()}
+# Phase 7 Step 9 balance tuning for 'easy' (strictly within +-25% of ENV_DEFAULTS):
+ENV_CONFIG["easy"].update(
+    {
+        "base_rate": 0.42,  # +20.0% from 0.35
+        "vault_rate": 0.72,  # +20.0% from 0.60
+        "vent_cooling": 0.48,  # -12.7% from 0.55
+    }
+)
+ENV_SWEEP_INTERVAL_MS = env.int("ENV_SWEEP_INTERVAL_MS", default=500)
+ENV_COORDINATOR_ACTION_MIN_INTERVAL_MS = env.int(
+    "ENV_COORDINATOR_ACTION_MIN_INTERVAL_MS",
+    default=400,
+)
+
+JUDGE_MAX_SPECTATORS = env.int("JUDGE_MAX_SPECTATORS", default=20)
+JUDGE_MSG_RATE_PER_SEC = env.int("JUDGE_MSG_RATE_PER_SEC", default=5)
+JUDGE_EVENT_BACKLOG = env.int("JUDGE_EVENT_BACKLOG", default=200)
+JUDGE_METRICS_INTERVAL_SECONDS = env.float("JUDGE_METRICS_INTERVAL_SECONDS", default=2.0)
+JUDGE_FAILED_ATTEMPTS_LIMIT = env.int("JUDGE_FAILED_ATTEMPTS_LIMIT", default=10)
+JUDGE_FAILED_ATTEMPTS_WINDOW_SECONDS = env.int(
+    "JUDGE_FAILED_ATTEMPTS_WINDOW_SECONDS",
+    default=300,
+)
+METRICS_WINDOW_SIZE = env.int("METRICS_WINDOW_SIZE", default=200)
+
+ENGINE_VERSION = env("ENGINE_VERSION", default="1")
+REPLAY_IDLE_GAP_SECONDS = env.int("REPLAY_IDLE_GAP_SECONDS", default=15)
+REPLAY_NEAR_MISS_HEAT = env.int("REPLAY_NEAR_MISS_HEAT", default=90)
+REPLAY_CACHE_TTL = env.int("REPLAY_CACHE_TTL", default=3600)
+REPLAY_MAX_FRAMES = env.int("REPLAY_MAX_FRAMES", default=2000)
+REPLAY_RATE_LIMIT_PER_MIN = env.int("REPLAY_RATE_LIMIT_PER_MIN", default=60)
+FINISHED_SESSION_RETENTION_DAYS = env.int("FINISHED_SESSION_RETENTION_DAYS", default=30)
+
+LOG_FORMAT = env("LOG_FORMAT", default="json")
+METRICS_AUTH_TOKEN = env("METRICS_AUTH_TOKEN", default="")
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)
+if SENTRY_DSN:
+    from apps.core.sentry import init_sentry
+
+    init_sentry(SENTRY_DSN, traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "redact_tokens": {
+            "()": "apps.core.logging.TokenRedactingFilter",
+        },
+    },
+    "formatters": {
+        "simple": {
+            "format": "[{levelname}] {name}: {message}",
+            "style": "{",
+        },
+        "json": {
+            "()": "apps.core.logging.JsonStructuredFormatter",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": LOG_FORMAT if LOG_FORMAT in ("json", "simple") else "json",
+            "filters": ["redact_tokens"],
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "daphne": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "apps": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

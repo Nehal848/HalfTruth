@@ -1,0 +1,106 @@
+/**
+ * Analyst role Alpine component: blueprint tabs, local rule strikethrough, row highlights, notes.
+ */
+
+export function registerAnalystRole(Alpine) {
+    Alpine.data("analystBlueprint", () => ({
+        activeTab: "wires",
+        crossedRules: {},
+        selectedHeader: null,
+        selectedLed: null,
+        notes: "",
+
+        init() {
+            const code = Alpine.store("ht").roomCode;
+            try {
+                this.notes = window.sessionStorage.getItem(`ht_notes_${code}`) || "";
+            } catch (_err) {
+                this.notes = "";
+            }
+            this.$watch("notes", (val) => {
+                try {
+                    window.sessionStorage.setItem(`ht_notes_${code}`, val);
+                } catch (_err) {
+                    // Ignore storage failures
+                }
+            });
+        },
+
+        get priv() {
+            return Alpine.store("ht").state?.private || {};
+        },
+
+        get puzzles() {
+            return Alpine.store("ht").state?.puzzles || {};
+        },
+
+        get opsManual() {
+            return Alpine.store("ht").state?.ops_manual || null;
+        },
+
+        get systems() {
+            return Alpine.store("ht").state?.systems || null;
+        },
+
+        get lockoutRemainingMs() {
+            const until = this.systems?.lockout_until_ms;
+            if (!until || !this.systems?.locked) {
+                return 0;
+            }
+            return Math.max(0, until - Alpine.store("ht").clockNowMs);
+        },
+
+        get isLocked() {
+            return Boolean(this.systems?.locked && this.lockoutRemainingMs > 0);
+        },
+
+        toggleRule(idx) {
+            this.crossedRules = {
+                ...this.crossedRules,
+                [idx]: !this.crossedRules[idx],
+            };
+        },
+
+        toggleHeader(code) {
+            this.selectedHeader = this.selectedHeader === code ? null : code;
+        },
+
+        toggleLed(led) {
+            this.selectedLed = this.selectedLed === led ? null : led;
+        },
+
+        formatPattern(pattern) {
+            if (!pattern) {
+                return "";
+            }
+            return pattern.mode === "uniform"
+                ? `Uniform +${pattern.shift} (mod 10)`
+                : `Alternating +${pattern.shift} / -${pattern.shift} (mod 10)`;
+        },
+
+        formatTransform(mod) {
+            if (mod === "none") {
+                return "None (keep digits as-is)";
+            }
+            if (mod === "reverse") {
+                return "Reverse all digits";
+            }
+            if (mod === "add1") {
+                return "Add 1 to each digit (mod 10)";
+            }
+            return mod;
+        },
+
+        switchTabKey(direction) {
+            const order = this.opsManual ? ["wires", "otp", "ops", "notes"] : ["wires", "otp", "notes"];
+            const idx = order.indexOf(this.activeTab);
+            const next = (idx + direction + order.length) % order.length;
+            this.activeTab = order[next];
+        },
+    }));
+}
+
+if (typeof window !== "undefined") {
+    window.__htRoleRegisters = window.__htRoleRegisters || [];
+    window.__htRoleRegisters.push(registerAnalystRole);
+}

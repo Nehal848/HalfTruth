@@ -1,0 +1,124 @@
+<div x-data="hackerTerminal()" data-role-panel="hacker" class="space-y-4">
+    <div class="relative bg-black border border-emerald-800/80 rounded-lg shadow-xl overflow-hidden">
+        <!-- 4P Lockout Overlay -->
+        <template x-if="isLocked">
+            <div role="alert" class="absolute inset-0 z-20 bg-rose-950/90 backdrop-blur-[1px] flex flex-col items-center justify-center p-6 text-center space-y-2 border-2 border-rose-500 rounded-lg">
+                <span class="text-lg font-bold uppercase tracking-widest text-rose-300 ht-pulse">SYSTEM LOCKED</span>
+                <p class="text-xs text-rose-200">Thermal overheat lockout active — Hacker terminal offline.</p>
+                <span class="text-base font-bold tabular-nums text-white" x-text="'Resuming in ' + (lockoutRemainingMs / 1000).toFixed(1) + 's'"></span>
+            </div>
+        </template>
+
+        <!-- Terminal Header -->
+        <div class="bg-neutral-950 border-b border-emerald-900/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400">
+                    Hacker Terminal
+                </h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <template x-if="systems">
+                    <span
+                        id="ht-hacker-signal"
+                        class="px-2 py-0.5 rounded border font-bold uppercase"
+                        :class="systems.comms_online
+                            ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
+                            : 'bg-rose-950 text-rose-300 border-rose-600'"
+                        x-text="systems.comms_online ? 'SIGNAL: ONLINE' : 'SIGNAL: OFFLINE'"
+                    ></span>
+                </template>
+                <span
+                    class="px-2 py-0.5 rounded border"
+                    :class="puzzles.wires?.status === 'solved'
+                        ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                        : 'bg-neutral-900 text-neutral-400 border-neutral-800'"
+                    x-text="'Wires: ' + (puzzles.wires?.status || 'pending')"
+                ></span>
+                <span
+                    class="px-2 py-0.5 rounded border"
+                    :class="puzzles.otp?.status === 'solved'
+                        ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                        : 'bg-neutral-900 text-neutral-400 border-neutral-800'"
+                    x-text="'OTP: ' + (puzzles.otp?.status || 'pending')"
+                ></span>
+            </div>
+        </div>
+
+        <!-- Scrollback -->
+        <div
+            x-ref="scrollback"
+            aria-live="polite"
+            class="p-4 h-72 sm:h-80 overflow-y-auto space-y-1.5 text-xs sm:text-sm bg-black font-mono"
+        >
+            <template x-for="line in lines" :key="line.id">
+                <p
+                    class="whitespace-pre-wrap break-all"
+                    :class="{
+                        'text-emerald-300': line.kind === 'out',
+                        'text-emerald-500 font-semibold': line.kind === 'cmd',
+                        'text-neutral-500': line.kind === 'sys',
+                        'text-rose-400': line.kind === 'err'
+                    }"
+                    x-text="line.text"
+                ></p>
+            </template>
+        </div>
+
+        <!-- Prompt Input -->
+        <form @submit.prevent="submit()" class="border-t border-emerald-900/70 bg-neutral-950 px-3 py-2.5 flex items-center gap-2">
+            <label for="hacker-cli-input" class="text-xs sm:text-sm text-emerald-400 font-bold shrink-0">
+                halftruth@node:~$
+            </label>
+            <input
+                id="hacker-cli-input"
+                type="text"
+                x-model="input"
+                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                @keydown.tab.prevent="autocomplete()"
+                @keydown.arrow-up.prevent="historyUp()"
+                @keydown.arrow-down.prevent="historyDown()"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="help | diag | scan"
+                class="flex-1 min-w-0 bg-transparent text-emerald-200 placeholder-emerald-900 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1.5 py-1 disabled:opacity-40"
+            >
+            <button
+                type="submit"
+                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd') || !input.trim()"
+                class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-neutral-950 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-300"
+            >
+                Run
+            </button>
+        </form>
+    </div>
+
+    <!-- Revealed Telemetry Panel -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
+            <h2 class="text-xs uppercase tracking-widest text-emerald-500">Hardware Serial (diag)</h2>
+            <template x-if="priv.revealed?.serial && priv.serial">
+                <p class="text-2xl font-bold tracking-widest text-emerald-300 select-text" x-text="priv.serial"></p>
+            </template>
+            <template x-if="!priv.revealed?.serial">
+                <p class="text-xs text-neutral-600">Locked — run <code>diag</code> in terminal to reveal.</p>
+            </template>
+        </div>
+
+        <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs uppercase tracking-widest text-emerald-500">Intercepted Feed (scan)</h2>
+                <template x-if="priv.revealed?.feed && priv.header">
+                    <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-bold" x-text="'HDR: ' + priv.header"></span>
+                </template>
+            </div>
+            <template x-if="priv.revealed?.feed && priv.feed">
+                <pre class="text-xs text-emerald-300 bg-neutral-950 border border-emerald-950 rounded p-2.5 overflow-x-auto select-text" x-text="priv.feed"></pre>
+            </template>
+            <template x-if="!priv.revealed?.feed">
+                <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
+            </template>
+        </div>
+    </div>
+</div>

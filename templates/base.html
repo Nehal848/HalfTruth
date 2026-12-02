@@ -1,26 +1,29 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PARALLAX // HalfTruth{% endblock %}</title>
-    <!-- Tailwind CSS CDN (replace with a local build step in later phases if needed) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block head_extra %}{% endblock %}
+    {% block head_scripts %}{% endblock %}
+    <script defer src="{% static 'vendor/alpine.min.js' %}" nonce="{{ request.csp_nonce }}"></script>
 </head>
 <body class="min-h-screen bg-neutral-950 text-neutral-100 font-mono antialiased flex flex-col">
+    {% block navbar %}
     <nav class="border-b border-neutral-800 bg-neutral-900/80 backdrop-blur">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
             <a href="/" class="text-emerald-400 font-bold tracking-widest text-lg">
                 PARALLAX
             </a>
             <span class="text-xs text-neutral-500 uppercase tracking-wider">
-                Phase 0 // Diagnostics
+                HalfTruth // Real-Time Co-op
             </span>
         </div>
     </nav>
+    {% endblock %}
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+    <main class="flex-1 {% block main_container_class %}max-w-5xl w-full mx-auto px-4 py-8{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 

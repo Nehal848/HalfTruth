@@ -3,14 +3,61 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = ["E", "F", "I", "UP", "B", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S110", "S113", "S311", "S404", "S603", "S607"]
+"loadtest/**" = ["S101", "S105", "S110"]
+"apps/*/migrations/**" = ["S"]
 
 [tool.black]
 line-length = 100
 target-version = ["py312"]
 
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = ["^apps/.*/migrations/", "^\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "apps.game.pipeline",
+    "apps.game.projector",
+    "apps.replay.engine",
+    "apps.core.ws",
+    "apps.core.ratelimit",
+]
+disallow_untyped_defs = true
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["apps/*/migrations/*", "apps/*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
+
+[tool.mutmut]
+paths_to_mutate = "apps/game/pipeline.py,apps/game/projector.py,apps/game/rules.py,apps/game/validator.py,apps/game/environment.py,apps/replay/engine.py"
+tests_dir = "tests/"
+runner = "pytest -q -m 'not slow and not e2e and not chaos'"
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.dev"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "slow: 1,000-seed validator and 500-seed traffic leak tests",
+    "e2e: Playwright browser end-to-end tests",
+    "chaos: Docker Compose fault-injection chaos tests",
+]

@@ -1,0 +1,96 @@
+<aside
+    x-show="$store.judge.godViewOpen"
+    class="bg-neutral-900 border border-rose-800/60 rounded-lg p-4 space-y-4 shadow-xl"
+>
+    <header class="flex items-center justify-between border-b border-rose-900/60 pb-2">
+        <h2 class="text-xs font-bold uppercase tracking-widest text-rose-400">God View // Answer Key</h2>
+        <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-200">Judge Only</span>
+    </header>
+
+    <!-- Answer Key -->
+    <div class="space-y-2.5 text-xs">
+        <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+            <div class="flex items-center justify-between">
+                <span class="uppercase text-[10px] text-amber-400 font-bold">Wires Solution</span>
+                <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.wires?.status || 'pending'"></span>
+            </div>
+            <p class="text-sm font-bold text-emerald-300" x-text="$store.judge.answerKey.wires?.wire ? ('Cut Wire #' + $store.judge.answerKey.wires.solution_id + ' (' + $store.judge.answerKey.wires.wire.colour + ' / ' + $store.judge.answerKey.wires.wire.pattern + ')') : '—'"></p>
+            <p class="text-[11px] text-neutral-400" x-text="'Serial: ' + ($store.judge.answerKey.wires?.serial || '—')"></p>
+            <p class="text-[11px] text-sky-300" x-text="'Fired Rule #' + ($store.judge.answerKey.wires?.fired_rule_index || '—') + ': ' + ($store.judge.answerKey.wires?.fired_rule_text || '')"></p>
+        </div>
+
+        <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+            <div class="flex items-center justify-between">
+                <span class="uppercase text-[10px] text-sky-400 font-bold">OTP Solution</span>
+                <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.otp?.status || 'pending'"></span>
+            </div>
+            <p class="text-lg font-bold tracking-widest text-emerald-300" x-text="$store.judge.answerKey.otp?.answer || '—'"></p>
+            <p class="text-[11px] text-neutral-400" x-text="'Header: ' + ($store.judge.answerKey.otp?.header || '—') + ' | Cipher: ' + ($store.judge.answerKey.otp?.cipher || '—')"></p>
+            <p class="text-[11px] text-sky-300" x-text="$store.judge.answerKey.otp?.shift_pattern ? ('Shift: ' + $store.judge.answerKey.otp.shift_pattern.mode + ' ' + $store.judge.answerKey.otp.shift_pattern.shift + ' | LED (' + $store.judge.answerKey.otp.led + '): ' + $store.judge.answerKey.otp.led_modifier) : ''"></p>
+        </div>
+
+        <template x-if="$store.judge.answerKey.coordinator">
+            <div class="bg-neutral-950 border border-cyan-800/70 rounded p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="uppercase text-[10px] text-cyan-400 font-bold">4P Auth &amp; Thresholds</span>
+                    <span class="uppercase text-[10px] text-neutral-300" x-text="'Auth: ' + ($store.judge.answerKey.coordinator.auth_status || 'pending')"></span>
+                </div>
+                <p class="text-base font-bold tracking-widest text-emerald-300" x-text="'Auth Code: ' + ($store.judge.answerKey.coordinator.auth_code || '—')"></p>
+                <p class="text-[11px] text-neutral-300" x-text="'Comms >= ' + ($store.judge.answerKey.coordinator.thresholds?.hacker_terminal_comms ?? '—') + '% | OTP Vault >= ' + ($store.judge.answerKey.coordinator.thresholds?.otp_vault ?? '—') + '% | Reveal Vault >= ' + ($store.judge.answerKey.coordinator.thresholds?.auth_reveal_vault ?? '—') + '%'"></p>
+                <p class="text-[11px] text-cyan-300" x-text="'Live Split: ' + ($store.judge.answerKey.coordinator.live?.power?.comms ?? 50) + '/' + ($store.judge.answerKey.coordinator.live?.power?.vault ?? 50) + ' | Heat: ' + Number($store.judge.answerKey.coordinator.live?.heat?.value ?? 0).toFixed(1)"></p>
+                <template x-for="(stepText, idx) in ($store.judge.answerKey.coordinator.power_plan || [])" :key="idx">
+                    <p class="text-[10px] text-sky-300/90" x-text="stepText"></p>
+                </template>
+            </div>
+        </template>
+    </div>
+
+    <!-- Information Map -->
+    <div class="space-y-1.5">
+        <h3 class="text-[10px] uppercase tracking-wider text-neutral-400">Information Map — Who holds which half</h3>
+        <div class="overflow-x-auto bg-neutral-950 border border-neutral-800 rounded">
+            <table class="w-full text-[11px] text-left">
+                <thead class="bg-neutral-900 text-neutral-400">
+                    <tr>
+                        <th class="px-2 py-1">Piece</th>
+                        <th class="px-2 py-1 text-center">H</th>
+                        <th class="px-2 py-1 text-center">An</th>
+                        <th class="px-2 py-1 text-center">Ag</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-800/80">
+                    <template x-for="row in $store.judge.infoMapRows" :key="row.label">
+                        <tr>
+                            <td class="px-2 py-1 text-neutral-300" x-text="row.label"></td>
+                            <td class="px-2 py-1 text-center" :class="row.cells.hacker ? 'text-emerald-400 font-bold' : 'text-neutral-700'" x-text="row.cells.hacker ? '✓' : '·'"></td>
+                            <td class="px-2 py-1 text-center" :class="row.cells.analyst ? 'text-sky-400 font-bold' : 'text-neutral-700'" x-text="row.cells.analyst ? '✓' : '·'"></td>
+                            <td class="px-2 py-1 text-center" :class="row.cells.agent ? 'text-amber-400 font-bold' : 'text-neutral-700'" x-text="row.cells.agent ? '✓' : '·'"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Collapsible Full State & Secrets -->
+    <div class="space-y-2 border-t border-neutral-800 pt-2">
+        <button
+            type="button"
+            @click="$store.judge.fullStateOpen = !$store.judge.fullStateOpen"
+            class="w-full py-1.5 px-2.5 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-xs text-neutral-300 flex items-center justify-between"
+        >
+            <span>Raw Full State &amp; Secrets</span>
+            <span x-text="$store.judge.fullStateOpen ? 'Hide' : 'Show'"></span>
+        </button>
+
+        <template x-if="$store.judge.fullStateOpen">
+            <div class="space-y-2">
+                <div class="bg-rose-950/35 border border-rose-800/70 rounded p-2">
+                    <span class="block text-[10px] uppercase text-rose-300 mb-1">Highlighted Secrets</span>
+                    <pre class="text-[10px] text-rose-200 overflow-x-auto max-h-36" x-text="$store.judge.secretsOnlyJson"></pre>
+                </div>
+                <pre class="bg-neutral-950 border border-neutral-800 rounded p-2 text-[10px] text-neutral-300 overflow-x-auto max-h-56" x-text="$store.judge.fullStateJson"></pre>
+            </div>
+        </template>
+    </div>
+</aside>

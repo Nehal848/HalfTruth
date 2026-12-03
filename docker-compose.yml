@@ -1,12 +1,13 @@
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-halftruth}
       POSTGRES_USER: ${POSTGRES_USER:-halftruth}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-halftruth}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,8 +18,12 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -27,38 +32,56 @@ services:
 
   web:
     build: .
+    restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      SECRET_KEY: ${SECRET_KEY:-replace-me-with-a-long-random-secret-key}
+      DEBUG: ${DEBUG:-True}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,web}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
       DATABASE_URL: postgres://${POSTGRES_USER:-halftruth}:${POSTGRES_PASSWORD:-halftruth}@db:5432/${POSTGRES_DB:-halftruth}
       REDIS_URL: redis://redis:6379/0
-    volumes:
-      - .:/app
+      LOG_FORMAT: ${LOG_FORMAT:-json}
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate --noinput && exec daphne --no-server-name -b 0.0.0.0 -p 8000 config.asgi:application"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   supervisor:
     build: .
+    restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      SECRET_KEY: ${SECRET_KEY:-replace-me-with-a-long-random-secret-key}
+      DEBUG: ${DEBUG:-True}
       DATABASE_URL: postgres://${POSTGRES_USER:-halftruth}:${POSTGRES_PASSWORD:-halftruth}@db:5432/${POSTGRES_DB:-halftruth}
       REDIS_URL: redis://redis:6379/0
-    volumes:
-      - .:/app
+      LOG_FORMAT: ${LOG_FORMAT:-json}
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    restart: unless-stopped
-    command: python manage.py run_supervisor
+      web:
+        condition: service_healthy
+    command: ["python", "manage.py", "run_supervisor"]
 
 volumes:
   postgres_data:
+  redis_data:

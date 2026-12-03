@@ -14,11 +14,12 @@ COPY templates ./templates
 COPY static/js ./static/js
 
 RUN case "${TARGETARCH}" in \
-        amd64) TW_ARCH="linux-x64" ;; \
-        arm64) TW_ARCH="linux-arm64" ;; \
+        amd64) TW_ARCH="linux-x64"; TW_SHA="7d24f7fa191d2193b78cd5f5a42a6093e14409521908529f42d80b11fde1f1d4" ;; \
+        arm64) TW_ARCH="linux-arm64"; TW_SHA="69b1378b8133192d7d2feb12a116fa12d035594f58db3eff215879e4ad8cf39b" ;; \
         *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
     && curl -fsSL "https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-${TW_ARCH}" -o /tmp/tailwindcss \
+    && echo "${TW_SHA}  /tmp/tailwindcss" | sha256sum -c - \
     && chmod +x /tmp/tailwindcss \
     && /tmp/tailwindcss -c tailwind.config.js -i static/css/input.css -o static/css/app.css --minify \
     && rm -f /tmp/tailwindcss

@@ -21,7 +21,7 @@
     @keydown.window="$store.ht.unlockSound()"
     @pointerdown.window="$store.ht.unlockSound()"
     class="space-y-4 transition"
-    :class="{ 'ht-flash': $store.ht.screenFlash }"
+    :class="{ 'ht-flash': $store.ht.screenFlash, 'ht-high-contrast': $store.ht.highContrast }"
 >
     <!-- Fatal Socket Error -->
     <template x-if="$store.ht.fatalError">
@@ -118,5 +118,8 @@
 
     <!-- End Screen Overlay -->
     {% include "game/_end_screen.html" %}
+
+    <!-- Help Drawer -->
+    {% include "game/_help_drawer.html" %}
 </div>
 {% endblock %}

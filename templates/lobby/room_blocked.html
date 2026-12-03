@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}PARALLAX // Room {{ game_session.room_code }} Unavailable{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-5 shadow-xl">
+    <div class="space-y-1.5">
+        <p class="text-xs uppercase tracking-widest text-amber-400">
+            Room {{ game_session.room_code }} // {{ game_session.mode }}
+        </p>
+        <h1 class="text-xl font-bold text-neutral-100">
+            {% if reason == "full" %}
+                This room is full
+            {% elif reason == "active" %}
+                A mission is in progress
+            {% else %}
+                This mission has finished
+            {% endif %}
+        </h1>
+    </div>
+
+    <p class="text-xs text-neutral-300 leading-relaxed">
+        {% if reason == "full" %}
+            All operator seats in this room are already occupied. Create a new room or join another code.
+        {% elif reason == "active" %}
+            This room is already underway and locked to its active squad.
+            If you are a judge or observer, open the private judge link shared by the host.
+        {% else %}
+            This room has ended ({{ game_session.status }}).
+        {% endif %}
+    </p>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+        <a
+            href="{% url 'landing' %}"
+            class="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-xs transition"
+        >
+            Back to Home
+        </a>
+        {% if can_replay %}
+        <a
+            href="/replay/{{ game_session.room_code }}/"
+            class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-neutral-950 font-semibold text-xs transition"
+        >
+            View Replay
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

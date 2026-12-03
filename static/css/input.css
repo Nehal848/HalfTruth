@@ -70,6 +70,10 @@
   background-size: 12px 12px;
 }
 
+.ht-high-contrast {
+  filter: contrast(1.18);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ht-shake,
   .ht-flash,

@@ -77,14 +77,25 @@
         <div class="xl:col-span-2 space-y-4">
             <!-- WIRES TAB -->
             <section x-show="activeTab === 'wires'" role="tabpanel" class="space-y-3">
-                <div class="bg-sky-900/40 border border-sky-400/40 rounded px-3 py-2 text-xs text-sky-100 flex items-center justify-between">
+                <div class="bg-sky-900/40 border border-sky-400/40 rounded px-3 py-2 text-xs text-sky-100 flex flex-wrap items-center justify-between gap-2">
                     <span><strong>Rulebook Evaluation:</strong> First matching rule wins. Click a rule to cross it out locally.</span>
                     <span class="uppercase text-[11px] text-sky-300" x-text="'Status: ' + (puzzles.wires?.status || 'pending')"></span>
                 </div>
 
+                <div class="flex items-center gap-2">
+                    <label for="analyst-rule-filter" class="sr-only">Filter wire rules</label>
+                    <input
+                        id="analyst-rule-filter"
+                        type="search"
+                        x-model="ruleFilter"
+                        placeholder="Filter rules (e.g. blue, odd, last)…"
+                        class="w-full bg-sky-950/70 border border-sky-400/40 rounded px-3 py-1.5 text-xs text-sky-100 placeholder-sky-400/60 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                    >
+                </div>
+
                 <ol class="space-y-2">
                     <template x-for="(ruleText, idx) in (priv.rulebook || [])" :key="idx">
-                        <li>
+                        <li x-show="ruleMatchesFilter(ruleText)">
                             <button
                                 type="button"
                                 @click="toggleRule(idx)"

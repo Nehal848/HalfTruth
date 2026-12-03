@@ -152,3 +152,68 @@ def test_dev_echo_and_error_forms_render() -> None:
 
     bad_join = client.post("/room/join/", {"room_code": "ZZZZZZ", "nickname": "Bob"})
     assert bad_join.status_code == 400
+
+
+@pytest.mark.django_db
+def test_how_to_play_and_landing_return_card() -> None:
+    """Verify /how-to-play/ renders and landing shows active membership card."""
+    c1 = Client()
+    htp = c1.get("/how-to-play/")
+    assert htp.status_code == 200
+    assert "How to Play HalfTruth" in htp.content.decode("utf-8")
+
+    resp = c1.post("/room/create/", {"nickname": "Host", "mode": "3P", "difficulty": "normal"})
+    assert resp.status_code == 302
+    room_code = resp["Location"].strip("/").split("/")[-1]
+
+    landing_resp = c1.get("/")
+    assert landing_resp.status_code == 200
+    html = landing_resp.content.decode("utf-8")
+    assert "Return to Your Room" in html
+    assert room_code in html
+
+
+@pytest.mark.django_db
+def test_host_kick_mode_switch_and_room_blocked() -> None:
+    """Verify host kick, mode switch, and room_blocked page for full/active rooms."""
+    c1, c2 = Client(), Client()
+    resp = c1.post("/room/create/", {"nickname": "Alice", "mode": "4P", "difficulty": "normal"})
+    room_code = resp["Location"].strip("/").split("/")[-1]
+    c2.post("/room/join/", {"room_code": room_code, "nickname": "Bob"})
+
+    # Bob claims coordinator in 4P
+    c2.post(f"/room/{room_code}/role/", {"action": "claim", "role": "coordinator"})
+    bob_id = GameSession.objects.get(room_code=room_code).participants.get(nickname="Bob").id
+
+    # Non-host cannot switch mode or kick
+    assert c2.post(f"/room/{room_code}/mode/", {"mode": "3P"}).status_code == 403
+    assert c2.post(f"/room/{room_code}/kick/", {"participant_id": bob_id}).status_code == 403
+
+    # Host switches 4P -> 3P: coordinator role released
+    mode_resp = c1.post(f"/room/{room_code}/mode/", {"mode": "3P"})
+    assert mode_resp.status_code == 200
+    assert mode_resp.json()["snapshot"]["mode"] == "3P"
+    assert (
+        GameSession.objects.get(room_code=room_code).participants.get(nickname="Bob").role is None
+    )
+
+    # Host kicks Bob
+    kick_resp = c1.post(f"/room/{room_code}/kick/", {"participant_id": bob_id})
+    assert kick_resp.status_code == 200
+    assert len(kick_resp.json()["snapshot"]["participants"]) == 1
+
+    # Fill 3P room and verify outsider sees room_blocked (409)
+    c3, c4, outsider = Client(), Client(), Client()
+    c3.post("/room/join/", {"room_code": room_code, "nickname": "Carol"})
+    c4.post("/room/join/", {"room_code": room_code, "nickname": "Dave"})
+    blocked_full = outsider.get(f"/room/{room_code}/")
+    assert blocked_full.status_code == 409
+    assert "full" in blocked_full.content.decode("utf-8").lower()
+
+    # Mark active and verify outsider sees room_blocked (403)
+    session = GameSession.objects.get(room_code=room_code)
+    session.status = GameSession.Status.ACTIVE
+    session.save(update_fields=["status"])
+    blocked_active = outsider.get(f"/room/{room_code}/")
+    assert blocked_active.status_code == 403
+    assert "in progress" in blocked_active.content.decode("utf-8").lower()

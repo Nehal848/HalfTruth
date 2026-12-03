@@ -5,6 +5,7 @@
 export function registerAnalystRole(Alpine) {
     Alpine.data("analystBlueprint", () => ({
         activeTab: "wires",
+        ruleFilter: "",
         crossedRules: {},
         selectedHeader: null,
         selectedLed: null,
@@ -59,6 +60,14 @@ export function registerAnalystRole(Alpine) {
                 ...this.crossedRules,
                 [idx]: !this.crossedRules[idx],
             };
+        },
+
+        ruleMatchesFilter(ruleText) {
+            const q = this.ruleFilter.trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+            return String(ruleText || "").toLowerCase().includes(q);
         },
 
         toggleHeader(code) {

@@ -110,15 +110,15 @@
         </div>
     </div>
 
-    <!-- Right: Connection Pill + Sound Mute -->
-    <div class="flex items-center gap-2">
+    <!-- Right: Connection Pill + Sound + Contrast + Help -->
+    <div class="flex flex-wrap items-center gap-2">
         <div class="px-2.5 py-1 rounded-full border border-neutral-700 bg-neutral-950 text-xs flex items-center gap-1.5">
             <span
                 class="w-2 h-2 rounded-full"
                 :class="{
-                    'bg-emerald-400': $store.ht.connection === 'open',
-                    'bg-amber-400 animate-pulse': $store.ht.connection === 'connecting' || $store.ht.connection === 'reconnecting',
-                    'bg-rose-500': $store.ht.connection === 'closed'
+                    'bg-emerald-400': $store.ht.connection === 'open' && ($store.ht.latencyMs === null || $store.ht.latencyMs < 100),
+                    'bg-amber-400': ($store.ht.connection === 'open' && $store.ht.latencyMs !== null && $store.ht.latencyMs >= 100 && $store.ht.latencyMs < 250) || $store.ht.connection === 'connecting' || $store.ht.connection === 'reconnecting',
+                    'bg-rose-500': ($store.ht.connection === 'open' && $store.ht.latencyMs !== null && $store.ht.latencyMs >= 250) || $store.ht.connection === 'closed'
                 }"
             ></span>
             <span
@@ -136,6 +136,25 @@
             class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         >
             <span x-text="$store.ht.muted ? 'Audio: OFF' : 'Audio: ON'"></span>
+        </button>
+
+        <button
+            type="button"
+            @click="$store.ht.toggleContrast()"
+            :aria-label="$store.ht.highContrast ? 'Disable high contrast' : 'Enable high contrast'"
+            :aria-pressed="String($store.ht.highContrast)"
+            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        >
+            <span x-text="$store.ht.highContrast ? 'Contrast: HIGH' : 'Contrast'"></span>
+        </button>
+
+        <button
+            type="button"
+            @click="$store.ht.helpOpen = true"
+            aria-label="Open role help guide"
+            class="w-7 h-7 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs font-bold text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 flex items-center justify-center"
+        >
+            ?
         </button>
     </div>
 </header>

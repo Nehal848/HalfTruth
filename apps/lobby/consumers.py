@@ -137,6 +137,11 @@ class LobbyConsumer(HardenedWebSocketConsumer):
             )
         )
 
+    async def lobby_kicked(self, event: dict[str, Any]) -> None:
+        if self.participant_id == event.get("participant_id"):
+            await self.send(text_data=json.dumps({"type": "lobby.kicked"}))
+            await self.close(code=4409)
+
     @database_sync_to_async
     def _authenticate_and_connect(
         self,

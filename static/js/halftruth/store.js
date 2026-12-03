@@ -96,8 +96,16 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
     let zeroSyncSent = false;
     let lastTickPerf = 0;
     let lastTickBeepSecond = null;
+    let lastAnnouncedMilestone = null;
     let endSoundPlayed = initialResult !== null;
     let hadDisconnected = false;
+
+    let savedContrast = false;
+    try {
+        savedContrast = typeof window !== "undefined" && window.localStorage.getItem("halftruth.contrast") === "1";
+    } catch (_err) {
+        savedContrast = false;
+    }
 
     const store = {
         roomCode: bootstrap.roomCode,
@@ -124,6 +132,8 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
         strikeShake: false,
         screenFlash: false,
         muted: soundMgr.muted,
+        highContrast: savedContrast,
+        helpOpen: false,
         drawerOpen: false,
         _socket: null,
 
@@ -316,6 +326,15 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                         lastTickBeepSecond = secLeft;
                         soundMgr.tick();
                     }
+                    if ((secLeft === 60 || secLeft === 30 || secLeft === 10) && secLeft !== lastAnnouncedMilestone) {
+                        lastAnnouncedMilestone = secLeft;
+                        if (typeof document !== "undefined") {
+                            const ann = document.getElementById("sr-announcer");
+                            if (ann) {
+                                ann.textContent = `${secLeft} seconds remaining`;
+                            }
+                        }
+                    }
                 }
                 if (!this.isFinished && this.remainingMs <= 0) {
                     this.waitingForServerEnd = true;
@@ -388,6 +407,17 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
 
         toggleMute() {
             this.muted = soundMgr.toggleMute();
+        },
+
+        toggleContrast() {
+            this.highContrast = !this.highContrast;
+            try {
+                if (typeof window !== "undefined") {
+                    window.localStorage.setItem("halftruth.contrast", this.highContrast ? "1" : "0");
+                }
+            } catch (_err) {
+                // Ignore storage errors
+            }
         },
 
         playClick() {

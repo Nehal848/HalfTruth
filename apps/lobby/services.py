@@ -336,6 +336,66 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
     return locked_session
 
 
+def kick_participant(
+    session: GameSession,
+    host_session_key: str,
+    participant_id: int,
+) -> None:
+    """Remove a non-host participant from a WAITING lobby (host only)."""
+    with transaction.atomic():
+        locked_session = GameSession.objects.select_for_update().get(pk=session.pk)
+        if locked_session.host_session_key != host_session_key:
+            raise NotHost("Only the host can kick players.")
+        if locked_session.status != GameSession.Status.WAITING:
+            raise RoomNotJoinable("Cannot kick players after the game has started.")
+
+        target = PlayerParticipant.objects.filter(
+            session=locked_session,
+            pk=participant_id,
+        ).first()
+        if target is None:
+            raise InvalidInput("Player not found in this room.")
+        if target.session_key == locked_session.host_session_key:
+            raise InvalidInput("Host cannot kick themselves.")
+
+        target_id = target.id
+        target.delete()
+        transaction.on_commit(lambda: broadcast_lobby_kicked(locked_session, target_id))
+        transaction.on_commit(lambda: broadcast_lobby(locked_session))
+
+
+def set_room_mode(
+    session: GameSession,
+    host_session_key: str,
+    mode: str,
+) -> GameSession:
+    """Switch room mode between 3P and 4P in WAITING lobby (host only)."""
+    if mode not in GameSession.Mode.values:
+        raise InvalidInput(f"Invalid mode: {mode}")
+
+    with transaction.atomic():
+        locked_session = GameSession.objects.select_for_update().get(pk=session.pk)
+        if locked_session.host_session_key != host_session_key:
+            raise NotHost("Only the host can change room mode.")
+        if locked_session.status != GameSession.Status.WAITING:
+            raise RoomNotJoinable("Cannot change mode after the game has started.")
+
+        if mode == GameSession.Mode.THREE_PLAYER:
+            max_players = len(ROLES_BY_MODE[mode])
+            if locked_session.participants.count() > max_players:
+                raise InvalidInput("Cannot switch to 3P while 4 players are in the room.")
+            PlayerParticipant.objects.filter(
+                session=locked_session,
+                role=PlayerParticipant.Role.COORDINATOR,
+            ).update(role=None, ready=False)
+
+        if locked_session.mode != mode:
+            locked_session.mode = mode
+            locked_session.save(update_fields=["mode"])
+            transaction.on_commit(lambda: broadcast_lobby(locked_session))
+    return locked_session
+
+
 def lobby_snapshot(session: GameSession) -> dict[str, Any]:
     """Return a JSON-serializable lobby snapshot without secrets (judge_token/seed/world_state)."""
     allowed_roles = ROLES_BY_MODE[session.mode]
@@ -416,5 +476,20 @@ def broadcast_lobby_started(session: GameSession) -> None:
         {
             "type": "judge.started",
             "room_code": session.room_code,
+        },
+    )
+
+
+def broadcast_lobby_kicked(session: GameSession, participant_id: int) -> None:
+    """Notify a kicked participant over the lobby channel layer."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    _safe_lobby_group_send(
+        channel_layer,
+        lobby_group_name(session.id),
+        {
+            "type": "lobby.kicked",
+            "participant_id": participant_id,
         },
     )

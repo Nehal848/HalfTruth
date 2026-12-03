@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="referrer" content="no-referrer">
     <title>{% block title %}PARALLAX // HalfTruth{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {% block head_extra %}{% endblock %}
@@ -10,22 +12,44 @@
     <script defer src="{% static 'vendor/alpine.min.js' %}" nonce="{{ request.csp_nonce }}"></script>
 </head>
 <body class="min-h-screen bg-neutral-950 text-neutral-100 font-mono antialiased flex flex-col">
+    <a
+        href="#main"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded focus:bg-emerald-500 focus:text-neutral-950 focus:font-bold focus:text-xs"
+    >
+        Skip to main content
+    </a>
+
     {% block navbar %}
     <nav class="border-b border-neutral-800 bg-neutral-900/80 backdrop-blur">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <a href="/" class="text-emerald-400 font-bold tracking-widest text-lg">
                 PARALLAX
             </a>
-            <span class="text-xs text-neutral-500 uppercase tracking-wider">
-                HalfTruth // Real-Time Co-op
-            </span>
+            <div class="flex items-center gap-4 text-xs">
+                <a href="{% url 'how_to_play' %}" class="text-neutral-300 hover:text-emerald-400 transition">
+                    How to Play
+                </a>
+                {% if request.user.is_staff %}
+                <a href="/judge/" class="text-sky-400 hover:text-sky-300 transition">
+                    Judge Hub
+                </a>
+                <a href="/admin/" class="text-amber-400 hover:text-amber-300 transition">
+                    Admin
+                </a>
+                {% endif %}
+                <span class="hidden sm:inline text-neutral-500 uppercase tracking-wider">
+                    HalfTruth // Real-Time Co-op
+                </span>
+            </div>
         </div>
     </nav>
     {% endblock %}
 
-    <main class="flex-1 {% block main_container_class %}max-w-5xl w-full mx-auto px-4 py-8{% endblock %}">
+    <main id="main" class="flex-1 {% block main_container_class %}max-w-5xl w-full mx-auto px-4 py-8{% endblock %}">
         {% block content %}{% endblock %}
     </main>
+
+    <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     {% block scripts %}{% endblock %}
 </body>

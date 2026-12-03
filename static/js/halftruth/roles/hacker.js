@@ -109,10 +109,15 @@ export function registerHackerRole(Alpine) {
             this.historyIdx = -1;
             this.input = "";
 
+            if (cmd === "clear") {
+                this.lines = [];
+                return;
+            }
+
             if (!ALLOWED_COMMANDS.includes(cmd)) {
                 this.appendLine(
                     "err",
-                    `Unknown command '${cmd}'. Allowed: ${ALLOWED_COMMANDS.join(", ")}`
+                    `Unknown command '${cmd}'. Allowed: ${ALLOWED_COMMANDS.join(", ")}, clear`
                 );
                 return;
             }

@@ -1,16 +1,38 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}PARALLAX // Create or Join Room{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
+<div x-data="landingForm('{{ prefill_code|default:''|escapejs }}')" class="space-y-8">
     <header class="space-y-2">
         <p class="text-xs uppercase tracking-widest text-emerald-400">Asymmetric Escape-Room Engine</p>
         <h1 class="text-3xl font-bold text-neutral-100">Initialize Session</h1>
         <p class="text-sm text-neutral-400 max-w-2xl">
-            Split one live mission across 3 or 4 distinct perspectives. Create a new room or enter an existing 6-character code.
+            Nobody holds the whole truth. Split one live mission across 3 or 4 distinct perspectives, or
+            <a href="{% url 'how_to_play' %}" class="text-emerald-400 hover:text-emerald-300 underline">read how to play</a>.
         </p>
     </header>
+
+    {% if active_membership %}
+    <section class="bg-emerald-950/40 border border-emerald-600/70 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-0.5 text-xs">
+            <p class="uppercase tracking-wider text-emerald-300 font-bold">Active Mission Seat Found</p>
+            <p class="text-neutral-200">
+                Room <strong class="tracking-widest text-emerald-300">{{ active_membership.room_code }}</strong>
+                as <strong>{{ active_membership.nickname }}</strong>
+                {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
+                &middot; {{ active_membership.status }}
+            </p>
+        </div>
+        <a
+            href="{{ active_membership.target_url }}"
+            class="px-4 py-2 rounded bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs uppercase tracking-wider transition"
+        >
+            Return to Your Room
+        </a>
+    </section>
+    {% endif %}
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Create Room Card -->
@@ -26,7 +48,7 @@
             </div>
             {% endif %}
 
-            <form method="post" action="{% url 'room_create' %}" class="space-y-4">
+            <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
                 {% csrf_token %}
                 <div>
                     <label for="create-nickname" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
@@ -38,6 +60,7 @@
                         type="text"
                         required
                         maxlength="24"
+                        x-model="nickname"
                         placeholder="Operator handle (1-24 chars)"
                         class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
                     >
@@ -96,7 +119,7 @@
             </div>
             {% endif %}
 
-            <form method="post" action="{% url 'room_join' %}" class="space-y-4">
+            <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
                 {% csrf_token %}
                 <div>
                     <label for="join-code" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
@@ -108,6 +131,8 @@
                         type="text"
                         required
                         maxlength="6"
+                        x-model="roomCode"
+                        @input="onCodeInput($event)"
                         value="{{ prefill_code|default:'' }}"
                         placeholder="e.g. K7M9P2"
                         class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm uppercase tracking-widest text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-sky-500"
@@ -124,6 +149,7 @@
                         type="text"
                         required
                         maxlength="24"
+                        x-model="nickname"
                         placeholder="Operator handle (1-24 chars)"
                         class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-sky-500"
                     >
@@ -139,4 +165,8 @@
         </section>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}"></script>
 {% endblock %}

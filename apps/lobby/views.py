@@ -21,6 +21,7 @@ from apps.core.ratelimit import (
 from apps.game.broadcast import broadcast_judge_revoke
 from apps.game.models import GameSession, PlayerParticipant
 from apps.lobby.services import (
+    ROLES_BY_MODE,
     CannotStartGame,
     LobbyError,
     NotHost,
@@ -29,9 +30,11 @@ from apps.lobby.services import (
     claim_role,
     create_room,
     join_room,
+    kick_participant,
     lobby_snapshot,
     release_role,
     set_ready,
+    set_room_mode,
     start_game,
 )
 
@@ -81,17 +84,48 @@ def _get_session_and_participant(
 @require_GET
 def landing(request: HttpRequest) -> HttpResponse:
     """Render the landing page with Create Room and Join Room forms."""
-    _ensure_session_key(request)
+    session_key = _ensure_session_key(request)
     prefill_code = request.GET.get("code", "").strip().upper()
+    active_membership = None
+    if session_key:
+        existing = (
+            PlayerParticipant.objects.select_related("session")
+            .filter(
+                session_key=session_key,
+                session__status__in=[GameSession.Status.WAITING, GameSession.Status.ACTIVE],
+            )
+            .order_by("-joined_at")
+            .first()
+        )
+        if existing is not None:
+            target_url = (
+                reverse("play_placeholder", kwargs={"room_code": existing.session.room_code})
+                if existing.session.status == GameSession.Status.ACTIVE and existing.role
+                else reverse("room_lobby", kwargs={"room_code": existing.session.room_code})
+            )
+            active_membership = {
+                "room_code": existing.session.room_code,
+                "status": existing.session.status,
+                "role": existing.role,
+                "nickname": existing.nickname,
+                "target_url": target_url,
+            }
     return render(
         request,
         "lobby/landing.html",
         {
             "prefill_code": prefill_code,
+            "active_membership": active_membership,
             "modes": GameSession.Mode.choices,
             "difficulties": GameSession.Difficulty.choices,
         },
     )
+
+
+@require_GET
+def how_to_play(request: HttpRequest) -> HttpResponse:
+    """Render the How to Play briefing page."""
+    return render(request, "lobby/how_to_play.html")
 
 
 @require_POST
@@ -306,6 +340,32 @@ def room_lobby(request: HttpRequest, room_code: str) -> HttpResponse:
         )
 
     if participant is None:
+        if game_session.status == GameSession.Status.ACTIVE:
+            return render(
+                request,
+                "lobby/room_blocked.html",
+                {"game_session": game_session, "reason": "active"},
+                status=403,
+            )
+        if game_session.status in (GameSession.Status.WON, GameSession.Status.LOST):
+            return render(
+                request,
+                "lobby/room_blocked.html",
+                {
+                    "game_session": game_session,
+                    "reason": "finished",
+                    "can_replay": bool(request.user.is_authenticated and request.user.is_staff),
+                },
+                status=403,
+            )
+        capacity = len(ROLES_BY_MODE[game_session.mode])
+        if game_session.participants.count() >= capacity:
+            return render(
+                request,
+                "lobby/room_blocked.html",
+                {"game_session": game_session, "reason": "full"},
+                status=409,
+            )
         return redirect(f"{reverse('landing')}?code={game_session.room_code}")
 
     if game_session.status != GameSession.Status.WAITING:
@@ -428,6 +488,62 @@ def room_start(request: HttpRequest, room_code: str) -> JsonResponse:
 
     play_url = reverse("play_placeholder", kwargs={"room_code": started_session.room_code})
     return JsonResponse({"ok": True, "play_url": play_url})
+
+
+@require_POST
+def room_kick(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Kick a non-host participant from the lobby (host only)."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    body = _parse_body(request)
+    try:
+        target_id = int(body.get("participant_id", 0))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Invalid participant_id."}, status=400)
+
+    try:
+        kick_participant(game_session, session_key, target_id)
+    except NotHost as exc:
+        return JsonResponse({"error": str(exc)}, status=403)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "snapshot": lobby_snapshot(game_session)})
+
+
+@require_POST
+def room_mode(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Switch room mode (3P / 4P) in WAITING lobby (host only)."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    body = _parse_body(request)
+    mode = str(body.get("mode", "")).strip()
+    try:
+        updated = set_room_mode(game_session, session_key, mode)
+    except NotHost as exc:
+        return JsonResponse({"error": str(exc)}, status=403)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "snapshot": lobby_snapshot(updated)})
 
 
 @require_GET

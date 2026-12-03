@@ -27,6 +27,7 @@ function lobbyRoom(config) {
         copiedCode: false,
         copiedLink: false,
         judgeUrl: "",
+        kicked: false,
 
         init() {
             this.connectSocket();
@@ -49,6 +50,8 @@ function lobbyRoom(config) {
                         this.snapshot = data.snapshot;
                     } else if (data.type === "lobby.started" && data.play_url) {
                         window.location.href = data.play_url;
+                    } else if (data.type === "lobby.kicked") {
+                        this.kicked = true;
                     }
                 } catch (_err) {
                     // Ignore malformed frames
@@ -56,6 +59,11 @@ function lobbyRoom(config) {
             };
 
             this.socket.onclose = (event) => {
+                if (event && event.code === 4409) {
+                    this.kicked = true;
+                    this.wsStatus = "disconnected";
+                    return;
+                }
                 if (event && (event.code === 4401 || event.code === 4403 || event.code === 4404 || event.code === 4429)) {
                     this.wsStatus = "disconnected";
                     return;
@@ -172,6 +180,18 @@ function lobbyRoom(config) {
             if (data && data.play_url) {
                 window.location.href = data.play_url;
             }
+        },
+
+        async kickPlayer(targetId) {
+            await this.postAction(`/room/${this.roomCode}/kick/`, {
+                participant_id: targetId,
+            });
+        },
+
+        async switchMode(mode) {
+            await this.postAction(`/room/${this.roomCode}/mode/`, {
+                mode,
+            });
         },
 
         async fetchJudgeLink() {

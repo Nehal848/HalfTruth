@@ -1,0 +1,78 @@
+<template x-if="$store.ht.helpOpen">
+    <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ht-help-title"
+        @keydown.escape.window="$store.ht.helpOpen = false"
+        class="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm flex justify-end"
+    >
+        <div class="w-full max-w-md bg-neutral-900 border-l border-neutral-800 h-full overflow-y-auto p-5 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
+                <h2 id="ht-help-title" class="text-sm font-bold uppercase tracking-widest text-emerald-400">
+                    Role Quick Reference
+                </h2>
+                <button
+                    type="button"
+                    @click="$store.ht.helpOpen = false"
+                    aria-label="Close help drawer"
+                    class="px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                >
+                    Close
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs text-neutral-300">
+                <template x-if="$store.ht.role === 'hacker'">
+                    <div class="space-y-2 bg-black/60 border border-emerald-800/60 rounded-lg p-4">
+                        <p class="font-bold uppercase text-emerald-400">Hacker // Terminal</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Run <code>diag</code> to reveal the hardware serial number.</li>
+                            <li>Run <code>scan</code> to capture the encrypted feed &amp; header.</li>
+                            <li>Run <code>clear</code> to clear local terminal scrollback.</li>
+                            <li>Read the serial and feed header/digits aloud to the Analyst.</li>
+                        </ul>
+                    </div>
+                </template>
+
+                <template x-if="$store.ht.role === 'analyst'">
+                    <div class="space-y-2 bg-sky-950/40 border border-sky-700/60 rounded-lg p-4">
+                        <p class="font-bold uppercase text-sky-300">Analyst // Blueprint</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Evaluate Wire rules in order — <strong>first matching rule wins</strong>.</li>
+                            <li>Decode OTP digits using the Hacker's header shift, then apply the Agent's LED transform.</li>
+                            <li>In 4P, check the Ops Manual tab for required Comms &amp; Vault power thresholds.</li>
+                        </ul>
+                    </div>
+                </template>
+
+                <template x-if="$store.ht.role === 'agent'">
+                    <div class="space-y-2 bg-amber-950/30 border border-amber-700/60 rounded-lg p-4">
+                        <p class="font-bold uppercase text-amber-300">Field Agent // Hardware Deck</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Describe all wires (colour, pattern, count) and LED colour aloud.</li>
+                            <li>Confirm carefully before cutting a wire — wrong cuts add a strike.</li>
+                            <li>In 4P, enter the Coordinator's 3-digit Auth code before submitting the final OTP.</li>
+                        </ul>
+                    </div>
+                </template>
+
+                <template x-if="$store.ht.role === 'coordinator'">
+                    <div class="space-y-2 bg-cyan-950/30 border border-cyan-700/60 rounded-lg p-4">
+                        <p class="font-bold uppercase text-cyan-300">Coordinator // Grid &amp; Thermal (4P)</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Comms + Vault always equals 100%. Route Comms for Hacker, Vault for Agent.</li>
+                            <li>Boost Vault high enough to reveal the 3-digit Auth code, then read it aloud.</li>
+                            <li>Keep heat below 100 using up to 2 open vents; hitting 100 causes a strike + team lockout.</li>
+                            <li>Hold Dead-Man Override for 2s once per game (below thermal cap) for emergency time.</li>
+                        </ul>
+                    </div>
+                </template>
+
+                <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-4 space-y-1.5">
+                    <p class="font-bold uppercase text-neutral-200">Mission Rules</p>
+                    <p>Win by disarming both modules before time expires. Strike limits: Easy 4, Normal 3, Hard 2.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

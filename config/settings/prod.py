@@ -1,7 +1,7 @@
 """Production settings."""
 
 from .base import *  # noqa: F403
-from .base import MIDDLEWARE, env
+from .base import env
 
 DEBUG = False
 
@@ -23,12 +23,6 @@ if (
     or int(env.int("TRUSTED_PROXY_COUNT", default=0)) > 0
 ):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-
-MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
-    *[m for m in MIDDLEWARE if m != "django.middleware.security.SecurityMiddleware"],
-]
 
 STORAGES = {
     "default": {

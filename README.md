@@ -1,11 +1,30 @@
-# HalfTruth / PARALLAX (Phase 8: Forensic Replay)
+# HalfTruth
 
 Asymmetric real-time multiplayer escape-room engine built with Django 5 (ASGI), Django Channels, Daphne, Redis, PostgreSQL, Tailwind CSS, and Alpine.js.
+
+Every player sees only their own half of the information, and no one can win alone. Teams talk out loud to combine clues and disarm both modules (Wires + Cipher/OTP) before the server's countdown expires or strikes reach the difficulty limit (4 on Easy, 3 on Normal, 2 on Hard).
+
+## Roles & Modes
+
+| Role | Sees | Controls |
+|---|---|---|
+| **Hacker** | Hardware serial (`diag`) and encrypted feed/header (`scan`) | CLI terminal (`help`, `diag`, `scan`, local `clear`) |
+| **Analyst** | Ordered wire rulebook (with live filter & strikethrough), OTP decode tables, local notes, and 4P Ops Manual | Advisory only (no game controls) |
+| **Field Agent** | 4–6 coloured/patterned wires, status LED, keypad | Cut wires (with confirm step), 4P 3-digit Auth code, OTP submission |
+| **Coordinator** *(4P only)* | Comms/Vault power split, reactor heat gauge, 3 cooling vents, 3-digit Auth code (when Vault is boosted high) | Power split slider, vents (max 2 open, cooldowns), one-time 2s hold Dead-Man Override |
+
+## Key Features
+
+- **Landing & Lobby:** Guest handle entry (session-cookie seat), 3P/4P & Easy/Normal/Hard room creation, 6-character room codes, "Return to Your Room" card for active seats, exclusive role claiming, ready checks, host kick & 3P/4P mode switching, room-blocked status pages, and `/how-to-play/` briefing.
+- **Authoritative Server Loop:** Single transactional action pipeline (`apps/game/pipeline.py`), strict per-role whitelist projection (`apps/game/projector.py`), server-owned countdown with reconnect/refresh recovery, and a background supervisor (`run_supervisor`) for expiry, 4P thermal/vent settlement, and abandonment detection.
+- **Judge Dashboard (`/spectate/<code>/?token=...` & `/judge/`):** Token-gated, read-only 2×2 role panes, raw God View, live event feed, and latency/health metrics.
+- **Forensic Replay (`/replay/<code>/`):** Server-computed move-by-move timeline with hash-chained event log verification (`verify_replay`, `export_replay`).
+- **Hardening & Observability:** Nonce-based CSP, zero external CDNs (vendored Alpine.js `3.14.8` & Tailwind CSS `v3.4.17`), WebSocket origin validation, Redis rate limiting, `/health`, `/ready`, and `/metrics`.
 
 ## Prerequisites
 
 - Docker Desktop (Windows, macOS, or Linux) with Docker Compose v2
-- *(Optional, for local host testing)* Node.js 22+ and Playwright + Chromium
+- *(Optional, for local host testing)* Python 3.12+, Node.js 22+, and Playwright + Chromium
 
 ## Quickstart (One-Command Docker Startup)
 
@@ -17,11 +36,14 @@ docker compose up --build -d
 
 This builds the multi-stage image (compiling Tailwind CSS and collecting static assets), starts PostgreSQL (`db`), Redis (`redis`), the Daphne ASGI server (`web`), and the background clock/presence supervisor (`supervisor`), runs database migrations automatically, and waits for service health checks.
 
-### Accessing the Application
+### Key URLs
 
-- **App / Lobby:** `http://localhost:8000/`
+- **Home / Create or Join:** `http://localhost:8000/`
+- **How to Play:** `http://localhost:8000/how-to-play/`
+- **Judge Hub (staff):** `http://localhost:8000/judge/`
 - **Readiness Probe:** `http://localhost:8000/ready`
 - **Health & Supervisor Status:** `http://localhost:8000/health`
+- **Prometheus Metrics:** `http://localhost:8000/metrics`
 
 ### Environment Configuration (Optional)
 
@@ -72,9 +94,9 @@ Settings defaults (configurable via `.env`):
 
 ## Running a 4-Player Game Locally (Five Browser Windows)
 
-1. Start the stack (`docker compose up --build`) and open `http://localhost:8000/`.
+1. Start the stack (`docker compose up --build -d`) and open `http://localhost:8000/`.
 2. Create a room with Mode `4P` and claim `Hacker`.
-3. Open three incognito/separate-browser sessions (or different browsers/profiles so Django session cookies differ) and join the room code as `Analyst`, `Agent`, and `Coordinator`.
+3. Open three incognito/separate-browser sessions (or different browsers/profiles so Django session cookies differ) and join the room code as `Analyst`, `Field Agent`, and `Coordinator`.
 4. Mark all four ready, copy the **Judge Link** in the host lobby, and open it in a 5th window to watch the live 2×2 Judge Dashboard (`God View`, answer key, live Coordinator telemetry).
 5. **Play flow:** Coordinator opens cooling vents and boosts Vault (`>= auth_reveal_vault` per Analyst's Ops Manual) to read the 3-digit Auth Code, restores Comms (`>= hacker_terminal_comms`) while keeping Vault `>= otp_vault`, Hacker runs `diag`/`scan`, Agent disarms Wires, enters Auth Code, and submits OTP.
 
@@ -86,7 +108,7 @@ python manage.py simulate_game --mode 4P --idle-coordinator
 python manage.py balance_report --seeds 300
 ```
 
-### Forensic Replay, Integrity Audit & Retention Commands (Phase 8)
+### Forensic Replay, Integrity Audit & Retention Commands
 
 Once a match ends (`WON` or `LOST`), players see **View replay**, judges see **Open replay**, and staff judges see finished rooms at `/judge/`:
 
@@ -105,28 +127,6 @@ Replay & retention environment settings (`config/settings/base.py`):
 - `REPLAY_MAX_FRAMES=2000`
 - `REPLAY_RATE_LIMIT_PER_MIN=60`
 - `FINISHED_SESSION_RETENTION_DAYS=30`
-
-## Documentation
-
-- [Data Model (Phase 1)](docs/data-model.md)
-- [WebSocket Protocol](docs/protocol.md)
-- [Puzzle Engine Reference (Phases 3 & 7)](docs/puzzles.md)
-- [Coordinator & 4P Mechanics (Phase 7)](docs/coordinator.md)
-- [4P Environment Balance Report (Phase 7)](docs/balance.md)
-- [Forensic Replay Contract & Schema (Phase 8)](docs/replay.md)
-- [Judge Forensics & Audit Guide (Phase 8)](docs/forensics.md)
-- [Adding a New Puzzle](docs/adding-a-puzzle.md)
-- [Frontend Architecture (Phase 4)](docs/frontend.md)
-- [UI Guide & Layouts (Phases 4, 7 & 8)](docs/ui-guide.md)
-- [Game Loop, Supervisor & Replay Contract (Phases 5, 7 & 8)](docs/game-loop.md)
-- [Spectator / Judge Guide (Phases 6–8)](docs/spectator.md)
-- [Architecture & Isolation (Phase 6)](docs/architecture.md)
-- [Threat Model (Phase 9)](docs/threat-model.md)
-- [Security Architecture & Controls (Phase 9)](docs/security.md)
-- [Reliability & Failure Recovery (Phase 9)](docs/reliability.md)
-- [Load Testing & SLOs (Phase 9)](docs/loadtest.md)
-- [Testing & Quality Gates (Phase 9)](docs/testing.md)
-- [Operations Runbook (Phase 9)](docs/runbook.md)
 
 ## Judge Hub & Spectator Access
 
@@ -179,6 +179,30 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
 
+## Documentation
+
+- [Implementation Plan](HalfTruth_Implementation_Plan.md)
+- [Frontend Guide](HalfTruth_Frontend_Guide.md)
+- [Data Model (Phase 1)](docs/data-model.md)
+- [WebSocket Protocol](docs/protocol.md)
+- [Puzzle Engine Reference (Phases 3 & 7)](docs/puzzles.md)
+- [Coordinator & 4P Mechanics (Phase 7)](docs/coordinator.md)
+- [4P Environment Balance Report (Phase 7)](docs/balance.md)
+- [Forensic Replay Contract & Schema (Phase 8)](docs/replay.md)
+- [Judge Forensics & Audit Guide (Phase 8)](docs/forensics.md)
+- [Adding a New Puzzle](docs/adding-a-puzzle.md)
+- [Frontend Architecture (Phase 4)](docs/frontend.md)
+- [UI Guide & Layouts (Phases 4, 7 & 8)](docs/ui-guide.md)
+- [Game Loop, Supervisor & Replay Contract (Phases 5, 7 & 8)](docs/game-loop.md)
+- [Spectator / Judge Guide (Phases 6–8)](docs/spectator.md)
+- [Architecture & Isolation (Phase 6)](docs/architecture.md)
+- [Threat Model (Phase 9)](docs/threat-model.md)
+- [Security Architecture & Controls (Phase 9)](docs/security.md)
+- [Reliability & Failure Recovery (Phase 9)](docs/reliability.md)
+- [Load Testing & SLOs (Phase 9)](docs/loadtest.md)
+- [Testing & Quality Gates (Phase 9)](docs/testing.md)
+- [Operations Runbook (Phase 9)](docs/runbook.md)
+
 ## Phases
 
 See [HalfTruth_Implementation_Plan.md](HalfTruth_Implementation_Plan.md) for the full roadmap:
@@ -193,4 +217,3 @@ See [HalfTruth_Implementation_Plan.md](HalfTruth_Implementation_Plan.md) for the
 - **Phase 7:** Coordinator Role and 4-Player Mode (complete)
 - **Phase 8:** Forensic Replay (complete)
 - **Phase 9:** Hardening, Reliability, Observability & Testing (complete)
-- **Phase 10:** Production Deployment Packaging

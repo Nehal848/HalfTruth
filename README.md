@@ -4,18 +4,57 @@ Asymmetric real-time multiplayer escape-room engine built with Django 5 (ASGI), 
 
 ## Prerequisites
 
-- Docker & Docker Compose
-- Node.js 22+ (for JS client unit tests)
-- Playwright + Chromium (optional, for `@pytest.mark.e2e` browser tests)
+- Docker Desktop (Windows, macOS, or Linux) with Docker Compose v2
+- *(Optional, for local host testing)* Node.js 22+ and Playwright + Chromium
 
-## Quickstart
+## Quickstart (One-Command Docker Startup)
+
+No manual dependency installation, database setup, or `.env` creation is required to get started:
+
+```bash
+docker compose up --build -d
+```
+
+This builds the multi-stage image (compiling Tailwind CSS and collecting static assets), starts PostgreSQL (`db`), Redis (`redis`), the Daphne ASGI server (`web`), and the background clock/presence supervisor (`supervisor`), runs database migrations automatically, and waits for service health checks.
+
+### Accessing the Application
+
+- **App / Lobby:** `http://localhost:8000/`
+- **Readiness Probe:** `http://localhost:8000/ready`
+- **Health & Supervisor Status:** `http://localhost:8000/health`
+
+### Environment Configuration (Optional)
+
+Docker Compose runs out of the box with safe local defaults. To customize ports, secrets, or game/supervisor settings, copy `.env.example` to `.env` and edit it before starting:
 
 ```bash
 cp .env.example .env
-docker compose up --build
 ```
 
-This starts PostgreSQL (`db`), Redis (`redis`), the Daphne ASGI server (`web`), and the stateless clock/presence supervisor (`supervisor`), runs migrations automatically, and serves the app at `http://localhost:8000/`.
+> **Note:** Inside Docker Compose, `DATABASE_URL` and `REDIS_URL` are automatically routed to the internal `db` and `redis` service hostnames.
+
+### Common Docker Commands
+
+```bash
+# View live logs (all services or a specific service)
+docker compose logs -f
+docker compose logs -f web supervisor
+
+# Check container & health status
+docker compose ps
+
+# Restart services
+docker compose restart
+
+# Rebuild and restart after code/config changes
+docker compose up --build -d
+
+# Stop services (preserves PostgreSQL and Redis volumes)
+docker compose down
+
+# Stop services and remove persistent volumes (clean reset)
+docker compose down -v
+```
 
 ## Running the Supervisor Without Docker
 

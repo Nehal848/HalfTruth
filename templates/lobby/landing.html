@@ -1,169 +1,415 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}PARALLAX // Create or Join Room{% endblock %}
+{% block title %}Half/Truth — Asymmetric Escape-Room Engine{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block main_container_class %}w-full max-w-none p-0{% endblock %}
 
 {% block content %}
-<div x-data="landingForm('{{ prefill_code|default:''|escapejs }}')" class="space-y-8">
-    <header class="space-y-2">
-        <p class="text-xs uppercase tracking-widest text-emerald-400">Asymmetric Escape-Room Engine</p>
-        <h1 class="text-3xl font-bold text-neutral-100">Initialize Session</h1>
-        <p class="text-sm text-neutral-400 max-w-2xl">
-            Nobody holds the whole truth. Split one live mission across 3 or 4 distinct perspectives, or
-            <a href="{% url 'how_to_play' %}" class="text-emerald-400 hover:text-emerald-300 underline">read how to play</a>.
-        </p>
+<div
+    x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if create_error or join_error %}true{% else %}false{% endif %})"
+    @mousemove="onMouseMove($event)"
+    @mouseleave="onMouseLeave()"
+    class="ht-landing-root"
+>
+    <!-- Perspective Grid Floor -->
+    <div aria-hidden="true" class="ht-grid-wrap">
+        <div class="ht-grid-floor"></div>
+    </div>
+
+    <!-- Floating Game-Themed Background Icons -->
+    <template x-for="(shard, sIdx) in shards" :key="sIdx">
+        <div
+            aria-hidden="true"
+            class="ht-shard hidden md:block"
+            :style="`left:${shard.l};top:${shard.t};transform:${shardTf(shard)}`"
+        >
+            <div
+                class="ht-drift ht-float-icon"
+                :style="`width:${shard.s}px;height:${shard.s}px;color:${shard.c}`"
+            >
+                <template x-if="shard.kind === 'terminal'">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="4 17 10 11 4 5"/>
+                        <line x1="12" y1="19" x2="20" y2="19"/>
+                    </svg>
+                </template>
+                <template x-if="shard.kind === 'radar'">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <circle cx="12" cy="12" r="4"/>
+                        <line x1="12" y1="12" x2="17" y2="7"/>
+                    </svg>
+                </template>
+                <template x-if="shard.kind === 'wires'">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="6" cy="6" r="3"/>
+                        <circle cx="6" cy="18" r="3"/>
+                        <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+                        <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+                        <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+                    </svg>
+                </template>
+                <template x-if="shard.kind === 'key'">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="7.5" cy="15.5" r="4.5"/>
+                        <path d="m21 2-9.6 9.6"/>
+                        <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+                    </svg>
+                </template>
+                <template x-if="shard.kind === 'lock'">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="11" width="16" height="10" rx="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                </template>
+                <template x-if="shard.kind === 'timer'">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="13" r="8"/>
+                        <path d="M12 9v4l2 2"/>
+                        <path d="M9 2h6"/>
+                    </svg>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <!-- Top Navigation Bar -->
+    <header class="ht-topbar">
+        <a href="/" class="ht-brand">
+            Half<span class="ht-crimson">/</span>Truth
+        </a>
+
+        <div class="ht-pips-wrap">
+            <span class="ht-pips-row" aria-hidden="true">
+                <template x-for="(pip, pIdx) in pips" :key="pIdx">
+                    <span
+                        class="ht-pip"
+                        :style="`background:${pip.bg};border-color:${pip.c}`"
+                    ></span>
+                </template>
+            </span>
+            <span x-text="got + '/4 HALVES READ'"></span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <a href="{% url 'how_to_play' %}" class="ht-btn-link">
+                How to Play
+            </a>
+            {% if request.user.is_staff %}
+            <a href="/judge/" class="ht-btn-link">
+                Judge Hub
+            </a>
+            {% endif %}
+            <button
+                type="button"
+                @click="scrollToSeat()"
+                class="ht-btn-outline"
+            >
+                Take a seat
+            </button>
+        </div>
     </header>
 
-    {% if active_membership %}
-    <section class="bg-emerald-950/40 border border-emerald-600/70 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-0.5 text-xs">
-            <p class="uppercase tracking-wider text-emerald-300 font-bold">Active Mission Seat Found</p>
-            <p class="text-neutral-200">
-                Room <strong class="tracking-widest text-emerald-300">{{ active_membership.room_code }}</strong>
-                as <strong>{{ active_membership.nickname }}</strong>
-                {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
-                &middot; {{ active_membership.status }}
-            </p>
-        </div>
-        <a
-            href="{{ active_membership.target_url }}"
-            class="px-4 py-2 rounded bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs uppercase tracking-wider transition"
-        >
-            Return to Your Room
-        </a>
+    <!-- Hero Title -->
+    <section class="ht-hero" :style="`transform:${titleTf}`">
+        <h1 class="ht-hero-title">
+            <span class="ht-cream">Half</span><span class="ht-crimson">Truth</span>
+        </h1>
+        <p class="ht-hero-sub">
+            Four players. Four screens. One truth, split into halves.
+        </p>
     </section>
-    {% endif %}
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Create Room Card -->
-        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-5 shadow-xl">
-            <div class="border-b border-neutral-800 pb-3">
-                <h2 class="text-lg font-semibold text-emerald-400">Create Room</h2>
-                <p class="text-xs text-neutral-400">Host a new mission and invite your squad.</p>
-            </div>
-
-            {% if create_error %}
-            <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs rounded px-3 py-2">
-                {{ create_error }}
-            </div>
-            {% endif %}
-
-            <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
-                {% csrf_token %}
-                <div>
-                    <label for="create-nickname" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-                        Nickname
-                    </label>
-                    <input
-                        id="create-nickname"
-                        name="nickname"
-                        type="text"
-                        required
-                        maxlength="24"
-                        x-model="nickname"
-                        placeholder="Operator handle (1-24 chars)"
-                        class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
-                    >
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="create-mode" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-                            Mode
-                        </label>
-                        <select
-                            id="create-mode"
-                            name="mode"
-                            class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
-                        >
-                            {% for value, label in modes %}
-                            <option value="{{ value }}">{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div>
-                        <label for="create-difficulty" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-                            Difficulty
-                        </label>
-                        <select
-                            id="create-difficulty"
-                            name="difficulty"
-                            class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
-                        >
-                            {% for value, label in difficulties %}
-                            <option value="{{ value }}" {% if value == "normal" %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-
-                <button
-                    type="submit"
-                    class="w-full py-2.5 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-sm transition"
+    <!-- 3D Interactive Role Carousel -->
+    <section class="ht-stage-perspective">
+        <div class="ht-stage-inner" :style="`transform:${stageTf}`">
+            <template x-for="panel in panels" :key="panel.num">
+                <div
+                    role="button"
+                    tabindex="0"
+                    :aria-label="panel.name"
+                    @click="go(panel.index)"
+                    @keydown.enter.prevent="go(panel.index)"
+                    @keydown.space.prevent="go(panel.index)"
+                    class="ht-panel-slot"
+                    :style="`transform:${panel.tf};opacity:${panel.op};z-index:${panel.z}`"
                 >
-                    Create Room
-                </button>
-            </form>
-        </section>
-
-        <!-- Join Room Card -->
-        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-5 shadow-xl">
-            <div class="border-b border-neutral-800 pb-3">
-                <h2 class="text-lg font-semibold text-sky-400">Join Room</h2>
-                <p class="text-xs text-neutral-400">Enter a 6-character room code from your host.</p>
-            </div>
-
-            {% if join_error %}
-            <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs rounded px-3 py-2">
-                {{ join_error }}
-            </div>
-            {% endif %}
-
-            <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
-                {% csrf_token %}
-                <div>
-                    <label for="join-code" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-                        Room Code
-                    </label>
-                    <input
-                        id="join-code"
-                        name="room_code"
-                        type="text"
-                        required
-                        maxlength="6"
-                        x-model="roomCode"
-                        @input="onCodeInput($event)"
-                        value="{{ prefill_code|default:'' }}"
-                        placeholder="e.g. K7M9P2"
-                        class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm uppercase tracking-widest text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-sky-500"
+                    <div
+                        class="ht-float ht-panel-card"
+                        :style="`background:linear-gradient(160deg,${panel.bg},#0b0b10);border-color:${panel.c};box-shadow:0 0 60px ${panel.glow}`"
                     >
-                </div>
+                        <div aria-hidden="true" class="ht-panel-glare"></div>
 
-                <div>
-                    <label for="join-nickname" class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-                        Nickname
-                    </label>
-                    <input
-                        id="join-nickname"
-                        name="nickname"
-                        type="text"
-                        required
-                        maxlength="24"
-                        x-model="nickname"
-                        placeholder="Operator handle (1-24 chars)"
-                        class="w-full bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-sky-500"
-                    >
-                </div>
+                        <div>
+                            <div class="ht-panel-meta" :style="`color:${panel.c}`">
+                                <span x-text="panel.num"></span>
+                                <span x-text="'HALF ' + panel.n + ' OF 4'"></span>
+                            </div>
+                            <div class="ht-panel-name" :style="`color:${panel.c}`" x-text="panel.name"></div>
+                        </div>
 
-                <button
-                    type="submit"
-                    class="w-full py-2.5 rounded bg-sky-600 hover:bg-sky-500 text-neutral-950 font-semibold text-sm transition"
-                >
-                    Join Room
-                </button>
-            </form>
-        </section>
+                        <!-- Role Preview Content -->
+                        <div class="ht-panel-body">
+                            <template x-if="panel.index === 0">
+                                <div class="ht-hacker-feed font-mono">
+                                    4F A1 0C 9B 7E<br>
+                                    22 D4 5A 01 9C<br>
+                                    E3 6F 88 B2 4D
+                                </div>
+                            </template>
+                            <template x-if="panel.index === 1">
+                                <div class="ht-analyst-list font-mono">
+                                    <div class="ht-analyst-rule">1 · ODD + 2 RED → LAST WIRE</div>
+                                    <div class="ht-analyst-rule">2 · NO BLUE → SECOND WIRE</div>
+                                    <div class="ht-analyst-rule">3 · FIRST MATCH WINS</div>
+                                </div>
+                            </template>
+                            <template x-if="panel.index === 2">
+                                <div class="ht-agent-wires">
+                                    <div class="ht-wire-bar ht-wire-r"></div>
+                                    <div class="ht-wire-bar ht-wire-b"></div>
+                                    <div class="ht-wire-bar ht-wire-y"></div>
+                                    <div class="ht-wire-bar ht-wire-w"></div>
+                                </div>
+                            </template>
+                            <template x-if="panel.index === 3">
+                                <div class="ht-radar-wrap">
+                                    <div class="ht-radar-ring">
+                                        <div class="ht-radar-cone"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div>
+                            <div class="ht-half-label">
+                                YOUR HALF OF THE SENTENCE
+                            </div>
+                            <div
+                                class="ht-half-word"
+                                :class="panel.revealed ? '' : 'ht-hatch'"
+                                :style="panel.revealed ? `color:${panel.c}` : ''"
+                                x-text="panel.word"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <!-- Carousel Controls -->
+    <div class="ht-controls-bar">
+        <button
+            type="button"
+            @click="prev()"
+            aria-label="Previous half"
+            class="ht-arrow-btn"
+        >
+            &larr;
+        </button>
+        <span class="ht-controls-hint">
+            DRAG YOUR MOUSE &middot; TAP A PANEL
+        </span>
+        <button
+            type="button"
+            @click="next()"
+            aria-label="Next half"
+            class="ht-arrow-btn"
+        >
+            &rarr;
+        </button>
     </div>
+
+    <!-- Bottom Sentence Reveal Bar -->
+    <div class="ht-sentence-bar">
+        <div class="ht-words-row">
+            <template x-for="(w, wIdx) in words" :key="wIdx">
+                <span
+                    class="ht-word-chip"
+                    :class="w.revealed ? '' : 'ht-hatch'"
+                    :style="w.revealed ? `color:${w.c}` : ''"
+                    x-text="w.t"
+                ></span>
+            </template>
+        </div>
+
+        <div class="ht-cta-group">
+            <span
+                class="ht-cta-msg"
+                x-text="allSeen ? 'All four halves read. That is why you need three friends.' : 'Turn the panels to read the whole truth.'"
+            ></span>
+            <button
+                type="button"
+                @click="scrollToSeat()"
+                class="ht-btn-cta"
+                :class="allSeen ? 'ht-btn-cta-ready' : ''"
+            >
+                Take a seat &rarr;
+            </button>
+        </div>
+    </div>
+
+    <!-- Backend-Connected Session Entry (Shown only after clicking "Take a seat") -->
+    <section
+        id="take-a-seat"
+        x-show="seatOpen"
+        x-cloak
+        class="ht-seat-section"
+    >
+        <div class="flex items-center justify-between gap-4 mb-4">
+            <span class="text-xs uppercase tracking-widest ht-muted">Step 1 // Enter Your Seat</span>
+            <button
+                type="button"
+                @click="seatOpen = false"
+                class="ht-btn-link"
+            >
+                Hide
+            </button>
+        </div>
+        {% if active_membership %}
+        <div class="ht-card-return flex flex-wrap items-center justify-between gap-4 shadow-xl">
+            <div class="space-y-1 text-xs">
+                <p class="uppercase tracking-widest ht-hacker-fg font-bold">Active Mission Seat Found</p>
+                <p class="ht-cream text-sm">
+                    Room <strong class="tracking-widest ht-hacker-fg">{{ active_membership.room_code }}</strong>
+                    as <strong>{{ active_membership.nickname }}</strong>
+                    {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
+                    &middot; {{ active_membership.status }}
+                </p>
+            </div>
+            <a
+                href="{{ active_membership.target_url }}"
+                class="ht-btn-create text-xs uppercase tracking-wider"
+            >
+                Return to Your Room
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="ht-seat-grid">
+            <!-- Create Room Card -->
+            <section class="ht-card-create space-y-5 shadow-2xl">
+                <div class="border-b border-neutral-800 pb-3">
+                    <h2 class="text-lg font-bold ht-hacker-fg uppercase tracking-wider">Create Room</h2>
+                    <p class="text-xs ht-muted">Host a new mission and invite your squad.</p>
+                </div>
+
+                {% if create_error %}
+                <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs px-3 py-2">
+                    {{ create_error }}
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label for="create-nickname" class="block text-xs uppercase tracking-wider ht-muted mb-1">
+                            Nickname
+                        </label>
+                        <input
+                            id="create-nickname"
+                            name="nickname"
+                            type="text"
+                            required
+                            maxlength="24"
+                            x-model="nickname"
+                            placeholder="Operator handle (1-24 chars)"
+                            class="ht-input"
+                        >
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="create-mode" class="block text-xs uppercase tracking-wider ht-muted mb-1">
+                                Mode
+                            </label>
+                            <select id="create-mode" name="mode" class="ht-input">
+                                {% for value, label in modes %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="create-difficulty" class="block text-xs uppercase tracking-wider ht-muted mb-1">
+                                Difficulty
+                            </label>
+                            <select id="create-difficulty" name="difficulty" class="ht-input">
+                                {% for value, label in difficulties %}
+                                <option value="{{ value }}" {% if value == "normal" %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full ht-btn-create uppercase tracking-wider">
+                        Create Room
+                    </button>
+                </form>
+            </section>
+
+            <!-- Join Room Card -->
+            <section class="ht-card-join space-y-5 shadow-2xl">
+                <div class="border-b border-neutral-800 pb-3">
+                    <h2 class="text-lg font-bold text-sky-400 uppercase tracking-wider">Join Room</h2>
+                    <p class="text-xs ht-muted">Enter a 6-character room code from your host.</p>
+                </div>
+
+                {% if join_error %}
+                <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs px-3 py-2">
+                    {{ join_error }}
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label for="join-code" class="block text-xs uppercase tracking-wider ht-muted mb-1">
+                            Room Code
+                        </label>
+                        <input
+                            id="join-code"
+                            name="room_code"
+                            type="text"
+                            required
+                            maxlength="6"
+                            x-model="roomCode"
+                            @input="onCodeInput($event)"
+                            value="{{ prefill_code|default:'' }}"
+                            placeholder="e.g. K7M9P2"
+                            class="ht-input uppercase tracking-widest"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="join-nickname" class="block text-xs uppercase tracking-wider ht-muted mb-1">
+                            Nickname
+                        </label>
+                        <input
+                            id="join-nickname"
+                            name="nickname"
+                            type="text"
+                            required
+                            maxlength="24"
+                            x-model="nickname"
+                            placeholder="Operator handle (1-24 chars)"
+                            class="ht-input"
+                        >
+                    </div>
+
+                    <button type="submit" class="w-full ht-btn-join uppercase tracking-wider">
+                        Join Room
+                    </button>
+                </form>
+            </section>
+        </div>
+    </section>
 </div>
 {% endblock %}
 

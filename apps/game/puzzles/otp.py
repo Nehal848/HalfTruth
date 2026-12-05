@@ -12,7 +12,7 @@ from apps.game.puzzles.registry import register
 
 HEADERS = ("ALF", "BRV", "CHR", "DLT", "ECH", "FXT", "GLF", "HTL", "IND")
 LEDS = ("green", "amber", "red")
-TERMINAL_COMMANDS = ("diag", "scan", "help")
+TERMINAL_COMMANDS = ("diag", "scan", "help", "clue")
 ALL_MODIFIERS = ("none", "reverse", "add1")
 EASY_MODIFIERS = ("none", "reverse")
 

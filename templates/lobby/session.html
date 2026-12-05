@@ -221,6 +221,35 @@
         <p role="status" class="text-sm" style="color: #c9c6bd;">
             Pick a side. The other one fades while you type.
         </p>
+
+        {% if active_room_popup %}
+        <div
+            x-data="{ open: true }"
+            x-show="open"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Room already running"
+            class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+        >
+            <div class="w-full max-w-md px-card space-y-4 text-center" style="--c:#ffb547">
+                <div class="px-badge mx-auto" style="--c:#ffb547">ROOM ALREADY RUNNING</div>
+                <h2 class="text-xl font-bold" style="color: #f2efe6;">Your room is already running</h2>
+                <p class="text-sm leading-relaxed" style="color: #c9c6bd;">
+                    An active mission is already running from this network. Return to your existing room or join using a room code.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3 pt-1">
+                    {% if active_membership %}
+                    <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">
+                        Return to Room {{ active_membership.room_code }} &rarr;
+                    </a>
+                    {% endif %}
+                    <button type="button" @click="open = false; seatSide = 'join'" class="px-btn text-xs">
+                        OK, Got it
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

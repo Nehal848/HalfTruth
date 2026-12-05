@@ -13,9 +13,14 @@
         <div class="bg-neutral-950 border-b border-emerald-900/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400">
+                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.quiz ? 'Clue Terminal' : 'Hacker Terminal'">
                     Hacker Terminal
                 </h1>
+                <template x-if="puzzles.quiz">
+                    <span class="hidden sm:inline text-[11px] text-emerald-200/75">
+                        &mdash; You see the clue. Run <code class="font-mono text-emerald-300">clue</code> to intercept it and pass it on.
+                    </span>
+                </template>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-[11px]">
                 <template x-if="systems">
@@ -119,6 +124,16 @@
                 >
                     <span x-text="priv.revealed?.feed ? 'scan ✓ (Feed)' : 'scan (Capture Feed)'"></span>
                 </button>
+                <template x-if="puzzles.quiz">
+                    <button
+                        type="button"
+                        @click="runQuick('clue')"
+                        :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                        class="px-2.5 py-1 rounded border border-cyan-500/70 bg-cyan-950/60 hover:bg-cyan-900 text-cyan-200 font-mono text-xs disabled:opacity-40"
+                    >
+                        clue (Quiz Clue)
+                    </button>
+                </template>
                 <button
                     type="button"
                     @click="runQuick('help')"
@@ -177,7 +192,7 @@
         <div class="bg-black border border-cyan-800/80 rounded-lg p-4 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-xs uppercase tracking-widest text-cyan-400">
-                    Education Quiz Clue &middot; <span x-text="puzzles.quiz.topic"></span>
+                    INTERCEPTED CLUE &middot; <span x-text="puzzles.quiz.topic"></span>
                 </h2>
                 <span
                     class="px-2 py-0.5 rounded border text-[11px] font-bold uppercase"

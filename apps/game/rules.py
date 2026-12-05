@@ -256,8 +256,20 @@ def apply(
             new_state["revealed"]["hacker"]["feed"] = True
             header = new_state["puzzles"]["otp"]["hidden"]["hacker"]["header"]
             feedback = {"cmd": "scan", "header": header}
+        elif cmd == "clue":
+            quiz_pstate = new_state["puzzles"].get("quiz")
+            if quiz_pstate:
+                qs = quiz_pstate.get("secrets", {}).get("questions", [])
+                idx = int(quiz_pstate.get("current_round", 0))
+                clue_text = qs[idx]["c"] if 0 <= idx < len(qs) else "All quiz rounds solved."
+                feedback = {"cmd": "clue", "clue": clue_text}
+            else:
+                feedback = {"cmd": "clue", "clue": "Clue feed is only active in Education Mode."}
         else:
-            feedback = {"cmd": "help", "commands": ["diag", "scan", "help"]}
+            cmds = ["diag", "scan", "help"]
+            if "quiz" in new_state["puzzles"]:
+                cmds.append("clue")
+            feedback = {"cmd": "help", "commands": cmds}
     elif action == "enter_auth":
         expected_code = str(new_state.get("secrets", {}).get("auth_code", ""))
         submitted_code = payload["code"]

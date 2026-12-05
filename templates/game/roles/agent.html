@@ -11,10 +11,10 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-800/50 pb-3">
             <div>
-                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400">
+                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400" x-text="quiz ? 'Answer Deck' : 'Field Hardware Deck'">
                     Field Hardware Deck
                 </h1>
-                <p class="text-xs text-neutral-400">Physical wire harness and numeric OTP keypad.</p>
+                <p class="text-xs text-neutral-400" x-text="quiz ? 'You see the options. Listen to your team, then tap one.' : 'Physical wire harness and numeric OTP keypad.'">Physical wire harness and numeric OTP keypad.</p>
             </div>
             <template x-if="is4P">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
@@ -253,7 +253,7 @@
             <section class="bg-neutral-950 border border-cyan-700/50 rounded-lg p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-xs uppercase tracking-widest text-cyan-300 font-bold">
-                        Education Quiz &middot; <span x-text="quiz.topic"></span>
+                        ANSWER OPTIONS &middot; <span x-text="quiz.topic"></span>
                     </h2>
                     <span
                         class="font-mono text-xs px-2 py-0.5 rounded border"

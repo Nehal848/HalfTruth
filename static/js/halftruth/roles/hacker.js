@@ -2,7 +2,7 @@
  * Hacker role Alpine component: monospace CLI terminal with 4P signal/lockout support.
  */
 
-const ALLOWED_COMMANDS = ["help", "diag", "scan"];
+const ALLOWED_COMMANDS = ["help", "diag", "scan", "clue"];
 const MAX_LINES = 200;
 
 export function registerHackerRole(Alpine) {
@@ -143,6 +143,9 @@ export function registerHackerRole(Alpine) {
                 } else if (fb.cmd === "scan") {
                     ht.playSuccess();
                     this.appendLine("out", `[SCAN] Encrypted feed unlocked — header: ${fb.header}`);
+                } else if (fb.cmd === "clue") {
+                    ht.playSuccess();
+                    this.appendLine("out", `[CLUE] ${fb.clue}`);
                 }
             } catch (err) {
                 if (err?.code === "insufficient_power") {

@@ -81,36 +81,41 @@ def _get_session_and_participant(
     return game_session, participant
 
 
+def _get_active_membership(session_key: str) -> dict[str, Any] | None:
+    if not session_key:
+        return None
+    existing = (
+        PlayerParticipant.objects.select_related("session")
+        .filter(
+            session_key=session_key,
+            session__status__in=[GameSession.Status.WAITING, GameSession.Status.ACTIVE],
+        )
+        .order_by("-joined_at")
+        .first()
+    )
+    if existing is None:
+        return None
+    target_url = (
+        reverse("play_placeholder", kwargs={"room_code": existing.session.room_code})
+        if existing.session.status == GameSession.Status.ACTIVE and existing.role
+        else reverse("room_lobby", kwargs={"room_code": existing.session.room_code})
+    )
+    return {
+        "room_code": existing.session.room_code,
+        "status": existing.session.status,
+        "role": existing.role,
+        "nickname": existing.nickname,
+        "target_url": target_url,
+    }
+
+
 @require_GET
 def landing(request: HttpRequest) -> HttpResponse:
     """Render the landing page with Create Room and Join Room forms."""
     session_key = _ensure_session_key(request)
     prefill_code = request.GET.get("code", "").strip().upper()
     open_seat = request.GET.get("seat") == "1"
-    active_membership = None
-    if session_key:
-        existing = (
-            PlayerParticipant.objects.select_related("session")
-            .filter(
-                session_key=session_key,
-                session__status__in=[GameSession.Status.WAITING, GameSession.Status.ACTIVE],
-            )
-            .order_by("-joined_at")
-            .first()
-        )
-        if existing is not None:
-            target_url = (
-                reverse("play_placeholder", kwargs={"room_code": existing.session.room_code})
-                if existing.session.status == GameSession.Status.ACTIVE and existing.role
-                else reverse("room_lobby", kwargs={"room_code": existing.session.room_code})
-            )
-            active_membership = {
-                "room_code": existing.session.room_code,
-                "status": existing.session.status,
-                "role": existing.role,
-                "nickname": existing.nickname,
-                "target_url": target_url,
-            }
+    active_membership = _get_active_membership(session_key)
     return render(
         request,
         "lobby/landing.html",
@@ -205,11 +210,13 @@ def room_create(request: HttpRequest) -> HttpResponse:
 
     max_active = int(getattr(settings, "ROOM_CREATE_MAX_ACTIVE_PER_IP", 3))
     if get_active_ip_room_count(ip) >= max_active:
+        session_key = _ensure_session_key(request)
         resp = render(
             request,
             "lobby/session.html",
             {
-                "create_error": "Maximum active rooms per IP reached.",
+                "active_room_popup": True,
+                "active_membership": _get_active_membership(session_key),
                 "modes": GameSession.Mode.choices,
                 "difficulties": GameSession.Difficulty.choices,
             },

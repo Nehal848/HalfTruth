@@ -86,9 +86,9 @@
                             <template x-if="role === 'coordinator'"><span>Comms/Vault grid<br>&amp; cooling vents</span></template>
                         </div>
                         <p class="font-sans text-xs leading-snug" style="color: #d6d6e6;">
-                            <template x-if="role === 'hacker'"><span>Runs terminal scans &amp; reads serial/OTP feeds (cannot touch wires).</span></template>
-                            <template x-if="role === 'analyst'"><span>Holds the defusal rulebook &amp; Ops Manual (advisory only).</span></template>
-                            <template x-if="role === 'agent'"><span>Cuts physical wires &amp; enters keypad/OTP codes.</span></template>
+                            <template x-if="role === 'hacker'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the clue' : 'Runs terminal scans &amp; reads serial/OTP feeds (cannot touch wires).'"></span></template>
+                            <template x-if="role === 'analyst'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the question' : 'Holds the defusal rulebook &amp; Ops Manual (advisory only).'"></span></template>
+                            <template x-if="role === 'agent'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the answer' : 'Cuts physical wires &amp; enters keypad/OTP codes.'"></span></template>
                             <template x-if="role === 'coordinator'"><span>Routes Comms/Vault power, cools reactor &amp; relays Auth code.</span></template>
                         </p>
                     </div>

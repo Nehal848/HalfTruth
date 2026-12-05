@@ -2,10 +2,10 @@
     <!-- Header + Advisory Notice -->
     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-sky-400/30 pb-3">
         <div>
-            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200">
+            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200" x-text="puzzles.quiz ? 'Question Desk' : 'Analyst Blueprint'">
                 Analyst Blueprint
             </h1>
-            <p class="text-xs text-sky-300/80">
+            <p class="text-xs text-sky-300/80" x-text="puzzles.quiz ? 'You see the question. Read it out loud, because you can\'t see the answers.' : 'Advisory role — you can\'t touch controls, they can\'t see your pages.'">
                 Advisory role — you can't touch controls, they can't see your pages.
             </p>
         </div>
@@ -236,7 +236,7 @@
                 <section x-show="activeTab === 'quiz'" role="tabpanel" class="space-y-4">
                     <div class="bg-sky-900/40 border border-cyan-400/40 rounded p-4 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300" x-text="'Education Quiz · ' + puzzles.quiz.topic"></span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300" x-text="'THE QUESTION · ' + puzzles.quiz.topic"></span>
                             <span
                                 class="font-mono text-xs px-2 py-0.5 rounded border"
                                 :class="puzzles.quiz.status === 'solved' ? 'bg-emerald-950 text-emerald-300 border-emerald-600' : 'bg-sky-950 text-sky-200 border-sky-400/40'"

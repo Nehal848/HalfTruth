@@ -24,7 +24,7 @@ from apps.game.presence import (
     increment_connection,
     refresh_connection,
 )
-from apps.game.services import game_group_name, remaining_ms, role_group_name
+from apps.game.services import game_group_name, remaining_ms, role_group_name, settle_if_expired
 
 logger = logging.getLogger("apps.game.consumers")
 
@@ -365,6 +365,14 @@ class GameConsumer(HardenedWebSocketConsumer):
                 last_seen=timezone.now(),
                 connected=True,
             )
+            if self.session_id is not None:
+                expired = GameSession.objects.filter(
+                    pk=self.session_id,
+                    status=GameSession.Status.ACTIVE,
+                    expires_at__lte=timezone.now(),
+                ).first()
+                if expired is not None:
+                    settle_if_expired(expired)
 
     @staticmethod
     def _build_snapshot_bundle(
@@ -422,6 +430,7 @@ class GameConsumer(HardenedWebSocketConsumer):
         if not participant.role:
             return 4403, None
 
+        game_session = settle_if_expired(game_session)
         increment_connection(participant.id)
         participant.connected = True
         participant.save(update_fields=["connected", "last_seen"])
@@ -449,6 +458,7 @@ class GameConsumer(HardenedWebSocketConsumer):
             game_session = GameSession.objects.get(pk=self.session_id)
         except GameSession.DoesNotExist:
             return None
+        game_session = settle_if_expired(game_session)
         return self._build_snapshot_bundle(game_session, self.role)
 
     @database_sync_to_async

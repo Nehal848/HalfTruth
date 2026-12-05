@@ -1,0 +1,51 @@
+<section
+    x-data="{ hintOpen: true }"
+    aria-label="Role Mission Hints"
+    class="px-card mb-4 border border-cyan-500/30 bg-neutral-950/90"
+    style="--c:#38e1ff; padding: 0.85rem 1rem;"
+>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-cyan-950 text-cyan-300 border border-cyan-700/70">
+                Quick Hints &middot; {{ role|upper }}
+            </span>
+            <span class="text-xs text-neutral-300">
+                No screen-sharing &mdash; talk with your team to solve both modules before the timer hits 00:00.
+            </span>
+        </div>
+        <button
+            type="button"
+            @click="hintOpen = !hintOpen"
+            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-semibold uppercase tracking-wider text-neutral-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+            x-text="hintOpen ? 'Hide Hints' : 'Show Hints'"
+        ></button>
+    </div>
+
+    <div x-show="hintOpen" x-transition class="mt-3 pt-3 border-t border-neutral-800/80 text-xs text-neutral-300">
+        {% if role == "hacker" %}
+        <ol class="list-decimal list-inside space-y-1.5">
+            <li>Type <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">help</code> in your terminal below to list commands (<code class="text-emerald-300 font-mono">scan</code>, <code class="text-emerald-300 font-mono">serial</code>, <code class="text-emerald-300 font-mono">otp_seed</code>).</li>
+            <li>Read the serial number, bomb flags, and intercepted data <strong>aloud</strong> to your <strong>Analyst</strong> &amp; <strong>Agent</strong> &mdash; they cannot see your screen.</li>
+            <li>In 4P mode, if <span class="text-rose-300 font-semibold">SIGNAL: OFFLINE</span> appears, ask your <strong>Coordinator</strong> to route power to <strong>Comms</strong>.</li>
+        </ol>
+        {% elif role == "analyst" %}
+        <ol class="list-decimal list-inside space-y-1.5">
+            <li>You hold the <strong>defusal rules</strong> (Wires &amp; OTP tabs) &mdash; you cannot press buttons or cut wires yourself.</li>
+            <li>Ask the <strong>Hacker</strong> for the serial number and bomb conditions, and ask the <strong>Agent</strong> what wire colors and patterns they see.</li>
+            <li>Use the <strong>Wires</strong> and <strong>OTP</strong> tabs (plus <strong>Ops Manual</strong> in 4P) to tell the Agent which exact wire to cut and what code to enter.</li>
+        </ol>
+        {% elif role == "agent" %}
+        <ol class="list-decimal list-inside space-y-1.5">
+            <li>You operate the physical <strong>Wire Harness</strong> and <strong>OTP Keypad</strong> &mdash; never cut blindly (a wrong move adds a strike!).</li>
+            <li>Describe your wires (number, color, pattern) to the <strong>Analyst</strong> and wait for their exact cut/OTP instructions.</li>
+            <li>In 4P mode, ask the <strong>Coordinator</strong> for <strong>Vault Power</strong> and the 3-digit <strong>Auth Code</strong> when required.</li>
+        </ol>
+        {% elif role == "coordinator" %}
+        <ol class="list-decimal list-inside space-y-1.5">
+            <li>Use the <strong>Power Grid Router</strong> slider to balance power between <strong>Comms (Hacker)</strong> and <strong>Vault (Agent)</strong>.</li>
+            <li>Watch <strong>Reactor Heat</strong> and toggle <strong>Vents</strong> or engage the <strong>Override</strong> before an overheat lockout freezes Hacker &amp; Agent.</li>
+            <li>Read the <strong>3-digit Auth Code</strong> aloud to the <strong>Agent</strong> when they need authorization.</li>
+        </ol>
+        {% endif %}
+    </div>
+</section>

@@ -44,6 +44,18 @@ def remaining_ms(session: GameSession, now: datetime | None = None) -> int:
     return max(0, delta_ms)
 
 
+def settle_if_expired(session: GameSession) -> GameSession:
+    """If an ACTIVE session has passed expires_at, end it as LOST/timeout and refresh."""
+    if (
+        session.status == GameSession.Status.ACTIVE
+        and session.expires_at is not None
+        and timezone.now() >= session.expires_at
+        and end_game(session.id, cast(str, GameSession.Status.LOST), "timeout")
+    ):
+        session.refresh_from_db()
+    return session
+
+
 def team_env_event_payload(ev: dict[str, Any]) -> dict[str, Any]:
     """Return a role-safe, number-free team event payload for a settled environment event."""
     ev_type = ev["type"]

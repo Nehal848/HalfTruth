@@ -13,7 +13,7 @@ from apps.game.models import GameSession, PlayerParticipant
 from apps.game.pipeline import ActionError, process_action
 from apps.game.presence import build_players_presence
 from apps.game.puzzles import registry
-from apps.game.services import remaining_ms
+from apps.game.services import remaining_ms, settle_if_expired
 
 ALLOWED_ROLES = ("hacker", "analyst", "agent", "coordinator")
 
@@ -49,6 +49,8 @@ def play_view(request: HttpRequest, room_code: str) -> HttpResponse:
         return redirect("room_lobby", room_code=game_session.room_code)
     if game_session.status == GameSession.Status.WAITING:
         return redirect("room_lobby", room_code=game_session.room_code)
+
+    game_session = settle_if_expired(game_session)
 
     role = participant.role
     now = timezone.now()
@@ -122,6 +124,8 @@ def play_debug(request: HttpRequest, room_code: str) -> HttpResponse:
         return redirect("room_lobby", room_code=game_session.room_code)
     if game_session.status == GameSession.Status.WAITING:
         return redirect("room_lobby", room_code=game_session.room_code)
+
+    game_session = settle_if_expired(game_session)
 
     action_error = ""
     action_feedback = ""

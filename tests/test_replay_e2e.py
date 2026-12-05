@@ -145,7 +145,7 @@ def test_e2e_4p_replay_viewer_modes_integrity_and_tamper_demo(replay_asgi_server
             ),
         )
         spec_page.goto(f"{base_url}/spectate/{room_code}/?token={session.judge_token}")
-        spec_page.wait_for_selector("text=PARALLAX // JUDGE")
+        spec_page.wait_for_selector("text=HALFTRUTH // JUDGE")
 
         # Capture live judge pane text before winning & at win
         spec_page.wait_for_selector("text=COMMS")

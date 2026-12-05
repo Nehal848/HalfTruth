@@ -276,7 +276,7 @@ def test_e2e_4p_full_flow_override_refresh_and_judge(asgi_server: str) -> None:
         spec_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
         spec_page = spec_ctx.new_page()
         spec_page.goto(f"{asgi_server}/spectate/{room_code}/?token={session.judge_token}")
-        spec_page.wait_for_selector("text=PARALLAX // JUDGE")
+        spec_page.wait_for_selector("text=HALFTRUTH // JUDGE")
         spec_page.wait_for_selector(f"text=Auth Code: {auth_code}")
 
         # Analyst views Ops Manual tab
@@ -502,7 +502,7 @@ def test_e2e_judge_dashboard_live_panes_freeze_and_no_leaks(asgi_server: str) ->
         spec_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
         spec_page = spec_ctx.new_page()
         spec_page.goto(f"{asgi_server}/spectate/{room_code}/?token={session.judge_token}")
-        spec_page.wait_for_selector("text=PARALLAX // JUDGE")
+        spec_page.wait_for_selector("text=HALFTRUTH // JUDGE")
         spec_page.wait_for_selector(f"text={otp_ans}")
         spec_page.wait_for_selector("text=open")
         assert "token=" not in spec_page.url

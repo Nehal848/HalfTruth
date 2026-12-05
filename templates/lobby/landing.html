@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Par/allax — Nobody sees the whole bomb{% endblock %}
+{% block title %}HalfTruth — Nobody sees the whole bomb{% endblock %}
 
 {% block navbar %}{% endblock %}
 {% block main_container_class %}px-wrap{% endblock %}
@@ -12,10 +12,34 @@
     @mousemove="onMouseMove($event)"
     @mouseleave="onMouseLeave()"
 >
+    <!-- Terminal Intro Transmission Overlay -->
+    <template x-if="introOpen">
+        <div class="px-intro" role="dialog" aria-modal="true" aria-label="Incoming transmission">
+            <div class="font-mono px-intro-lines">
+                <template x-for="(line, idx) in introLines" :key="idx">
+                    <div x-text="line"></div>
+                </template>
+            </div>
+            <button type="button" @click="skipIntro()" class="px-btn px-intro-skip text-xs">
+                skip &rsaquo;
+            </button>
+        </div>
+    </template>
+
+    <!-- Scroll Progress Dots -->
+    <div class="px-prog" aria-hidden="true">
+        <template x-for="dot in [0, 1, 2, 3, 4]" :key="dot">
+            <i :class="{ 'on': activeAct === dot }"></i>
+        </template>
+    </div>
+
+    <!-- Full-Viewport Three.js 3D WebGL Bomb Stage -->
+    <div id="px-gl-stage" class="px-gl-stage" aria-hidden="true"></div>
+
     <!-- Glassmorphic Topbar -->
-    <nav class="px-top">
+    <nav class="px-top relative z-10">
         <a href="/" class="px-logo">
-            Par<s>/</s>allax
+            Half<s>/</s>Truth
         </a>
         <div class="flex flex-wrap items-center gap-2">
             <a href="/" class="px-tab" aria-selected="true" style="--tc:#ff5d8f">HOME</a>
@@ -34,16 +58,16 @@
         </button>
     </nav>
 
-    <!-- Hero Section -->
-    <section class="px-hero">
-        <div>
+    <!-- ACT 0: Hero -->
+    <section class="px-act px-act-L" data-px-act="0">
+        <div class="px-actin">
             <span class="px-badge" style="--c:#ff5d8f">
                 &bull; SIGNAL ENCRYPTED &middot; 3 / 4 SEATS
             </span>
-            <h1 class="px-h1 mt-4">
-                Nobody sees the <span class="px-grad-pk">whole</span> bomb.
+            <h1 class="px-h1" style="margin-top: 16px;">
+                Nobody sees the <span class="px-rd" :class="{ 'on': revealedWord }">whole</span> bomb.
             </h1>
-            <p class="mt-4 text-base sm:text-xl leading-relaxed" style="color: var(--mut); max-width: 540px;">
+            <p class="mt-4 text-base sm:text-xl leading-relaxed" style="color: #e8e8f2; max-width: 540px;">
                 A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends' screens &mdash; and you can't look. Talk. Trust. Cut.
             </p>
             <div class="flex flex-wrap gap-3 mt-6">
@@ -54,66 +78,76 @@
                     Try it alone first
                 </button>
             </div>
-            <div class="px-stats">
-                <div class="px-stat-box"><b>3–4</b><span>SCREENS</span></div>
-                <div class="px-stat-box"><b>0</b><span>SHARED</span></div>
-                <div class="px-stat-box"><b>10:00</b><span>TO DEFUSE</span></div>
-            </div>
         </div>
+        <div class="px-cue">SCROLL &darr;</div>
+    </section>
 
-        <!-- Animated Bomb Device with Role Perspective Switcher -->
-        <div class="flex flex-col items-center">
-            <svg viewBox="0 0 440 400" class="px-dev-svg" role="img" aria-label="Interactive bomb device preview">
-                <circle class="px-rg1" cx="220" cy="190" r="178" fill="none" stroke="#ff4d6d" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="4 14"/>
-                <circle class="px-rg2" cx="220" cy="190" r="150" fill="none" stroke="#3dff9a" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="40 20"/>
-                <g class="px-bob">
-                    <path d="M130 270C130 320 90 330 80 380" stroke="#3dff9a" stroke-width="7" stroke-linecap="round" fill="none"/>
-                    <path d="M180 270C180 330 170 340 160 385" stroke="#7fa6ee" stroke-width="7" stroke-linecap="round" fill="none"/>
-                    <path d="M260 270C260 330 280 340 290 385" stroke="#ffb020" stroke-width="7" stroke-linecap="round" fill="none"/>
-                    <path d="M310 270C310 320 350 330 360 380" stroke="#ff4d6d" stroke-width="7" stroke-linecap="round" fill="none"/>
-                    <rect x="70" y="70" width="300" height="200" rx="22" fill="#14141c" :stroke="lensMode === 1 ? '#34f5a1' : (lensMode === 2 ? '#7da2ff' : '#ff4d6d')" stroke-width="3"/>
-                    <rect x="95" y="95" width="250" height="84" rx="10" fill="#000" stroke="#2d2d3a" stroke-width="2"/>
-                    <text
-                        x="220" y="150" text-anchor="middle" font-family="monospace" font-weight="700"
-                        :font-size="lensMode === 0 ? '48' : (lensMode === 1 ? '32' : '24')"
-                        :fill="lensMode === 1 ? '#34f5a1' : (lensMode === 2 ? '#7da2ff' : '#ff5d8f')"
-                        x-text="lensMode === 0 ? devClockText : (lensMode === 1 ? 'KT-4821' : 'ODD -> CUT 2')"
-                    ></text>
-                    <circle class="px-ld" cx="110" cy="215" r="9" fill="#3dff9a"/>
-                    <circle class="px-ld px-ld2" cx="145" cy="215" r="9" fill="#ffb020"/>
-                    <circle class="px-ld px-ld3" cx="180" cy="215" r="9" fill="#ff4d6d"/>
-                    <rect x="236" y="203" width="94" height="24" rx="4" fill="#101018" stroke="#3a3a48"/>
-                    <text x="283" y="219" text-anchor="middle" font-family="monospace" font-size="11" fill="#c9c6bd"
-                        x-text="lensMode === 0 ? 'AGENT HANDS' : (lensMode === 1 ? 'HACKER EYES' : 'ANALYST EYES')"
-                    ></text>
-                </g>
-            </svg>
-            <div class="flex flex-wrap justify-center gap-2 mt-2">
-                <button type="button" @click="lensMode = 0" class="px-tab" :aria-selected="String(lensMode === 0)" style="--tc:#ffb547">Agent hands</button>
-                <button type="button" @click="lensMode = 1" class="px-tab" :aria-selected="String(lensMode === 1)" style="--tc:#34f5a1">Hacker eyes</button>
-                <button type="button" @click="lensMode = 2" class="px-tab" :aria-selected="String(lensMode === 2)" style="--tc:#7da2ff">Analyst eyes</button>
-            </div>
-            <p class="px-lbl mt-2 text-center">SWITCH PERSPECTIVE &middot; EACH ROLE SEES A DIFFERENT BOMB</p>
+    <!-- ACT 1: Hacker -->
+    <section class="px-act px-act-R" data-px-act="1">
+        <div class="px-actin">
+            <div class="px-lbl" style="color:#34f5a1">01 &middot; THE HACKER</div>
+            <h2 class="px-act-title" style="color:#34f5a1">
+                You see the machine.
+            </h2>
+            <p class="px-act-sub">
+                Serial numbers. Intercepted feeds. A live terminal. Every secret the bomb leaks is on your screen &mdash; but you can't touch a single wire.
+            </p>
         </div>
     </section>
 
-    <!-- Marquee -->
-    <div class="px-marq" aria-hidden="true">
-        <div class="px-marq-track">
-            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
-            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
-            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
+    <!-- ACT 2: Analyst -->
+    <section class="px-act px-act-L" data-px-act="2">
+        <div class="px-actin">
+            <div class="px-lbl" style="color:#7da2ff">02 &middot; THE ANALYST</div>
+            <h2 class="px-act-title" style="color:#7da2ff">
+                You hold the rulebook.
+            </h2>
+            <p class="px-act-sub">
+                A manual full of rules and one chance to read them right. You know which wire to cut &mdash; if only someone would tell you what colour it is.
+            </p>
         </div>
-    </div>
+    </section>
+
+    <!-- ACT 3: Field Agent -->
+    <section class="px-act px-act-R" data-px-act="3">
+        <div class="px-actin">
+            <div class="px-lbl" style="color:#ffb547">03 &middot; THE FIELD AGENT</div>
+            <h2 class="px-act-title" style="color:#ffb547">
+                You hold the wires.
+            </h2>
+            <p class="px-act-sub">
+                Real wires. A real keypad. A real clock. You can see the bomb in your hands &mdash; but you have no idea what any of it means.
+            </p>
+        </div>
+    </section>
+
+    <!-- ACT 4: Now talk -->
+    <section class="px-act px-act-C" data-px-act="4">
+        <div class="px-actin">
+            <div class="px-lbl">ONE BOMB &middot; THREE HALVES</div>
+            <h2 class="px-h1 mt-3 mb-4">Now talk.</h2>
+            <p class="text-base sm:text-xl leading-relaxed mx-auto mb-6" style="color:#e8e8f2; max-width: 520px;">
+                Ten minutes. Three screens. Nobody can see the whole truth &mdash; so you'll have to build it together.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">
+                    Take your seat &rarr;
+                </button>
+                <button type="button" @click="scrollToExperiment()" class="px-btn px-btn-big">
+                    Try it alone first
+                </button>
+            </div>
+        </div>
+    </section>
 
     <!-- Experiment 01: Solo Wire Teaser -->
-    <section id="tz" class="px-card mt-10" style="--c:#ff5d8f">
+    <section id="tz" class="px-card" style="--c:#ff5d8f; margin-top: 44px;">
         <div class="px-lbl">EXPERIMENT 01 &middot; TRY IT ALONE</div>
-        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2" style="color: var(--ink);">Cut the right wire.</h2>
-        <p class="mt-2 text-sm" style="color: var(--mut);">
-            Rule: <span class="font-mono bg-black text-black px-1.5 rounded select-none">IF THE SERIAL IS ODD</span> and there are
-            <span class="font-mono bg-black text-black px-1.5 rounded select-none">TWO RED</span>, cut the
-            <span class="font-mono bg-black text-black px-1.5 rounded select-none">WIRE</span>. Good luck.
+        <h2 class="text-2xl font-extrabold" style="color: var(--ink); margin-top: 8px;">Cut the right wire.</h2>
+        <p class="text-sm" style="color: var(--mut); margin-top: 6px;">
+            Rule: <span class="font-mono px-redact">IF THE SERIAL IS ODD</span> and there are
+            <span class="font-mono px-redact">TWO RED</span>, cut the
+            <span class="font-mono px-redact">WIRE</span>. Good luck.
         </p>
 
         <template x-if="tzState !== 'done'">
@@ -227,7 +261,7 @@
                                 </div>
                             </template>
                             <template x-if="panel.index === 2">
-                                <div class="flex gap-5 items-end justify-center h-32">
+                                <div class="px-wire-cols">
                                     <div style="width:16px;height:125px;background:#ff5a4d;border-radius:8px"></div>
                                     <div style="width:16px;height:82px;background:#5aa0ff;border-radius:8px"></div>
                                     <div style="width:16px;height:108px;background:#f5e04a;border-radius:8px"></div>
@@ -289,7 +323,7 @@
     </div>
 
     <!-- 3 Steps -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+    <div class="px-steps">
         <div class="px-card" style="--c:#34f5a1">
             <b class="block text-lg font-bold mb-1">1 &middot; Take a role</b>
             <p class="text-sm" style="color: var(--mut);">Hacker, Analyst, Field Agent, or Coordinator. Each sees a different screen.</p>
@@ -439,5 +473,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=4"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=7"></script>
 {% endblock %}

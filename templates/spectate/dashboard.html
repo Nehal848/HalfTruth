@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}PARALLAX // Judge View {{ game_session.room_code }}{% endblock %}
+{% block title %}HalfTruth // Judge View {{ game_session.room_code }}{% endblock %}
 
 {% block head_extra %}{% endblock %}
 
@@ -35,7 +35,7 @@
     <!-- Header Bar -->
     <header class="bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-            <span class="font-bold tracking-widest text-emerald-400">PARALLAX // JUDGE</span>
+            <span class="font-bold tracking-widest text-emerald-400">HALFTRUTH // JUDGE</span>
             <span class="px-2 py-0.5 rounded bg-neutral-950 border border-neutral-700 text-xs font-bold tracking-widest" x-text="$store.judge.session.room_code"></span>
             <span class="px-2 py-0.5 rounded bg-neutral-800 text-xs text-sky-300" x-text="$store.judge.session.mode"></span>
             <span class="px-2 py-0.5 rounded bg-neutral-800 text-xs uppercase text-amber-300" x-text="$store.judge.session.difficulty"></span>

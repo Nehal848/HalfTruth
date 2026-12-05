@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Par/allax // Lobby {{ game_session.room_code }}{% endblock %}
+{% block title %}HalfTruth // Lobby {{ game_session.room_code }}{% endblock %}
 
 {% block content %}
 {{ snapshot|json_script:"lobby-snapshot-data" }}
@@ -18,7 +18,7 @@
     <!-- Hero Header -->
     <div class="text-center space-y-2 pb-2">
         <h1 class="px-h1">
-            <span>Par</span><span class="px-grad-pk">allax</span>
+            <span>Half</span><span class="px-grad-pk">Truth</span>
         </h1>
         <p class="text-sm sm:text-lg" style="color: var(--mut);">
             <span x-text="snapshot.mode === '4P' ? 'Four operators. Four screens. One bomb, split into quarters.' : 'Three operators. Three screens. One bomb, split into thirds.'"></span>

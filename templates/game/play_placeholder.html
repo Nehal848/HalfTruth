@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}PARALLAX // Mission {{ game_session.room_code }} ({{ participant.role }}){% endblock %}
+{% block title %}HalfTruth // Mission {{ game_session.room_code }} ({{ participant.role }}){% endblock %}
 
 {% block content %}
 {{ projection|json_script:"play-projection-data" }}

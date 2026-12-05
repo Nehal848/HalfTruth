@@ -1,134 +1,193 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Half/Truth — Asymmetric Escape-Room Engine{% endblock %}
-
-{% block head_extra %}
-<link rel="stylesheet" href="{% static 'css/landing.css' %}">
-{% endblock %}
+{% block title %}Par/allax — Nobody sees the whole bomb{% endblock %}
 
 {% block navbar %}{% endblock %}
-{% block main_container_class %}w-full max-w-none p-0{% endblock %}
+{% block main_container_class %}px-wrap{% endblock %}
 
 {% block content %}
 <div
     x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if create_error or join_error %}true{% else %}false{% endif %})"
     @mousemove="onMouseMove($event)"
     @mouseleave="onMouseLeave()"
-    class="ht-landing-root"
 >
-    <!-- Perspective Grid Floor -->
-    <div aria-hidden="true" class="ht-grid-wrap">
-        <div class="ht-grid-floor"></div>
-    </div>
-
-    <!-- Floating Game-Themed Background Icons -->
-    <template x-for="(shard, sIdx) in shards" :key="sIdx">
-        <div
-            aria-hidden="true"
-            class="ht-shard hidden md:block"
-            :style="`left:${shard.l};top:${shard.t};transform:${shardTf(shard)}`"
+    <!-- Glassmorphic Topbar -->
+    <nav class="px-top">
+        <a href="/" class="px-logo">
+            Par<s>/</s>allax
+        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/" class="px-tab" aria-selected="true" style="--tc:#ff5d8f">HOME</a>
+            <a href="{% url 'how_to_play' %}" class="px-tab" style="--tc:#38e1ff">HOW TO PLAY</a>
+            {% if request.user.is_staff %}
+            <a href="/judge/" class="px-tab" style="--tc:#7da2ff">JUDGE HUB</a>
+            <a href="/admin/" class="px-tab" style="--tc:#ffb547">ADMIN</a>
+            {% endif %}
+        </div>
+        <button
+            type="button"
+            @click="scrollToSeat()"
+            class="px-btn px-btn-pri text-xs"
         >
-            <div
-                class="ht-drift ht-float-icon"
-                :style="`width:${shard.s}px;height:${shard.s}px;color:${shard.c}`"
-            >
-                <template x-if="shard.kind === 'terminal'">
-                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="4 17 10 11 4 5"/>
-                        <line x1="12" y1="19" x2="20" y2="19"/>
-                    </svg>
-                </template>
-                <template x-if="shard.kind === 'radar'">
-                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="9"/>
-                        <circle cx="12" cy="12" r="4"/>
-                        <line x1="12" y1="12" x2="17" y2="7"/>
-                    </svg>
-                </template>
-                <template x-if="shard.kind === 'wires'">
-                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="6" cy="6" r="3"/>
-                        <circle cx="6" cy="18" r="3"/>
-                        <line x1="20" y1="4" x2="8.12" y2="15.88"/>
-                        <line x1="14.47" y1="14.48" x2="20" y2="20"/>
-                        <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-                    </svg>
-                </template>
-                <template x-if="shard.kind === 'key'">
-                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="7.5" cy="15.5" r="4.5"/>
-                        <path d="m21 2-9.6 9.6"/>
-                        <path d="m15.5 7.5 3 3L22 7l-3-3"/>
-                    </svg>
-                </template>
-                <template x-if="shard.kind === 'lock'">
-                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="4" y="11" width="16" height="10" rx="2"/>
-                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-                    </svg>
-                </template>
-                <template x-if="shard.kind === 'timer'">
-                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="13" r="8"/>
-                        <path d="M12 9v4l2 2"/>
-                        <path d="M9 2h6"/>
-                    </svg>
-                </template>
+            Take a seat &rarr;
+        </button>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="px-hero">
+        <div>
+            <span class="px-badge" style="--c:#ff5d8f">
+                &bull; SIGNAL ENCRYPTED &middot; 3 / 4 SEATS
+            </span>
+            <h1 class="px-h1 mt-4">
+                Nobody sees the <span class="px-grad-pk">whole</span> bomb.
+            </h1>
+            <p class="mt-4 text-base sm:text-xl leading-relaxed" style="color: var(--mut); max-width: 540px;">
+                A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends' screens &mdash; and you can't look. Talk. Trust. Cut.
+            </p>
+            <div class="flex flex-wrap gap-3 mt-6">
+                <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">
+                    Take your seat &rarr;
+                </button>
+                <button type="button" @click="scrollToExperiment()" class="px-btn px-btn-big">
+                    Try it alone first
+                </button>
+            </div>
+            <div class="px-stats">
+                <div class="px-stat-box"><b>3–4</b><span>SCREENS</span></div>
+                <div class="px-stat-box"><b>0</b><span>SHARED</span></div>
+                <div class="px-stat-box"><b>10:00</b><span>TO DEFUSE</span></div>
             </div>
         </div>
-    </template>
 
-    <!-- Top Navigation Bar -->
-    <header class="ht-topbar">
-        <a href="/" class="ht-brand">
-            Half<span class="ht-crimson">/</span>Truth
-        </a>
+        <!-- Animated Bomb Device with Role Perspective Switcher -->
+        <div class="flex flex-col items-center">
+            <svg viewBox="0 0 440 400" class="px-dev-svg" role="img" aria-label="Interactive bomb device preview">
+                <circle class="px-rg1" cx="220" cy="190" r="178" fill="none" stroke="#ff4d6d" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="4 14"/>
+                <circle class="px-rg2" cx="220" cy="190" r="150" fill="none" stroke="#3dff9a" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="40 20"/>
+                <g class="px-bob">
+                    <path d="M130 270C130 320 90 330 80 380" stroke="#3dff9a" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <path d="M180 270C180 330 170 340 160 385" stroke="#7fa6ee" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <path d="M260 270C260 330 280 340 290 385" stroke="#ffb020" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <path d="M310 270C310 320 350 330 360 380" stroke="#ff4d6d" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <rect x="70" y="70" width="300" height="200" rx="22" fill="#14141c" :stroke="lensMode === 1 ? '#34f5a1' : (lensMode === 2 ? '#7da2ff' : '#ff4d6d')" stroke-width="3"/>
+                    <rect x="95" y="95" width="250" height="84" rx="10" fill="#000" stroke="#2d2d3a" stroke-width="2"/>
+                    <text
+                        x="220" y="150" text-anchor="middle" font-family="monospace" font-weight="700"
+                        :font-size="lensMode === 0 ? '48' : (lensMode === 1 ? '32' : '24')"
+                        :fill="lensMode === 1 ? '#34f5a1' : (lensMode === 2 ? '#7da2ff' : '#ff5d8f')"
+                        x-text="lensMode === 0 ? devClockText : (lensMode === 1 ? 'KT-4821' : 'ODD -> CUT 2')"
+                    ></text>
+                    <circle class="px-ld" cx="110" cy="215" r="9" fill="#3dff9a"/>
+                    <circle class="px-ld px-ld2" cx="145" cy="215" r="9" fill="#ffb020"/>
+                    <circle class="px-ld px-ld3" cx="180" cy="215" r="9" fill="#ff4d6d"/>
+                    <rect x="236" y="203" width="94" height="24" rx="4" fill="#101018" stroke="#3a3a48"/>
+                    <text x="283" y="219" text-anchor="middle" font-family="monospace" font-size="11" fill="#c9c6bd"
+                        x-text="lensMode === 0 ? 'AGENT HANDS' : (lensMode === 1 ? 'HACKER EYES' : 'ANALYST EYES')"
+                    ></text>
+                </g>
+            </svg>
+            <div class="flex flex-wrap justify-center gap-2 mt-2">
+                <button type="button" @click="lensMode = 0" class="px-tab" :aria-selected="String(lensMode === 0)" style="--tc:#ffb547">Agent hands</button>
+                <button type="button" @click="lensMode = 1" class="px-tab" :aria-selected="String(lensMode === 1)" style="--tc:#34f5a1">Hacker eyes</button>
+                <button type="button" @click="lensMode = 2" class="px-tab" :aria-selected="String(lensMode === 2)" style="--tc:#7da2ff">Analyst eyes</button>
+            </div>
+            <p class="px-lbl mt-2 text-center">SWITCH PERSPECTIVE &middot; EACH ROLE SEES A DIFFERENT BOMB</p>
+        </div>
+    </section>
 
-        <div class="ht-pips-wrap">
-            <span class="ht-pips-row" aria-hidden="true">
+    <!-- Marquee -->
+    <div class="px-marq" aria-hidden="true">
+        <div class="px-marq-track">
+            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
+            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
+            TRUST NO SINGLE SCREEN &#10022; READ YOUR HALF &#10022; LISTEN FOR THEIRS &#10022; CUT THE RIGHT WIRE &#10022;
+        </div>
+    </div>
+
+    <!-- Experiment 01: Solo Wire Teaser -->
+    <section id="tz" class="px-card mt-10" style="--c:#ff5d8f">
+        <div class="px-lbl">EXPERIMENT 01 &middot; TRY IT ALONE</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2" style="color: var(--ink);">Cut the right wire.</h2>
+        <p class="mt-2 text-sm" style="color: var(--mut);">
+            Rule: <span class="font-mono bg-black text-black px-1.5 rounded select-none">IF THE SERIAL IS ODD</span> and there are
+            <span class="font-mono bg-black text-black px-1.5 rounded select-none">TWO RED</span>, cut the
+            <span class="font-mono bg-black text-black px-1.5 rounded select-none">WIRE</span>. Good luck.
+        </p>
+
+        <template x-if="tzState !== 'done'">
+            <div class="mt-4">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-mono font-bold text-3xl" x-text="tzClockText"></span>
+                    <button
+                        type="button"
+                        x-show="tzState === 'idle'"
+                        @click="startExperiment()"
+                        class="px-btn text-xs"
+                    >
+                        Arm 10s Test
+                    </button>
+                    <span class="px-lbl" x-show="tzState === 'run'">CLOCK RUNNING &mdash; CHOOSE A WIRE</span>
+                </div>
+                <div class="px-tz-wires">
+                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
+                        <i style="background:#ff4d6d;box-shadow:0 0 22px #ff4d6d99"></i>WIRE 1
+                    </button>
+                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
+                        <i style="background:#7da2ff;box-shadow:0 0 22px #7da2ff99"></i>WIRE 2
+                    </button>
+                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
+                        <i style="background:#f2efe6;box-shadow:0 0 22px #f2efe699"></i>WIRE 3
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <template x-if="tzState === 'done'">
+            <div class="text-center py-4 space-y-4">
+                <div class="font-mono font-bold text-5xl sm:text-6xl px-grad-pk" x-text="tzOutcome"></div>
+                <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: var(--mut);">
+                    The serial number was on the <strong style="color:var(--g)">Hacker's</strong> screen.
+                    The rule was in the <strong style="color:var(--b)">Analyst's</strong> manual.
+                    The wires were in <strong style="color:var(--a)">your</strong> hands. You needed them.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button type="button" @click="resetExperiment()" class="px-btn">Try again</button>
+                    <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">Find your squad &rarr;</button>
+                </div>
+            </div>
+        </template>
+    </section>
+
+    <!-- Big Marquee -->
+    <div class="px-bigmq" aria-hidden="true">
+        <div class="px-bigmq-track">
+            NO ONE SEES IT ALL &#10022; NO ONE SEES IT ALL &#10022; NO ONE SEES IT ALL &#10022;
+        </div>
+    </div>
+
+    <!-- 3D Role Carousel -->
+    <section class="text-center mt-10">
+        <div class="px-lbl mb-2">THE WHOLE TRUTH IS ONLY EVER IN HALVES</div>
+        <h2 class="px-h1">
+            <span>Half</span><span class="px-grad-pk">Truth</span>
+        </h2>
+        <p class="mt-2 text-base sm:text-xl" style="color: var(--mut);">
+            Four players. Four screens. One truth, split into halves.
+        </p>
+        <div class="flex justify-center items-center gap-3 mt-4 text-xs tracking-widest" style="color: var(--mut);">
+            <span class="flex gap-1.5" aria-hidden="true">
                 <template x-for="(pip, pIdx) in pips" :key="pIdx">
-                    <span
-                        class="ht-pip"
-                        :style="`background:${pip.bg};border-color:${pip.c}`"
-                    ></span>
+                    <span class="px-pip" :style="`background:${pip.bg};border-color:${pip.c}`"></span>
                 </template>
             </span>
             <span x-text="got + '/4 HALVES READ'"></span>
         </div>
-
-        <div class="flex items-center gap-3">
-            <a href="{% url 'how_to_play' %}" class="ht-btn-link">
-                How to Play
-            </a>
-            {% if request.user.is_staff %}
-            <a href="/judge/" class="ht-btn-link">
-                Judge Hub
-            </a>
-            {% endif %}
-            <button
-                type="button"
-                @click="scrollToSeat()"
-                class="ht-btn-outline"
-            >
-                Take a seat
-            </button>
-        </div>
-    </header>
-
-    <!-- Hero Title -->
-    <section class="ht-hero" :style="`transform:${titleTf}`">
-        <h1 class="ht-hero-title">
-            <span class="ht-cream">Half</span><span class="ht-crimson">Truth</span>
-        </h1>
-        <p class="ht-hero-sub">
-            Four players. Four screens. One truth, split into halves.
-        </p>
     </section>
 
-    <!-- 3D Interactive Role Carousel -->
-    <section class="ht-stage-perspective">
-        <div class="ht-stage-inner" :style="`transform:${stageTf}`">
+    <section class="px-stage">
+        <div class="px-stage-inner" :style="`transform:${stageTf}`">
             <template x-for="panel in panels" :key="panel.num">
                 <div
                     role="button"
@@ -137,66 +196,61 @@
                     @click="go(panel.index)"
                     @keydown.enter.prevent="go(panel.index)"
                     @keydown.space.prevent="go(panel.index)"
-                    class="ht-panel-slot"
+                    class="px-pn"
                     :style="`transform:${panel.tf};opacity:${panel.op};z-index:${panel.z}`"
                 >
                     <div
-                        class="ht-float ht-panel-card"
-                        :style="`background:linear-gradient(160deg,${panel.bg},#0b0b10);border-color:${panel.c};box-shadow:0 0 60px ${panel.glow}`"
+                        class="px-card px-pn-card"
+                        :style="`--c:${panel.c};background:linear-gradient(160deg,${panel.bg},#0b0b10);border-color:${panel.c};box-shadow:0 0 60px ${panel.glow}`"
                     >
-                        <div aria-hidden="true" class="ht-panel-glare"></div>
-
                         <div>
-                            <div class="ht-panel-meta" :style="`color:${panel.c}`">
+                            <div class="flex justify-between font-mono text-xs font-bold" :style="`color:${panel.c}`">
                                 <span x-text="panel.num"></span>
                                 <span x-text="'HALF ' + panel.n + ' OF 4'"></span>
                             </div>
-                            <div class="ht-panel-name" :style="`color:${panel.c}`" x-text="panel.name"></div>
+                            <div class="text-3xl font-extrabold tracking-tight mt-1.5" :style="`color:${panel.c}`" x-text="panel.name"></div>
                         </div>
 
-                        <!-- Role Preview Content -->
-                        <div class="ht-panel-body">
+                        <div class="h-36 flex flex-col justify-center">
                             <template x-if="panel.index === 0">
-                                <div class="ht-hacker-feed font-mono">
+                                <div class="font-mono text-sm leading-7 text-[#3dff9a]" style="color:#3dff9a">
                                     4F A1 0C 9B 7E<br>
                                     22 D4 5A 01 9C<br>
                                     E3 6F 88 B2 4D
                                 </div>
                             </template>
                             <template x-if="panel.index === 1">
-                                <div class="ht-analyst-list font-mono">
-                                    <div class="ht-analyst-rule">1 · ODD + 2 RED → LAST WIRE</div>
-                                    <div class="ht-analyst-rule">2 · NO BLUE → SECOND WIRE</div>
-                                    <div class="ht-analyst-rule">3 · FIRST MATCH WINS</div>
+                                <div class="font-mono flex flex-col gap-2 text-xs" style="color:#cfe0ff">
+                                    <div style="border:1px solid #7fa6ee;padding:7px">1 · ODD + 2 RED &rarr; LAST WIRE</div>
+                                    <div style="border:1px solid #7fa6ee;padding:7px">2 · NO BLUE &rarr; SECOND WIRE</div>
+                                    <div style="border:1px solid #7fa6ee;padding:7px">3 · FIRST MATCH WINS</div>
                                 </div>
                             </template>
                             <template x-if="panel.index === 2">
-                                <div class="ht-agent-wires">
-                                    <div class="ht-wire-bar ht-wire-r"></div>
-                                    <div class="ht-wire-bar ht-wire-b"></div>
-                                    <div class="ht-wire-bar ht-wire-y"></div>
-                                    <div class="ht-wire-bar ht-wire-w"></div>
+                                <div class="flex gap-5 items-end justify-center h-32">
+                                    <div style="width:16px;height:125px;background:#ff5a4d;border-radius:8px"></div>
+                                    <div style="width:16px;height:82px;background:#5aa0ff;border-radius:8px"></div>
+                                    <div style="width:16px;height:108px;background:#f5e04a;border-radius:8px"></div>
+                                    <div style="width:16px;height:54px;background:#e9e9e9;border-radius:8px"></div>
                                 </div>
                             </template>
                             <template x-if="panel.index === 3">
-                                <div class="ht-radar-wrap">
-                                    <div class="ht-radar-ring">
-                                        <div class="ht-radar-cone"></div>
+                                <div class="flex justify-center">
+                                    <div style="position:relative;width:130px;height:130px;border-radius:50%;background:repeating-radial-gradient(circle,#0e4a58 0 1px,transparent 1px 22px)">
+                                        <div class="px-ring-spin" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:conic-gradient(rgba(0,212,255,0.5),transparent 28%)"></div>
                                     </div>
                                 </div>
                             </template>
                         </div>
 
                         <div>
-                            <div class="ht-half-label">
-                                YOUR HALF OF THE SENTENCE
-                            </div>
-                            <div
-                                class="ht-half-word"
-                                :class="panel.revealed ? '' : 'ht-hatch'"
+                            <div class="px-lbl">YOUR HALF OF THE SENTENCE</div>
+                            <span
+                                class="inline-block mt-1.5 px-2 text-3xl font-extrabold tracking-tight"
+                                :class="panel.revealed ? '' : 'px-hatch'"
                                 :style="panel.revealed ? `color:${panel.c}` : ''"
                                 x-text="panel.word"
-                            ></div>
+                            ></span>
                         </div>
                     </div>
                 </div>
@@ -204,105 +258,86 @@
         </div>
     </section>
 
-    <!-- Carousel Controls -->
-    <div class="ht-controls-bar">
-        <button
-            type="button"
-            @click="prev()"
-            aria-label="Previous half"
-            class="ht-arrow-btn"
-        >
-            &larr;
-        </button>
-        <span class="ht-controls-hint">
-            DRAG YOUR MOUSE &middot; TAP A PANEL
-        </span>
-        <button
-            type="button"
-            @click="next()"
-            aria-label="Next half"
-            class="ht-arrow-btn"
-        >
-            &rarr;
-        </button>
+    <div class="flex justify-center items-center gap-4 mt-2">
+        <button type="button" @click="prev()" aria-label="Previous half" class="px-btn">&larr;</button>
+        <span class="px-lbl text-center">DRAG MOUSE &middot; TAP A PANEL</span>
+        <button type="button" @click="next()" aria-label="Next half" class="px-btn">&rarr;</button>
     </div>
 
-    <!-- Bottom Sentence Reveal Bar -->
-    <div class="ht-sentence-bar">
-        <div class="ht-words-row">
+    <!-- Sentence Reveal Bar -->
+    <div class="px-card mt-6 flex flex-wrap items-center justify-between gap-4" style="--c:#ff5d8f">
+        <div class="flex flex-wrap gap-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
             <template x-for="(w, wIdx) in words" :key="wIdx">
                 <span
-                    class="ht-word-chip"
-                    :class="w.revealed ? '' : 'ht-hatch'"
+                    class="px-2"
+                    :class="w.revealed ? '' : 'px-hatch'"
                     :style="w.revealed ? `color:${w.c}` : ''"
                     x-text="w.t"
                 ></span>
             </template>
         </div>
-
-        <div class="ht-cta-group">
+        <div class="flex flex-wrap items-center gap-4">
             <span
-                class="ht-cta-msg"
+                class="text-sm max-w-xs"
+                style="color: var(--mut);"
                 x-text="allSeen ? 'All four halves read. That is why you need three friends.' : 'Turn the panels to read the whole truth.'"
             ></span>
-            <button
-                type="button"
-                @click="scrollToSeat()"
-                class="ht-btn-cta"
-                :class="allSeen ? 'ht-btn-cta-ready' : ''"
-            >
+            <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri">
                 Take a seat &rarr;
             </button>
         </div>
     </div>
 
-    <!-- Backend-Connected Session Entry (Shown only after clicking "Take a seat") -->
-    <section
-        id="take-a-seat"
-        x-show="seatOpen"
-        x-cloak
-        class="ht-seat-section"
-    >
-        <div class="flex items-center justify-between gap-4 mb-4">
-            <span class="text-xs uppercase tracking-widest ht-muted">Step 1 // Enter Your Seat</span>
-            <button
-                type="button"
-                @click="seatOpen = false"
-                class="ht-btn-link"
-            >
-                Hide
-            </button>
+    <!-- 3 Steps -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+        <div class="px-card" style="--c:#34f5a1">
+            <b class="block text-lg font-bold mb-1">1 &middot; Take a role</b>
+            <p class="text-sm" style="color: var(--mut);">Hacker, Analyst, Field Agent, or Coordinator. Each sees a different screen.</p>
         </div>
+        <div class="px-card" style="--c:#7da2ff">
+            <b class="block text-lg font-bold mb-1">2 &middot; Talk it out</b>
+            <p class="text-sm" style="color: var(--mut);">No screen shares. Read your half aloud, listen for theirs.</p>
+        </div>
+        <div class="px-card" style="--c:#ffb547">
+            <b class="block text-lg font-bold mb-1">3 &middot; Defuse in time</b>
+            <p class="text-sm" style="color: var(--mut);">Strikes hit the limit or zero on the clock and the bomb wins.</p>
+        </div>
+    </div>
+
+    <!-- Backend-Connected Session Entry (Hidden until "Take a seat" clicked) -->
+    <section id="take-a-seat" x-show="seatOpen" x-cloak class="mt-10 space-y-6">
+        <div class="flex items-center justify-between gap-4">
+            <span class="px-lbl">STEP 1 // ENTER YOUR SEAT</span>
+            <button type="button" @click="seatOpen = false" class="px-btn text-xs">Hide</button>
+        </div>
+
         {% if active_membership %}
-        <div class="ht-card-return flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="px-card flex flex-wrap items-center justify-between gap-4" style="--c:#34f5a1">
             <div class="space-y-1 text-xs">
-                <p class="uppercase tracking-widest ht-hacker-fg font-bold">Active Mission Seat Found</p>
-                <p class="ht-cream text-sm">
-                    Room <strong class="tracking-widest ht-hacker-fg">{{ active_membership.room_code }}</strong>
+                <p class="px-lbl" style="color: var(--g);">Active Mission Seat Found</p>
+                <p class="text-sm" style="color: var(--ink);">
+                    Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code }}</strong>
                     as <strong>{{ active_membership.nickname }}</strong>
                     {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
                     &middot; {{ active_membership.status }}
                 </p>
             </div>
-            <a
-                href="{{ active_membership.target_url }}"
-                class="ht-btn-create text-xs uppercase tracking-wider"
-            >
-                Return to Your Room
+            <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">
+                Return to Your Room &rarr;
             </a>
         </div>
         {% endif %}
 
-        <div class="ht-seat-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Create Room Card -->
-            <section class="ht-card-create space-y-5 shadow-2xl">
-                <div class="border-b border-neutral-800 pb-3">
-                    <h2 class="text-lg font-bold ht-hacker-fg uppercase tracking-wider">Create Room</h2>
-                    <p class="text-xs ht-muted">Host a new mission and invite your squad.</p>
+            <section class="px-card space-y-5" style="--c:#34f5a1">
+                <div class="border-b border-white/10 pb-3">
+                    <h2 class="text-xl font-bold" style="color: var(--g);">Create Room</h2>
+                    <p class="text-xs mt-1" style="color: var(--mut);">Host a new mission and invite your squad.</p>
                 </div>
 
                 {% if create_error %}
-                <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs px-3 py-2">
+                <div class="rounded-xl border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
                     {{ create_error }}
                 </div>
                 {% endif %}
@@ -310,9 +345,7 @@
                 <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
                     {% csrf_token %}
                     <div>
-                        <label for="create-nickname" class="block text-xs uppercase tracking-wider ht-muted mb-1">
-                            Nickname
-                        </label>
+                        <label for="create-nickname" class="block px-lbl mb-1.5">Nickname</label>
                         <input
                             id="create-nickname"
                             name="nickname"
@@ -321,26 +354,22 @@
                             maxlength="24"
                             x-model="nickname"
                             placeholder="Operator handle (1-24 chars)"
-                            class="ht-input"
+                            class="px-input"
                         >
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="create-mode" class="block text-xs uppercase tracking-wider ht-muted mb-1">
-                                Mode
-                            </label>
-                            <select id="create-mode" name="mode" class="ht-input">
+                            <label for="create-mode" class="block px-lbl mb-1.5">Mode</label>
+                            <select id="create-mode" name="mode" class="px-input">
                                 {% for value, label in modes %}
                                 <option value="{{ value }}">{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div>
-                            <label for="create-difficulty" class="block text-xs uppercase tracking-wider ht-muted mb-1">
-                                Difficulty
-                            </label>
-                            <select id="create-difficulty" name="difficulty" class="ht-input">
+                            <label for="create-difficulty" class="block px-lbl mb-1.5">Difficulty</label>
+                            <select id="create-difficulty" name="difficulty" class="px-input">
                                 {% for value, label in difficulties %}
                                 <option value="{{ value }}" {% if value == "normal" %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
@@ -348,21 +377,21 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full ht-btn-create uppercase tracking-wider">
-                        Create Room
+                    <button type="submit" class="w-full px-btn px-btn-pri">
+                        Create Room &rarr;
                     </button>
                 </form>
             </section>
 
             <!-- Join Room Card -->
-            <section class="ht-card-join space-y-5 shadow-2xl">
-                <div class="border-b border-neutral-800 pb-3">
-                    <h2 class="text-lg font-bold text-sky-400 uppercase tracking-wider">Join Room</h2>
-                    <p class="text-xs ht-muted">Enter a 6-character room code from your host.</p>
+            <section class="px-card space-y-5" style="--c:#38e1ff">
+                <div class="border-b border-white/10 pb-3">
+                    <h2 class="text-xl font-bold" style="color: var(--cy);">Join Room</h2>
+                    <p class="text-xs mt-1" style="color: var(--mut);">Enter a 6-character room code from your host.</p>
                 </div>
 
                 {% if join_error %}
-                <div class="bg-rose-950/60 border border-rose-700 text-rose-200 text-xs px-3 py-2">
+                <div class="rounded-xl border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
                     {{ join_error }}
                 </div>
                 {% endif %}
@@ -370,9 +399,7 @@
                 <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
                     {% csrf_token %}
                     <div>
-                        <label for="join-code" class="block text-xs uppercase tracking-wider ht-muted mb-1">
-                            Room Code
-                        </label>
+                        <label for="join-code" class="block px-lbl mb-1.5">Room Code</label>
                         <input
                             id="join-code"
                             name="room_code"
@@ -383,14 +410,12 @@
                             @input="onCodeInput($event)"
                             value="{{ prefill_code|default:'' }}"
                             placeholder="e.g. K7M9P2"
-                            class="ht-input uppercase tracking-widest"
+                            class="px-input font-mono uppercase tracking-widest"
                         >
                     </div>
 
                     <div>
-                        <label for="join-nickname" class="block text-xs uppercase tracking-wider ht-muted mb-1">
-                            Nickname
-                        </label>
+                        <label for="join-nickname" class="block px-lbl mb-1.5">Nickname</label>
                         <input
                             id="join-nickname"
                             name="nickname"
@@ -399,12 +424,12 @@
                             maxlength="24"
                             x-model="nickname"
                             placeholder="Operator handle (1-24 chars)"
-                            class="ht-input"
+                            class="px-input"
                         >
                     </div>
 
-                    <button type="submit" class="w-full ht-btn-join uppercase tracking-wider">
-                        Join Room
+                    <button type="submit" class="w-full px-btn px-btn-pri">
+                        Join Room &rarr;
                     </button>
                 </form>
             </section>
@@ -414,5 +439,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=4"></script>
 {% endblock %}

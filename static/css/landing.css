@@ -44,18 +44,18 @@
 .ht-shard {
   position: absolute;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 
 .ht-float-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  border: 1px solid currentColor;
-  background: rgba(11, 11, 16, 0.55);
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.55);
-  opacity: 0.34;
+  border-radius: 16px;
+  border: 2px solid currentColor;
+  background: rgba(16, 16, 26, 0.72);
+  box-shadow: 0 0 24px currentColor;
+  opacity: 0.62;
   backdrop-filter: blur(2px);
 }
 

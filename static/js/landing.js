@@ -1,5 +1,6 @@
 /**
- * Landing page Alpine component: 3D role showcase, nickname persistence, and room-code formatting.
+ * Landing page Alpine component: Parallax hero device, solo wire experiment,
+ * 3D role carousel, Take-a-Seat gate, nickname persistence, and room-code formatting.
  */
 
 const ROOM_CODE_ALLOWED_RE = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
@@ -18,15 +19,6 @@ const PANEL_TRANSFORMS = {
     2: { tf: "translateX(0px) translateZ(-540px) scale(0.85)", op: 0.22, z: 1 },
 };
 
-const SHARDS = [
-    { kind: "terminal", l: "5%", t: "18%", s: 68, c: "#3dff9a", d: 34, label: "Terminal" },
-    { kind: "radar", l: "88%", t: "15%", s: 72, c: "#00d4ff", d: -26, label: "Radar" },
-    { kind: "wires", l: "84%", t: "48%", s: 74, c: "#ffb020", d: 42, label: "Wires" },
-    { kind: "key", l: "8%", t: "49%", s: 64, c: "#7fa6ee", d: -38, label: "Cipher" },
-    { kind: "lock", l: "16%", t: "34%", s: 52, c: "#ff4d6d", d: 24, label: "Vault" },
-    { kind: "timer", l: "78%", t: "32%", s: 56, c: "#ff4d6d", d: -22, label: "Clock" },
-];
-
 document.addEventListener("alpine:init", () => {
     if (!window.Alpine) {
         return;
@@ -36,11 +28,17 @@ document.addEventListener("alpine:init", () => {
         nickname: "",
         roomCode: "",
         seatOpen: false,
+        lensMode: 0,
+        devSeconds: 599,
+        tzState: "idle",
+        tzTimer: 10,
+        tzOutcome: "",
         idx: 0,
         seen: [0],
         mx: 0,
         my: 0,
-        shards: SHARDS,
+        _devInterval: null,
+        _tzInterval: null,
 
         init() {
             try {
@@ -61,6 +59,80 @@ document.addEventListener("alpine:init", () => {
                     }
                 });
             }
+            this._devInterval = setInterval(() => {
+                this.devSeconds = this.devSeconds <= 0 ? 599 : this.devSeconds - 1;
+            }, 1000);
+        },
+
+        destroy() {
+            if (this._devInterval) {
+                clearInterval(this._devInterval);
+            }
+            if (this._tzInterval) {
+                clearInterval(this._tzInterval);
+            }
+        },
+
+        get devClockText() {
+            const m = String(Math.floor(this.devSeconds / 60)).padStart(2, "0");
+            const s = String(this.devSeconds % 60).padStart(2, "0");
+            const sep = this.devSeconds % 2 === 1 ? " " : ":";
+            return `${m}${sep}${s}`;
+        },
+
+        get tzClockText() {
+            return `00:${String(this.tzTimer).padStart(2, "0")}`;
+        },
+
+        startExperiment() {
+            if (this.tzState !== "idle") {
+                return;
+            }
+            this.tzState = "run";
+            this.tzTimer = 10;
+            this._tzInterval = setInterval(() => {
+                if (this.tzState !== "run") {
+                    return;
+                }
+                this.tzTimer -= 1;
+                if (this.tzTimer <= 0) {
+                    this.tzState = "done";
+                    this.tzOutcome = "TIME'S UP";
+                    clearInterval(this._tzInterval);
+                    this._tzInterval = null;
+                }
+            }, 1000);
+        },
+
+        pickExperimentWire() {
+            if (this.tzState === "done") {
+                return;
+            }
+            if (this._tzInterval) {
+                clearInterval(this._tzInterval);
+                this._tzInterval = null;
+            }
+            this.tzState = "done";
+            this.tzOutcome = "BOOM";
+        },
+
+        resetExperiment() {
+            if (this._tzInterval) {
+                clearInterval(this._tzInterval);
+                this._tzInterval = null;
+            }
+            this.tzTimer = 10;
+            this.tzOutcome = "";
+            this.tzState = "idle";
+            this.startExperiment();
+        },
+
+        scrollToExperiment() {
+            const el = document.getElementById("tz");
+            if (el) {
+                el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            this.startExperiment();
         },
 
         get got() {
@@ -73,10 +145,6 @@ document.addEventListener("alpine:init", () => {
 
         get stageTf() {
             return `rotateX(${(this.my * -9).toFixed(2)}deg) rotateY(${(this.mx * 14).toFixed(2)}deg)`;
-        },
-
-        get titleTf() {
-            return `perspective(900px) rotateX(${(this.my * -6).toFixed(2)}deg) rotateY(${(this.mx * 9).toFixed(2)}deg)`;
         },
 
         get panels() {
@@ -111,10 +179,6 @@ document.addEventListener("alpine:init", () => {
                 c: d.c,
                 revealed: this.seen.includes(i),
             }));
-        },
-
-        shardTf(shard) {
-            return `translate(${Math.round(this.mx * shard.d * -1)}px, ${Math.round(this.my * shard.d * -1)}px)`;
         },
 
         go(n) {

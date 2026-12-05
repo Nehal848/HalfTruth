@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}PARALLAX // {{ game_session.room_code }} ({{ role|upper }}){% endblock %}
+{% block title %}Par/allax // {{ game_session.room_code }} ({{ role|upper }}){% endblock %}
+
+{% block body_tab %}{{ role }}{% endblock %}
 
 {% block head_extra %}{% endblock %}
 
@@ -83,6 +85,28 @@
             :class="$store.ht.drawerOpen ? 'block' : 'hidden lg:block'"
         >
             {% include "game/_presence.html" %}
+
+            <!-- Teammate Screens (Classified) -->
+            <section class="px-card space-y-3">
+                <div class="px-lbl">TEAMMATE SCREENS &middot; CLASSIFIED</div>
+                <template x-for="player in $store.ht.players.filter((p) => p.role && p.role !== $store.ht.role)" :key="player.id">
+                    <div
+                        class="px-ghost"
+                        :style="'--gc:' + (player.role === 'hacker' ? '#3dff9a' : (player.role === 'analyst' ? '#7da2ff' : (player.role === 'agent' ? '#ffb020' : '#00d4ff')))"
+                    >
+                        <div class="px-ghost-lines" aria-hidden="true">
+                            <i style="width:85%"></i>
+                            <i style="width:60%"></i>
+                            <i style="width:92%"></i>
+                        </div>
+                        <div class="px-ghost-tag">
+                            <b class="uppercase" x-text="player.role"></b>
+                            <span>YOU CAN'T SEE THIS &middot; TALK TO THEM</span>
+                        </div>
+                    </div>
+                </template>
+            </section>
+
             {% include "game/_events.html" %}
         </aside>
     </div>

@@ -6,10 +6,8 @@
         class="fixed inset-0 z-50 bg-neutral-950/85 backdrop-blur-sm flex items-center justify-center p-4"
     >
         <div
-            class="w-full max-w-lg rounded-xl border p-6 sm:p-8 space-y-6 shadow-2xl"
-            :class="$store.ht.result === 'WON'
-                ? 'bg-neutral-900 border-emerald-500'
-                : 'bg-neutral-900 border-rose-600'"
+            class="w-full max-w-lg px-card space-y-6 shadow-2xl"
+            :style="$store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f'"
         >
             <div class="space-y-2 text-center">
                 <p class="text-xs uppercase tracking-widest text-neutral-400">

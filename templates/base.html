@@ -4,13 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}PARALLAX // HalfTruth{% endblock %}</title>
+    <title>{% block title %}Par/allax // HalfTruth{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/parallax.css' %}?v=1">
     {% block head_extra %}{% endblock %}
     {% block head_scripts %}{% endblock %}
     <script defer src="{% static 'vendor/alpine.min.js' %}" nonce="{{ request.csp_nonce }}"></script>
+    <script defer src="{% static 'js/parallax_fx.js' %}?v=1" nonce="{{ request.csp_nonce }}"></script>
 </head>
-<body class="min-h-screen bg-neutral-950 text-neutral-100 font-mono antialiased flex flex-col">
+<body class="px-body min-h-screen font-sans antialiased flex flex-col" data-tab="{% block body_tab %}landing{% endblock %}">
+    <div aria-hidden="true" class="px-aur px-a1"></div>
+    <div aria-hidden="true" class="px-aur px-a2"></div>
     <a
         href="#main"
         class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded focus:bg-emerald-500 focus:text-neutral-950 focus:font-bold focus:text-xs"
@@ -19,32 +23,24 @@
     </a>
 
     {% block navbar %}
-    <nav class="border-b border-neutral-800 bg-neutral-900/80 backdrop-blur">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-            <a href="/" class="text-emerald-400 font-bold tracking-widest text-lg">
-                PARALLAX
+    <div class="px-wrap pb-0" style="padding-bottom: 0;">
+        <nav class="px-top">
+            <a href="/" class="px-logo">
+                Par<s>/</s>allax
             </a>
-            <div class="flex items-center gap-4 text-xs">
-                <a href="{% url 'how_to_play' %}" class="text-neutral-300 hover:text-emerald-400 transition">
-                    How to Play
-                </a>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <a href="{% url 'landing' %}" class="px-tab" style="--tc:#ff5d8f">Home</a>
+                <a href="{% url 'how_to_play' %}" class="px-tab" style="--tc:#38e1ff">How to Play</a>
                 {% if request.user.is_staff %}
-                <a href="/judge/" class="text-sky-400 hover:text-sky-300 transition">
-                    Judge Hub
-                </a>
-                <a href="/admin/" class="text-amber-400 hover:text-amber-300 transition">
-                    Admin
-                </a>
+                <a href="/judge/" class="px-tab" style="--tc:#7da2ff">Judge Hub</a>
+                <a href="/admin/" class="px-tab" style="--tc:#ffb547">Admin</a>
                 {% endif %}
-                <span class="hidden sm:inline text-neutral-500 uppercase tracking-wider">
-                    HalfTruth // Real-Time Co-op
-                </span>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </div>
     {% endblock %}
 
-    <main id="main" class="flex-1 {% block main_container_class %}max-w-5xl w-full mx-auto px-4 py-8{% endblock %}">
+    <main id="main" class="relative z-[2] flex-1 {% block main_container_class %}px-wrap{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 

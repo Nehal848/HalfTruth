@@ -86,6 +86,7 @@ def landing(request: HttpRequest) -> HttpResponse:
     """Render the landing page with Create Room and Join Room forms."""
     session_key = _ensure_session_key(request)
     prefill_code = request.GET.get("code", "").strip().upper()
+    open_seat = request.GET.get("seat") == "1"
     active_membership = None
     if session_key:
         existing = (
@@ -115,6 +116,55 @@ def landing(request: HttpRequest) -> HttpResponse:
         "lobby/landing.html",
         {
             "prefill_code": prefill_code,
+            "open_seat": open_seat,
+            "active_membership": active_membership,
+            "modes": GameSession.Mode.choices,
+            "difficulties": GameSession.Difficulty.choices,
+        },
+    )
+
+
+@require_GET
+def mission_select(request: HttpRequest) -> HttpResponse:
+    """Render Step 1 of 3: Choose your mission (Education vs Classic)."""
+    _ensure_session_key(request)
+    return render(request, "lobby/mission.html")
+
+
+@require_GET
+def session_entry(request: HttpRequest) -> HttpResponse:
+    """Render Step 2 of 3: Dedicated Create Room / Join Room page."""
+    session_key = _ensure_session_key(request)
+    prefill_code = request.GET.get("code", "").strip().upper()
+    active_membership = None
+    if session_key:
+        existing = (
+            PlayerParticipant.objects.select_related("session")
+            .filter(
+                session_key=session_key,
+                session__status__in=[GameSession.Status.WAITING, GameSession.Status.ACTIVE],
+            )
+            .order_by("-joined_at")
+            .first()
+        )
+        if existing is not None:
+            target_url = (
+                reverse("play_placeholder", kwargs={"room_code": existing.session.room_code})
+                if existing.session.status == GameSession.Status.ACTIVE and existing.role
+                else reverse("room_lobby", kwargs={"room_code": existing.session.room_code})
+            )
+            active_membership = {
+                "room_code": existing.session.room_code,
+                "status": existing.session.status,
+                "role": existing.role,
+                "nickname": existing.nickname,
+                "target_url": target_url,
+            }
+    return render(
+        request,
+        "lobby/session.html",
+        {
+            "prefill_code": prefill_code,
             "active_membership": active_membership,
             "modes": GameSession.Mode.choices,
             "difficulties": GameSession.Difficulty.choices,
@@ -142,7 +192,7 @@ def room_create(request: HttpRequest) -> HttpResponse:
     if not rl.allowed:
         resp = render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "create_error": "Too many rooms created from this network. Try again shortly.",
                 "modes": GameSession.Mode.choices,
@@ -157,7 +207,7 @@ def room_create(request: HttpRequest) -> HttpResponse:
     if get_active_ip_room_count(ip) >= max_active:
         resp = render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "create_error": "Maximum active rooms per IP reached.",
                 "modes": GameSession.Mode.choices,
@@ -173,6 +223,11 @@ def room_create(request: HttpRequest) -> HttpResponse:
     nickname = request.POST.get("nickname", "")
     mode = request.POST.get("mode", GameSession.Mode.THREE_PLAYER)
     difficulty = request.POST.get("difficulty", GameSession.Difficulty.NORMAL)
+    mission = {
+        "type": request.POST.get("mission_type", "classic"),
+        "topic": request.POST.get("mission_topic", ""),
+        "rounds": request.POST.get("mission_rounds", "5"),
+    }
 
     try:
         with transaction.atomic():
@@ -181,13 +236,14 @@ def room_create(request: HttpRequest) -> HttpResponse:
                 nickname=nickname,
                 mode=mode,
                 difficulty=difficulty,
+                mission=mission,
             )
             if old_key:
                 _cycle_session_key_preserving_membership(request, old_key)
     except LobbyError as exc:
         return render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "create_error": str(exc),
                 "modes": GameSession.Mode.choices,
@@ -218,7 +274,7 @@ def room_join(request: HttpRequest) -> HttpResponse:
     if not rl_join.allowed:
         resp = render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "join_error": "Too many join attempts. Please wait and try again.",
                 "prefill_code": prefill,
@@ -240,7 +296,7 @@ def room_join(request: HttpRequest) -> HttpResponse:
     if not rl_unknown.allowed:
         resp = render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "join_error": "Too many failed room lookups. Please wait and try again.",
                 "prefill_code": prefill,
@@ -279,7 +335,7 @@ def room_join(request: HttpRequest) -> HttpResponse:
         )
         return render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "join_error": str(exc),
                 "prefill_code": prefill,
@@ -291,7 +347,7 @@ def room_join(request: HttpRequest) -> HttpResponse:
     except LobbyError as exc:
         return render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "join_error": str(exc),
                 "prefill_code": prefill,
@@ -366,7 +422,7 @@ def room_lobby(request: HttpRequest, room_code: str) -> HttpResponse:
                 {"game_session": game_session, "reason": "full"},
                 status=409,
             )
-        return redirect(f"{reverse('landing')}?code={game_session.room_code}")
+        return redirect(f"{reverse('session_entry')}?code={game_session.room_code}")
 
     if game_session.status != GameSession.Status.WAITING:
         return redirect("play_placeholder", room_code=game_session.room_code)

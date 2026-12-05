@@ -8,6 +8,7 @@ from django.conf import settings
 
 import apps.game.puzzles  # noqa: F401
 from apps.game import environment
+from apps.game.education_bank import build_quiz_pstate
 from apps.game.puzzles import registry
 from apps.game.validator import validate_state
 
@@ -156,6 +157,15 @@ def generate_valid_state(
 
 def generate_initial_state(session: "GameSession") -> dict[str, Any]:
     """Entry point called at game start; updates session.seed to final_seed."""
+    existing_mission = (session.world_state or {}).get("mission")
     state = generate_valid_state(session.seed, session.mode, session.difficulty)
+    if isinstance(existing_mission, dict):
+        state["mission"] = existing_mission
+        if existing_mission.get("type") == "education":
+            state["puzzles"]["quiz"] = build_quiz_pstate(
+                existing_mission,
+                int(state["meta"]["final_seed"]),
+            )
+            state["progress"]["required"] = len(state["puzzles"])
     session.seed = state["meta"]["final_seed"]
     return state

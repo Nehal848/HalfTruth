@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block title %}HalfTruth // Lobby {{ game_session.room_code }}{% endblock %}
+{% block main_container_class %}px-wrap px-lobby-wrap{% endblock %}
 
 {% block content %}
 {{ snapshot|json_script:"lobby-snapshot-data" }}
@@ -13,37 +14,39 @@
         csrfToken: '{{ csrf_token|escapejs }}',
         snapshotElementId: 'lobby-snapshot-data'
     })"
-    class="space-y-6"
+    class="space-y-3 px-lobby-compact"
 >
-    <!-- Hero Header -->
-    <div class="text-center space-y-2 pb-2">
-        <h1 class="px-h1">
-            <span>Half</span><span class="px-grad-pk">Truth</span>
-        </h1>
-        <p class="text-sm sm:text-lg" style="color: var(--mut);">
-            <span x-text="snapshot.mode === '4P' ? 'Four operators. Four screens. One bomb, split into quarters.' : 'Three operators. Three screens. One bomb, split into thirds.'"></span>
-        </p>
-    </div>
-
-    <!-- Room Code Banner -->
-    <section class="px-card flex flex-wrap items-center justify-between gap-4" style="--c:#ff5d8f">
-        <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2.5">
-                <span class="px-lbl">ROOM CODE &middot; <span x-text="snapshot.mode"></span> &middot; <span class="uppercase" x-text="snapshot.difficulty"></span></span>
-            </div>
+    <!-- Compact Room Code + Comms Bar -->
+    <section class="px-card space-y-2.5" style="--c:#ff5d8f">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
-                <h2 class="font-mono font-bold text-4xl sm:text-6xl tracking-wider px-grad-pk" x-text="snapshot.room_code"></h2>
-                <button type="button" @click="copyCode()" class="px-btn text-xs">
+                <h1 class="font-mono font-bold text-2xl sm:text-4xl tracking-wider px-grad-pk leading-none" style="background-clip:text;-webkit-background-clip:text;" x-text="snapshot.room_code"></h1>
+                <span class="px-lbl">
+                    <span x-text="snapshot.mode"></span> &middot; <span class="uppercase" x-text="snapshot.difficulty"></span>
+                </span>
+                <span
+                    class="px-badge"
+                    style="--c:#38e1ff"
+                    x-text="snapshot.mission && snapshot.mission.type === 'education' ? ('EDUCATION · ' + (snapshot.mission.topic || 'TOPIC').toUpperCase()) : 'CLASSIC'"
+                ></span>
+                <button type="button" @click="copyCode()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedCode ? 'Copied ✓' : 'Copy Code'"></span>
                 </button>
-                <button type="button" @click="copyShareLink()" class="px-btn text-xs">
+                <button type="button" @click="copyShareLink()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedLink ? 'Link Copied ✓' : 'Copy Share Link'"></span>
                 </button>
             </div>
+
+            <div class="flex items-center gap-2 text-xs">
+                <span class="px-live" x-text="'LIVE: ' + wsStatus"></span>
+            </div>
         </div>
 
-        <div class="flex items-center gap-2 text-xs">
-            <span class="px-live" x-text="'LIVE: ' + wsStatus"></span>
+        <div role="note" class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10 text-xs">
+            <span class="px-badge" style="--c:#38e1ff">COMMS REQUIRED</span>
+            <span style="color: #d6d6e6;">
+                Hop on Discord or a voice call with your squad &mdash; nobody can see each other&rsquo;s screens.
+            </span>
         </div>
     </section>
 
@@ -56,7 +59,7 @@
     </template>
 
     <!-- Role Slots -->
-    <section class="space-y-3">
+    <section class="space-y-2">
         <div class="px-lbl">PICK YOUR HALF OF THE TRUTH</div>
         <div class="px-roles-grid">
             <template x-for="role in snapshot.roles" :key="role">
@@ -75,11 +78,19 @@
                         ></span>
                     </div>
 
-                    <div class="font-mono text-xs my-3 leading-relaxed" :style="'color:' + (role === 'hacker' ? '#3dff9a' : (role === 'analyst' ? '#7da2ff' : (role === 'agent' ? '#ffb020' : '#00d4ff')))">
-                        <template x-if="role === 'hacker'"><span>4F A1 0C 9B 7E<br>22 D4 5A 01 9C</span></template>
-                        <template x-if="role === 'analyst'"><span>IF odd + 2 red<br>&rarr; cut first black</span></template>
-                        <template x-if="role === 'agent'"><span>4–6 wires. 1 keypad.<br>Your hands, their eyes.</span></template>
-                        <template x-if="role === 'coordinator'"><span>Comms/Vault grid<br>&amp; cooling vents</span></template>
+                    <div class="space-y-1.5 my-2">
+                        <div class="font-mono text-xs leading-relaxed" :style="'color:' + (role === 'hacker' ? '#3dff9a' : (role === 'analyst' ? '#7da2ff' : (role === 'agent' ? '#ffb020' : '#00d4ff')))">
+                            <template x-if="role === 'hacker'"><span>4F A1 0C 9B 7E<br>22 D4 5A 01 9C</span></template>
+                            <template x-if="role === 'analyst'"><span>IF odd + 2 red<br>&rarr; cut first black</span></template>
+                            <template x-if="role === 'agent'"><span>4&ndash;6 wires. 1 keypad.<br>Your hands, their eyes.</span></template>
+                            <template x-if="role === 'coordinator'"><span>Comms/Vault grid<br>&amp; cooling vents</span></template>
+                        </div>
+                        <p class="font-sans text-xs leading-snug" style="color: #d6d6e6;">
+                            <template x-if="role === 'hacker'"><span>Runs terminal scans &amp; reads serial/OTP feeds (cannot touch wires).</span></template>
+                            <template x-if="role === 'analyst'"><span>Holds the defusal rulebook &amp; Ops Manual (advisory only).</span></template>
+                            <template x-if="role === 'agent'"><span>Cuts physical wires &amp; enters keypad/OTP codes.</span></template>
+                            <template x-if="role === 'coordinator'"><span>Routes Comms/Vault power, cools reactor &amp; relays Auth code.</span></template>
+                        </p>
                     </div>
 
                     <div class="space-y-2">
@@ -106,7 +117,7 @@
     </section>
 
     <!-- Squad Roster & Mission Readiness -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <section class="lg:col-span-2 px-card space-y-4" style="--c:#38e1ff">
             <h2 class="px-lbl">Squad Roster</h2>
             <div class="space-y-2.5">
@@ -203,7 +214,10 @@
                             </ul>
                         </template>
 
-                        <div class="pt-2 space-y-2">
+                        <div class="pt-3 border-t border-white/10 space-y-2">
+                            <p class="text-[11px] leading-snug" style="color: var(--mut);">
+                                Spectator / Judge View (read-only live view for mentors or judges)
+                            </p>
                             <button type="button" @click="fetchJudgeLink()" class="w-full px-btn text-xs">
                                 Get Spectator / Judge Link
                             </button>

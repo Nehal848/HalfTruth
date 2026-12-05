@@ -10,7 +10,7 @@
                 Quick Hints &middot; {{ role|upper }}
             </span>
             <span class="text-xs text-neutral-300">
-                No screen-sharing &mdash; talk with your team to solve both modules before the timer hits 00:00.
+                No screen-sharing &mdash; talk with your team to solve all modules before the timer hits 00:00.
             </span>
         </div>
         <button
@@ -21,27 +21,45 @@
         ></button>
     </div>
 
-    <div x-show="hintOpen" x-transition class="mt-3 pt-3 border-t border-neutral-800/80 text-xs text-neutral-300">
+    <div x-show="hintOpen" x-transition class="mt-3 pt-3 border-t border-neutral-800/80 space-y-3 text-xs text-neutral-300">
+        <!-- 3-Step Team Loop Banner -->
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-sans">
+            <span class="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-emerald-300 font-semibold">1. Talk aloud</span>
+            <span class="text-neutral-500">&rarr;</span>
+            <span class="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-sky-300 font-semibold">2. Combine your halves</span>
+            <span class="text-neutral-500">&rarr;</span>
+            <span class="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-amber-300 font-semibold">3. Solve before 3 strikes or 00:00</span>
+        </div>
+
         {% if role == "hacker" %}
-        <ol class="list-decimal list-inside space-y-1.5">
-            <li>Type <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">help</code> in your terminal below to list commands (<code class="text-emerald-300 font-mono">scan</code>, <code class="text-emerald-300 font-mono">serial</code>, <code class="text-emerald-300 font-mono">otp_seed</code>).</li>
-            <li>Read the serial number, bomb flags, and intercepted data <strong>aloud</strong> to your <strong>Analyst</strong> &amp; <strong>Agent</strong> &mdash; they cannot see your screen.</li>
+        <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
+            <li>Type <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">help</code>, <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">diag</code>, and <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">scan</code> (or click the Quick Command buttons) to reveal the serial number and OTP feed.</li>
+            <li>Read the serial number aloud for <strong>Wires</strong>. For <strong>OTP</strong>, read the 3-letter <strong>HDR</strong> and the <code class="font-mono text-emerald-300">30–39</code> hex bytes (hint: <code class="font-mono text-emerald-300">34</code> = <code class="font-mono text-emerald-300">4</code>, just drop the <code class="font-mono text-emerald-300">3</code>!).</li>
+            <template x-if="$store.ht.state?.puzzles?.quiz">
+                <li><strong>Education Quiz Tip:</strong> Check the <strong>Education Quiz Clue</strong> box below your terminal and read the clue aloud so your squad can answer each round.</li>
+            </template>
             <li>In 4P mode, if <span class="text-rose-300 font-semibold">SIGNAL: OFFLINE</span> appears, ask your <strong>Coordinator</strong> to route power to <strong>Comms</strong>.</li>
         </ol>
         {% elif role == "analyst" %}
-        <ol class="list-decimal list-inside space-y-1.5">
+        <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
             <li>You hold the <strong>defusal rules</strong> (Wires &amp; OTP tabs) &mdash; you cannot press buttons or cut wires yourself.</li>
-            <li>Ask the <strong>Hacker</strong> for the serial number and bomb conditions, and ask the <strong>Agent</strong> what wire colors and patterns they see.</li>
-            <li>Use the <strong>Wires</strong> and <strong>OTP</strong> tabs (plus <strong>Ops Manual</strong> in 4P) to tell the Agent which exact wire to cut and what code to enter.</li>
+            <li>Ask the <strong>Hacker</strong> for the serial number and feed header, and ask the <strong>Agent</strong> what wire colours, patterns, and LED colour they see.</li>
+            <template x-if="$store.ht.state?.puzzles?.quiz">
+                <li><strong>Education Quiz Tip:</strong> Open the <strong>Quiz</strong> tab, read the question aloud, combine it with the Hacker&rsquo;s clue, and guide the Agent.</li>
+            </template>
+            <li>Use the <strong>Wires</strong> tab for wire cuts. For <strong>OTP</strong>: convert Hacker&rsquo;s <code class="font-mono text-sky-300">3X</code> hex bytes to digits (<code class="font-mono text-sky-300">34</code>&rarr;<code class="font-mono text-sky-300">4</code>), reverse the Header shift (mod 10), then apply Agent&rsquo;s LED rule (see worked example in OTP tab).</li>
         </ol>
         {% elif role == "agent" %}
-        <ol class="list-decimal list-inside space-y-1.5">
-            <li>You operate the physical <strong>Wire Harness</strong> and <strong>OTP Keypad</strong> &mdash; never cut blindly (a wrong move adds a strike!).</li>
-            <li>Describe your wires (number, color, pattern) to the <strong>Analyst</strong> and wait for their exact cut/OTP instructions.</li>
+        <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
+            <li>You operate the physical <strong>Wire Harness</strong> and <strong>OTP Keypad</strong> &mdash; never cut or guess blindly (every wrong move adds a strike!).</li>
+            <li>Describe your wires (number, colour, pattern) and <strong>LED colour</strong> to the <strong>Analyst</strong>. Wait for their exact wire cut or 6-digit OTP code before pressing Enter.</li>
+            <template x-if="$store.ht.state?.puzzles?.quiz">
+                <li><strong>Education Quiz Tip:</strong> Scroll to the <strong>Education Quiz</strong> panel below, listen to your Analyst (question) &amp; Hacker (clue), then tap the matching answer.</li>
+            </template>
             <li>In 4P mode, ask the <strong>Coordinator</strong> for <strong>Vault Power</strong> and the 3-digit <strong>Auth Code</strong> when required.</li>
         </ol>
         {% elif role == "coordinator" %}
-        <ol class="list-decimal list-inside space-y-1.5">
+        <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
             <li>Use the <strong>Power Grid Router</strong> slider to balance power between <strong>Comms (Hacker)</strong> and <strong>Vault (Agent)</strong>.</li>
             <li>Watch <strong>Reactor Heat</strong> and toggle <strong>Vents</strong> or engage the <strong>Override</strong> before an overheat lockout freezes Hacker &amp; Agent.</li>
             <li>Read the <strong>3-digit Auth Code</strong> aloud to the <strong>Agent</strong> when they need authorization.</li>

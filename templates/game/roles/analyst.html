@@ -50,6 +50,20 @@
                     Ops Manual
                 </button>
             </template>
+            <template x-if="puzzles.quiz">
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="String(activeTab === 'quiz')"
+                    @click="activeTab = 'quiz'"
+                    @keydown.arrow-right.prevent="switchTabKey(1)"
+                    @keydown.arrow-left.prevent="switchTabKey(-1)"
+                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                    :class="activeTab === 'quiz' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
+                >
+                    Quiz
+                </button>
+            </template>
             <button
                 type="button"
                 role="tab"
@@ -105,8 +119,8 @@
                                     ? 'bg-sky-950/30 border-sky-400/20 text-sky-400/50 line-through'
                                     : 'bg-sky-950/70 border-sky-400/40 text-sky-100 hover:border-sky-300'"
                             >
-                                <span class="px-1.5 py-0.5 rounded bg-sky-900/80 border border-sky-400/30 text-[11px] font-bold shrink-0" x-text="idx + 1"></span>
-                                <span class="text-xs sm:text-sm" x-text="ruleText"></span>
+                                <span class="font-mono px-1.5 py-0.5 rounded bg-sky-900/80 border border-sky-400/30 text-[11px] font-bold shrink-0" x-text="idx + 1"></span>
+                                <span class="font-sans text-xs sm:text-sm leading-relaxed" x-text="ruleText"></span>
                             </button>
                         </li>
                     </template>
@@ -115,11 +129,11 @@
 
             <!-- OTP TAB -->
             <section x-show="activeTab === 'otp'" role="tabpanel" class="space-y-4">
-                <div class="bg-sky-900/40 border border-sky-400/40 rounded p-3 text-xs text-sky-100 space-y-1">
-                    <p class="font-bold uppercase tracking-wider text-sky-200">Worked Example (Decode Order)</p>
-                    <p>1. Ask Hacker for the <strong>header code</strong> and decoded ASCII hex digits (e.g. hex <code>34 39</code> = digits <code>49</code>).</p>
-                    <p>2. Subtract the header's shift pattern mod 10 (for alternating <code>+k/-k</code>, subtract <code>k</code> on positions 1, 3, 5… and add <code>k</code> on positions 2, 4, 6…).</p>
-                    <p>3. Ask Field Agent for the <strong>LED colour</strong>, then apply its final transform (<code>none</code>, <code>reverse</code>, or <code>+1 mod 10</code>).</p>
+                <div class="font-sans bg-sky-900/40 border border-sky-400/40 rounded p-3.5 text-xs sm:text-sm text-sky-100 space-y-2 leading-relaxed">
+                    <p class="font-bold uppercase tracking-wider text-sky-200 text-xs">How to Decode OTP (Step-by-Step Example)</p>
+                    <p><strong>1. Hex &rarr; Digits:</strong> Ask Hacker for <strong>HDR</strong> and the <code class="font-mono text-cyan-300">30–39</code> hex bytes. Drop the leading <code class="font-mono text-cyan-300">3</code>: e.g. <code class="font-mono text-cyan-300">34 39 31 37 30 32</code> &rarr; <code class="font-mono text-white font-bold">491702</code>.</p>
+                    <p><strong>2. Reverse Header Shift (mod 10):</strong> Look up HDR below. If <code class="font-mono">Uniform +2</code>, subtract 2 from each digit (<code class="font-mono">491702</code> &rarr; <code class="font-mono text-white font-bold">279580</code>, wrapping <code class="font-mono">0 - 2 = 8</code>). If <code class="font-mono">Alternating +k/-k</code>, do <code class="font-mono">-k, +k, -k, +k, -k, +k</code>.</p>
+                    <p><strong>3. Apply Agent&rsquo;s LED Rule:</strong> Ask Agent for LED colour (<code class="font-mono">GREEN</code> / <code class="font-mono">AMBER</code> / <code class="font-mono">RED</code>) and apply its final transform (e.g. <code class="font-mono">Reverse</code> turns <code class="font-mono">279580</code> &rarr; <code class="font-mono text-emerald-300 font-bold">085972</code>).</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -214,6 +228,45 @@
                             </template>
                         </ul>
                     </div>
+                </section>
+            </template>
+
+            <!-- EDUCATION QUIZ TAB -->
+            <template x-if="puzzles.quiz">
+                <section x-show="activeTab === 'quiz'" role="tabpanel" class="space-y-4">
+                    <div class="bg-sky-900/40 border border-cyan-400/40 rounded p-4 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300" x-text="'Education Quiz · ' + puzzles.quiz.topic"></span>
+                            <span
+                                class="font-mono text-xs px-2 py-0.5 rounded border"
+                                :class="puzzles.quiz.status === 'solved' ? 'bg-emerald-950 text-emerald-300 border-emerald-600' : 'bg-sky-950 text-sky-200 border-sky-400/40'"
+                                x-text="puzzles.quiz.status === 'solved' ? 'SOLVED' : ('Round ' + (puzzles.quiz.current_round + 1) + ' of ' + puzzles.quiz.rounds)"
+                            ></span>
+                        </div>
+                        <template x-if="puzzles.quiz.status !== 'solved' && puzzles.quiz.question">
+                            <p class="font-sans text-base sm:text-lg font-semibold text-white leading-relaxed" x-text="puzzles.quiz.question"></p>
+                        </template>
+                        <template x-if="puzzles.quiz.status === 'solved'">
+                            <p class="font-sans text-sm text-emerald-300">All quiz rounds answered correctly!</p>
+                        </template>
+                        <p class="font-sans text-xs text-sky-300/80">
+                            Read the question aloud. Ask the Hacker for the clue, then tell the Agent which option to tap.
+                        </p>
+                    </div>
+
+                    <template x-if="(puzzles.quiz.history || []).length > 0">
+                        <div class="space-y-2">
+                            <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold">Completed Rounds</h3>
+                            <template x-for="(item, hidx) in puzzles.quiz.history" :key="hidx">
+                                <div class="rounded border p-3 text-xs font-sans space-y-1" :class="item.correct ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-100' : 'border-rose-500/40 bg-rose-950/30 text-rose-100'">
+                                    <div class="font-semibold" x-text="'Round ' + item.round + ': ' + item.chosen + (item.correct ? ' ✓' : ' ✗')"></div>
+                                    <template x-if="item.exp">
+                                        <p class="text-neutral-300" x-text="item.exp"></p>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
                 </section>
             </template>
 

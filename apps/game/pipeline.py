@@ -116,6 +116,17 @@ def _team_event_payload(
             "summary": "Agent submitted an OTP code",
             "feedback": feedback,
         }
+    if action == "answer_quiz":
+        rnd = feedback.get("round", "?")
+        tot = feedback.get("total_rounds", "?")
+        res = "correct" if feedback.get("result") == "correct" else "wrong"
+        return {
+            "type": "event",
+            "kind": action,
+            "by": role,
+            "summary": f"Agent answered quiz round {rnd}/{tot} ({res})",
+            "feedback": feedback,
+        }
     if action == "set_power":
         return {
             "type": "event",

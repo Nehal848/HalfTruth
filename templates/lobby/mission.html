@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}HalfTruth &middot; Choose your mission{% endblock %}
+{% block navbar %}{% endblock %}
+{% block main_container_class %}px-wrap{% endblock %}
+
+{% block content %}
+<div class="px-mission-page">
+    <div aria-hidden="true" class="px-init-scan"></div>
+    <div aria-hidden="true" class="px-init-corner-tl"></div>
+    <div aria-hidden="true" class="px-init-corner-br"></div>
+
+    <div class="relative z-[2] space-y-6">
+        <nav class="flex flex-wrap items-center justify-between gap-4">
+            <a href="{% url 'landing' %}" class="px-logo">Half<s>/</s>Truth</a>
+            <span class="font-mono text-xs tracking-[0.16em]" style="color: #a8a6b3;">
+                STEP 1 OF 3 &middot; MISSION TYPE
+            </span>
+        </nav>
+
+        <div>
+            <h1 class="px-init-title">Choose your <span style="color:#ff2e88">mission</span></h1>
+            <p class="text-base sm:text-lg max-w-2xl leading-relaxed" style="color: #c9c6bd;">
+                Play the classic escape room, or pick a topic and let the whole game, quiz included, bend around what you want to learn.
+            </p>
+            <p class="font-mono text-xs mt-2" style="color: #38e1ff;">
+                QUICK TIP: Nobody sees the whole screen &mdash; talk aloud with your squad to combine clues, rules, and answers.
+            </p>
+        </div>
+
+        <div class="px-mc-cards" id="mission-cards"></div>
+
+        <section class="px-init-shell px-topic-panel" id="mission-topic-panel">
+            <div class="font-mono text-xs tracking-[0.22em] mb-3" style="color: #00e5ff;">PICK A TOPIC</div>
+            <div class="flex flex-wrap gap-2.5 items-center" id="mission-topics"></div>
+
+            <div class="mt-4 max-w-lg" id="mission-custom-box" hidden>
+                <label for="mission-custom" class="font-mono flex justify-between text-xs mb-1.5" style="color: #a8a6b3;">
+                    <span>YOUR TOPIC</span>
+                    <span id="mission-custom-n">0/40</span>
+                </label>
+                <input
+                    id="mission-custom"
+                    type="text"
+                    maxlength="40"
+                    autocomplete="off"
+                    placeholder="e.g. Photosynthesis, Operating systems, Roman Empire"
+                    class="px-init-field"
+                >
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 items-center mt-4">
+                <span class="font-mono text-xs" style="color: #a8a6b3;">QUIZ ROUNDS</span>
+                <span id="mission-rounds" class="flex flex-wrap gap-2 items-center"></span>
+            </div>
+
+            <div class="font-mono text-xs tracking-[0.22em] mt-6 mb-3" style="color: #ff2e88;">
+                HOW ONE QUESTION SPLITS ACROSS THE SQUAD
+            </div>
+            <div class="px-msplit">
+                <div class="px-mcol" style="border-color:#7fa6ee;background:#0b1a33">
+                    <div class="font-mono text-[11px] tracking-[0.16em]" style="color:#7fa6ee">ANALYST SEES &middot; THE QUESTION</div>
+                    <p id="mission-qq" class="mt-2.5 text-base sm:text-lg leading-snug"></p>
+                </div>
+                <div class="px-mcol" style="border-color:#3dff9a;background:#06140d">
+                    <div class="font-mono text-[11px] tracking-[0.16em]" style="color:#3dff9a">HACKER SEES &middot; THE CLUE</div>
+                    <p id="mission-qc" class="font-mono mt-2.5 text-sm leading-relaxed" style="color:#9ee8bd"></p>
+                </div>
+                <div class="px-mcol" style="border-color:#ffb020;background:#1a1208">
+                    <div class="font-mono text-[11px] tracking-[0.16em]" style="color:#ffb020">AGENT SEES &middot; THE ANSWERS</div>
+                    <div id="mission-opts" class="mt-2 space-y-2"></div>
+                </div>
+            </div>
+            <p class="mt-3.5 text-sm" style="color:#ffd58a" id="mission-res" role="status"></p>
+        </section>
+
+        <div class="px-mbar">
+            <span class="font-mono text-sm tracking-wider" style="color:#c9c6bd">
+                MISSION: <b id="mission-sum" style="color:#f2efe6"></b>
+            </span>
+            <a class="px-mgo" id="mission-go" href="/session/">CONTINUE &#9654;</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/mission.js' %}?v=1"></script>
+{% endblock %}

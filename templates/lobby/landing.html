@@ -8,7 +8,7 @@
 
 {% block content %}
 <div
-    x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if create_error or join_error %}true{% else %}false{% endif %})"
+    x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if open_seat or create_error or join_error %}true{% else %}false{% endif %})"
     @mousemove="onMouseMove($event)"
     @mouseleave="onMouseLeave()"
 >
@@ -49,13 +49,12 @@
             <a href="/admin/" class="px-tab" style="--tc:#ffb547">ADMIN</a>
             {% endif %}
         </div>
-        <button
-            type="button"
-            @click="scrollToSeat()"
+        <a
+            href="{% url 'mission_select' %}"
             class="px-btn px-btn-pri text-xs"
         >
             Take a seat &rarr;
-        </button>
+        </a>
     </nav>
 
     <!-- ACT 0: Hero -->
@@ -71,9 +70,9 @@
                 A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends' screens &mdash; and you can't look. Talk. Trust. Cut.
             </p>
             <div class="flex flex-wrap gap-3 mt-6">
-                <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">
+                <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">
                     Take your seat &rarr;
-                </button>
+                </a>
                 <button type="button" @click="scrollToExperiment()" class="px-btn px-btn-big">
                     Try it alone first
                 </button>
@@ -130,9 +129,9 @@
                 Ten minutes. Three screens. Nobody can see the whole truth &mdash; so you'll have to build it together.
             </p>
             <div class="flex flex-wrap justify-center gap-3">
-                <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">
+                <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">
                     Take your seat &rarr;
-                </button>
+                </a>
                 <button type="button" @click="scrollToExperiment()" class="px-btn px-btn-big">
                     Try it alone first
                 </button>
@@ -316,9 +315,9 @@
                 style="color: var(--mut);"
                 x-text="allSeen ? 'All four halves read. That is why you need three friends.' : 'Turn the panels to read the whole truth.'"
             ></span>
-            <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri">
+            <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri">
                 Take a seat &rarr;
-            </button>
+            </a>
         </div>
     </div>
 
@@ -338,141 +337,26 @@
         </div>
     </div>
 
-    <!-- Backend-Connected Session Entry (Hidden until "Take a seat" clicked) -->
-    <section id="take-a-seat" x-show="seatOpen" x-cloak class="mt-10 space-y-6">
-        <div class="flex items-center justify-between gap-4">
-            <span class="px-lbl">STEP 1 // ENTER YOUR SEAT</span>
-            <button type="button" @click="seatOpen = false" class="px-btn text-xs">Hide</button>
+    {% if active_membership %}
+    <div class="px-card mt-10 flex flex-wrap items-center justify-between gap-4" style="--c:#34f5a1">
+        <div class="space-y-1 text-xs">
+            <p class="px-lbl" style="color: var(--g);">Active Mission Seat Found</p>
+            <p class="text-sm" style="color: var(--ink);">
+                Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code }}</strong>
+                as <strong>{{ active_membership.nickname }}</strong>
+                {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
+                &middot; {{ active_membership.status }}
+            </p>
         </div>
-
-        {% if active_membership %}
-        <div class="px-card flex flex-wrap items-center justify-between gap-4" style="--c:#34f5a1">
-            <div class="space-y-1 text-xs">
-                <p class="px-lbl" style="color: var(--g);">Active Mission Seat Found</p>
-                <p class="text-sm" style="color: var(--ink);">
-                    Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code }}</strong>
-                    as <strong>{{ active_membership.nickname }}</strong>
-                    {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
-                    &middot; {{ active_membership.status }}
-                </p>
-            </div>
-            <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">
-                Return to Your Room &rarr;
-            </a>
-        </div>
-        {% endif %}
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Create Room Card -->
-            <section class="px-card space-y-5" style="--c:#34f5a1">
-                <div class="border-b border-white/10 pb-3">
-                    <h2 class="text-xl font-bold" style="color: var(--g);">Create Room</h2>
-                    <p class="text-xs mt-1" style="color: var(--mut);">Host a new mission and invite your squad.</p>
-                </div>
-
-                {% if create_error %}
-                <div class="rounded-xl border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
-                    {{ create_error }}
-                </div>
-                {% endif %}
-
-                <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
-                    {% csrf_token %}
-                    <div>
-                        <label for="create-nickname" class="block px-lbl mb-1.5">Nickname</label>
-                        <input
-                            id="create-nickname"
-                            name="nickname"
-                            type="text"
-                            required
-                            maxlength="24"
-                            x-model="nickname"
-                            placeholder="Operator handle (1-24 chars)"
-                            class="px-input"
-                        >
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="create-mode" class="block px-lbl mb-1.5">Mode</label>
-                            <select id="create-mode" name="mode" class="px-input">
-                                {% for value, label in modes %}
-                                <option value="{{ value }}">{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div>
-                            <label for="create-difficulty" class="block px-lbl mb-1.5">Difficulty</label>
-                            <select id="create-difficulty" name="difficulty" class="px-input">
-                                {% for value, label in difficulties %}
-                                <option value="{{ value }}" {% if value == "normal" %}selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="w-full px-btn px-btn-pri">
-                        Create Room &rarr;
-                    </button>
-                </form>
-            </section>
-
-            <!-- Join Room Card -->
-            <section class="px-card space-y-5" style="--c:#38e1ff">
-                <div class="border-b border-white/10 pb-3">
-                    <h2 class="text-xl font-bold" style="color: var(--cy);">Join Room</h2>
-                    <p class="text-xs mt-1" style="color: var(--mut);">Enter a 6-character room code from your host.</p>
-                </div>
-
-                {% if join_error %}
-                <div class="rounded-xl border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
-                    {{ join_error }}
-                </div>
-                {% endif %}
-
-                <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
-                    {% csrf_token %}
-                    <div>
-                        <label for="join-code" class="block px-lbl mb-1.5">Room Code</label>
-                        <input
-                            id="join-code"
-                            name="room_code"
-                            type="text"
-                            required
-                            maxlength="6"
-                            x-model="roomCode"
-                            @input="onCodeInput($event)"
-                            value="{{ prefill_code|default:'' }}"
-                            placeholder="e.g. K7M9P2"
-                            class="px-input font-mono uppercase tracking-widest"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="join-nickname" class="block px-lbl mb-1.5">Nickname</label>
-                        <input
-                            id="join-nickname"
-                            name="nickname"
-                            type="text"
-                            required
-                            maxlength="24"
-                            x-model="nickname"
-                            placeholder="Operator handle (1-24 chars)"
-                            class="px-input"
-                        >
-                    </div>
-
-                    <button type="submit" class="w-full px-btn px-btn-pri">
-                        Join Room &rarr;
-                    </button>
-                </form>
-            </section>
-        </div>
-    </section>
+        <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">
+            Return to Your Room &rarr;
+        </a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=8"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=11"></script>
 {% endblock %}

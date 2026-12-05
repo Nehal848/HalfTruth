@@ -99,11 +99,33 @@ def generate_room_code(max_attempts: int = 20) -> str:
     raise RuntimeError(f"Failed to generate a unique room code after {max_attempts} attempts.")
 
 
+def _normalize_mission(mission: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(mission, dict):
+        return {"type": "classic"}
+    m_type = str(mission.get("type", "classic")).strip().lower()
+    if m_type != "education":
+        return {"type": "classic"}
+    raw_topic = unicodedata.normalize("NFKC", str(mission.get("topic", "") or ""))
+    clean_topic = "".join(
+        ch for ch in raw_topic if unicodedata.category(ch) not in ("Cc", "Cf")
+    ).strip()[:40]
+    if not clean_topic:
+        clean_topic = "Networking"
+    try:
+        rounds = int(mission.get("rounds", 5))
+    except (TypeError, ValueError):
+        rounds = 5
+    if rounds not in (3, 5, 7):
+        rounds = 5
+    return {"type": "education", "topic": clean_topic, "rounds": rounds}
+
+
 def create_room(
     host_session_key: str,
     nickname: str,
     mode: str = cast(str, GameSession.Mode.THREE_PLAYER),
     difficulty: str = cast(str, GameSession.Difficulty.NORMAL),
+    mission: dict[str, Any] | None = None,
 ) -> tuple[GameSession, PlayerParticipant]:
     """Create a new GameSession and its host PlayerParticipant atomically."""
     if not host_session_key:
@@ -113,6 +135,7 @@ def create_room(
         raise InvalidInput(f"Invalid mode: {mode}")
     if difficulty not in GameSession.Difficulty.values:
         raise InvalidInput(f"Invalid difficulty: {difficulty}")
+    clean_mission = _normalize_mission(mission)
 
     with transaction.atomic():
         room_code = generate_room_code()
@@ -121,6 +144,7 @@ def create_room(
             mode=mode,
             difficulty=difficulty,
             host_session_key=host_session_key,
+            world_state={"mission": clean_mission},
         )
         participant = PlayerParticipant.objects.create(
             session=session,
@@ -409,6 +433,7 @@ def lobby_snapshot(session: GameSession) -> dict[str, Any]:
         "mode": session.mode,
         "status": session.status,
         "difficulty": session.difficulty,
+        "mission": (session.world_state or {}).get("mission") or {"type": "classic"},
         "roles": allowed_roles,
         "open_roles": open_roles,
         "participants": [

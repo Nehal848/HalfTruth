@@ -111,6 +111,9 @@ class _InMemoryRedisClient:
             _MEMORY_KV[key] = (str(value), exp)
             return True
 
+    def setex(self, key: str, seconds: int | float, value: Any) -> bool:
+        return self.set(key, value, ex=seconds)
+
     def delete(self, *keys: str) -> int:
         with _MEMORY_LOCK:
             removed = 0

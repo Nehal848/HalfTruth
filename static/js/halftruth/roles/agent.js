@@ -49,6 +49,14 @@ export function registerAgentRole(Alpine) {
             return Alpine.store("ht").state?.puzzles?.otp?.status === "solved";
         },
 
+        get quiz() {
+            return Alpine.store("ht").state?.puzzles?.quiz || null;
+        },
+
+        get quizSolved() {
+            return this.quiz?.status === "solved";
+        },
+
         get lockoutRemainingMs() {
             const until = this.systems?.lockout_until_ms;
             if (!until || !this.systems?.locked) {
@@ -174,6 +182,28 @@ export function registerAgentRole(Alpine) {
                 }
             } catch (_err) {
                 this.code = "";
+            }
+        },
+
+        async answerQuiz(choiceIdx) {
+            const ht = Alpine.store("ht");
+            if (
+                !this.quiz ||
+                this.quizSolved ||
+                this.isLocked ||
+                ht.controlsDisabled ||
+                ht.isBusy("answer_quiz")
+            ) {
+                return;
+            }
+            ht.playClick();
+            try {
+                const fb = await ht.act("answer_quiz", { choice: choiceIdx }, "answer_quiz");
+                if (fb?.result === "correct") {
+                    ht.playSuccess();
+                }
+            } catch (_err) {
+                // Toast handled in store
             }
         },
 

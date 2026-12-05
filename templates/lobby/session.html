@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}HalfTruth &middot; Initialize session{% endblock %}
+{% block navbar %}{% endblock %}
+{% block main_container_class %}px-wrap{% endblock %}
+
+{% block content %}
+<div
+    x-data="sessionEntryForm('{{ prefill_code|default:''|escapejs }}')"
+    class="px-mission-page"
+>
+    <div aria-hidden="true" class="px-init-scan"></div>
+    <div aria-hidden="true" class="px-init-corner-tl"></div>
+    <div aria-hidden="true" class="px-init-corner-br"></div>
+
+    <div class="relative z-[2] space-y-6">
+        <nav class="flex flex-wrap items-center justify-between gap-4">
+            <a href="{% url 'landing' %}" class="px-logo">Half<s>/</s>Truth</a>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="{% url 'mission_select' %}" class="font-mono text-xs underline" style="color: #00e5ff;">
+                    &larr; Change mission
+                </a>
+                <span class="font-mono text-xs tracking-[0.16em]" style="color: #a8a6b3;">
+                    STEP 2 OF 3 &middot; CREATE OR JOIN
+                </span>
+            </div>
+        </nav>
+
+        <div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="font-mono text-xs tracking-[0.28em]" style="color: #ff2e88;">
+                    ASYMMETRIC ESCAPE-ROOM ENGINE
+                </span>
+                <span
+                    class="font-mono text-xs px-2.5 py-1 border border-cyan-400/50 bg-cyan-950/50 text-cyan-200 uppercase"
+                    x-text="missionType === 'education' ? ('EDUCATION · ' + (missionTopic || 'NETWORKING') + ' · ' + missionRounds + ' ROUNDS') : 'CLASSIC MISSION'"
+                ></span>
+            </div>
+            <h1 class="px-init-title">Initialize <span style="color:#ff2e88">session</span></h1>
+            <p class="text-base sm:text-lg max-w-2xl leading-relaxed" style="color: #c9c6bd;">
+                Nobody holds the whole truth. Split one live mission across 3 or 4 perspectives. No account: your browser is your seat.
+            </p>
+        </div>
+
+        {% if active_membership %}
+        <div class="px-card flex flex-wrap items-center justify-between gap-4" style="--c:#34f5a1">
+            <div class="space-y-1 text-xs">
+                <p class="px-lbl" style="color: var(--g);">Active Mission Seat Found</p>
+                <p class="text-sm" style="color: var(--ink);">
+                    Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code }}</strong>
+                    as <strong>{{ active_membership.nickname }}</strong>
+                    {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
+                    &middot; {{ active_membership.status }}
+                </p>
+            </div>
+            <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">
+                Return to Your Room &rarr;
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="px-init-split">
+            <!-- Create Room Card -->
+            <section
+                class="px-init-card px-init-create"
+                :style="seatSide === 'join' ? 'opacity: 0.55' : 'opacity: 1'"
+            >
+                <div>
+                    <h2 class="text-2xl font-bold" style="color: #3dff9a;">Create Room</h2>
+                    <p class="text-sm mt-1" style="color: #a8a6b3;">Host a new mission and invite your squad.</p>
+                </div>
+
+                {% if create_error %}
+                <div role="alert" class="border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
+                    {{ create_error }}
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'room_create' %}" @submit="saveNickname()" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="mode" :value="createMode">
+                    <input type="hidden" name="difficulty" :value="createDifficulty">
+                    <input type="hidden" name="mission_type" :value="missionType">
+                    <input type="hidden" name="mission_topic" :value="missionTopic">
+                    <input type="hidden" name="mission_rounds" :value="missionRounds">
+
+                    <div>
+                        <label for="create-nickname" class="font-mono flex justify-between text-xs mb-1.5" style="color: #a8a6b3;">
+                            <span>NICKNAME</span>
+                            <span x-text="nickname.length + '/24'">0/24</span>
+                        </label>
+                        <input
+                            id="create-nickname"
+                            name="nickname"
+                            type="text"
+                            required
+                            maxlength="24"
+                            x-model="nickname"
+                            @focus="seatSide = 'create'"
+                            placeholder="Operator handle"
+                            autocomplete="off"
+                            class="px-init-field"
+                        >
+                    </div>
+
+                    <div class="flex flex-wrap gap-4">
+                        <div>
+                            <div class="font-mono text-xs mb-1.5" style="color: #a8a6b3;">MODE</div>
+                            <div class="flex gap-1.5">
+                                {% for value, label in modes %}
+                                <button
+                                    type="button"
+                                    @click="createMode = '{{ value }}'; seatSide = 'create'"
+                                    class="px-init-chip"
+                                    :class="{ 'on': createMode === '{{ value }}' }"
+                                >
+                                    {{ label }}
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="font-mono text-xs mb-1.5" style="color: #a8a6b3;">DIFFICULTY</div>
+                            <div class="flex gap-1.5">
+                                {% for value, label in difficulties %}
+                                <button
+                                    type="button"
+                                    @click="createDifficulty = '{{ value }}'; seatSide = 'create'"
+                                    class="px-init-chip"
+                                    :class="{ 'on': createDifficulty === '{{ value }}' }"
+                                >
+                                    {{ label }}
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="px-init-submit"
+                        :class="{ 'ready-create': nickname.trim().length >= 1 && nickname.trim().length <= 24 }"
+                    >
+                        CREATE ROOM
+                    </button>
+                </form>
+            </section>
+
+            <div aria-hidden="true" class="px-init-or font-mono">OR</div>
+
+            <!-- Join Room Card -->
+            <section
+                class="px-init-card px-init-join"
+                :style="seatSide === 'create' ? 'opacity: 0.55' : 'opacity: 1'"
+            >
+                <div>
+                    <h2 class="text-2xl font-bold" style="color: #5aa9ff;">Join Room</h2>
+                    <p class="text-sm mt-1" style="color: #a8a6b3;">Enter a 6-character room code from your host.</p>
+                </div>
+
+                {% if join_error %}
+                <div role="alert" class="border border-rose-500/60 bg-rose-950/60 text-rose-200 text-xs px-3 py-2">
+                    {{ join_error }}
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'room_join' %}" @submit="saveNickname()" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label for="join-code" class="font-mono flex justify-between text-xs mb-1.5" style="color: #a8a6b3;">
+                            <span>ROOM CODE</span>
+                            <span x-text="roomCode.length + '/6'">0/6</span>
+                        </label>
+                        <input
+                            id="join-code"
+                            name="room_code"
+                            type="text"
+                            required
+                            maxlength="6"
+                            x-model="roomCode"
+                            @focus="seatSide = 'join'"
+                            @input="onCodeInput($event)"
+                            value="{{ prefill_code|default:'' }}"
+                            placeholder="K7M9P2"
+                            autocomplete="off"
+                            class="px-init-field font-mono uppercase tracking-[0.35em]"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="join-nickname" class="font-mono flex justify-between text-xs mb-1.5" style="color: #a8a6b3;">
+                            <span>NICKNAME</span>
+                            <span x-text="nickname.length + '/24'">0/24</span>
+                        </label>
+                        <input
+                            id="join-nickname"
+                            name="nickname"
+                            type="text"
+                            required
+                            maxlength="24"
+                            x-model="nickname"
+                            @focus="seatSide = 'join'"
+                            placeholder="Operator handle"
+                            autocomplete="off"
+                            class="px-init-field"
+                        >
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="px-init-submit"
+                        :class="{ 'ready-join': roomCode.length === 6 && nickname.trim().length >= 1 && nickname.trim().length <= 24 }"
+                    >
+                        JOIN ROOM
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <p role="status" class="text-sm" style="color: #c9c6bd;">
+            Pick a side. The other one fades while you type.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/session_entry.js' %}?v=1"></script>
+{% endblock %}

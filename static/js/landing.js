@@ -28,6 +28,12 @@ document.addEventListener("alpine:init", () => {
         nickname: "",
         roomCode: "",
         seatOpen: false,
+        seatSide: "",
+        createMode: "3P",
+        createDifficulty: "normal",
+        missionType: "classic",
+        missionTopic: "",
+        missionRounds: 5,
         introOpen: false,
         revealedWord: true,
         introLines: [],
@@ -55,6 +61,16 @@ document.addEventListener("alpine:init", () => {
             } catch (_err) {
                 // Ignore storage errors
             }
+            try {
+                const rawMission = JSON.parse(window.sessionStorage.getItem("halftruth_mission") || "{}").mission;
+                if (rawMission && rawMission.type === "education") {
+                    this.missionType = "education";
+                    this.missionTopic = String(rawMission.topic || "Networking").slice(0, 40);
+                    this.missionRounds = [3, 5, 7].includes(Number(rawMission.rounds)) ? Number(rawMission.rounds) : 5;
+                }
+            } catch (_err) {
+                // Ignore storage errors
+            }
             this.roomCode = this.sanitizeCode(initialCode || "");
             if (hasFormFocus || this.roomCode) {
                 this.seatOpen = true;
@@ -73,7 +89,29 @@ document.addEventListener("alpine:init", () => {
             window.addEventListener("scroll", () => this.onScroll(), { passive: true });
             this.$nextTick(() => {
                 this.onScroll();
+                this.setupScrollReveal();
                 this.initThreeBomb();
+            });
+        },
+
+        setupScrollReveal() {
+            const targets = document.querySelectorAll(
+                ".px-act:not(:first-of-type) .px-actin, #tz, .px-stage, .px-bar2, .px-steps > div"
+            );
+            if (!targets.length || !window.IntersectionObserver) {
+                return;
+            }
+            const io = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        entry.target.classList.toggle("px-in", entry.isIntersecting);
+                    });
+                },
+                { threshold: 0.12 }
+            );
+            targets.forEach((el) => {
+                el.classList.add("px-rv");
+                io.observe(el);
             });
         },
 
@@ -149,6 +187,20 @@ document.addEventListener("alpine:init", () => {
             const lastBottom = acts[4].getBoundingClientRect().bottom + window.scrollY;
             const dist = lastBottom - window.scrollY - window.innerHeight * 0.15;
             this.bombFade = Math.max(0, Math.min(1, dist / (window.innerHeight * 0.6)));
+
+            const stage = document.querySelector(".px-stage");
+            if (stage) {
+                const rect = stage.getBoundingClientRect();
+                const vh = window.innerHeight;
+                if (rect.top < vh * 0.85 && rect.bottom > vh * 0.15) {
+                    const progress = Math.max(0, Math.min(0.999, (vh * 0.85 - rect.top) / (vh * 0.7 + rect.height)));
+                    const targetIdx = Math.floor(progress * 4);
+                    if (targetIdx !== this._lastScrollIdx) {
+                        this._lastScrollIdx = targetIdx;
+                        this.pick(targetIdx);
+                    }
+                }
+            }
         },
 
         showOrbToast(msg) {

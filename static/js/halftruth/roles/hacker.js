@@ -15,7 +15,10 @@ export function registerHackerRole(Alpine) {
         _prevCommsOnline: null,
 
         init() {
-            this.appendLine("sys", "PARALLAX NODE TERMINAL v4.0 — Type `help` to begin.");
+            this.appendLine(
+                "sys",
+                "HALFTRUTH NODE TERMINAL — Type diag, scan, or help below (or click a Quick Command button)."
+            );
             this.$watch("$store.ht.state?.systems?.comms_online", (online) => {
                 if (online === false && this._prevCommsOnline !== false) {
                     this.appendLine("err", "Comms offline — ask your coordinator for more signal");
@@ -96,6 +99,11 @@ export function registerHackerRole(Alpine) {
                 this.historyIdx = -1;
                 this.input = "";
             }
+        },
+
+        async runQuick(cmd) {
+            this.input = cmd;
+            await this.submit();
         },
 
         async submit() {

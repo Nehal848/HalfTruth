@@ -6,6 +6,8 @@ from . import views
 
 urlpatterns = [
     path("", views.landing, name="landing"),
+    path("mission/", views.mission_select, name="mission_select"),
+    path("session/", views.session_entry, name="session_entry"),
     path("how-to-play/", views.how_to_play, name="how_to_play"),
     path("room/create/", views.room_create, name="room_create"),
     path("room/join/", views.room_join, name="room_join"),

@@ -49,7 +49,7 @@
         <div
             x-ref="scrollback"
             aria-live="polite"
-            class="p-4 h-72 sm:h-80 overflow-y-auto space-y-1.5 text-xs sm:text-sm bg-black font-mono"
+            class="p-4 h-48 sm:h-56 overflow-y-auto space-y-1.5 text-xs sm:text-sm bg-black font-mono"
         >
             <template x-for="line in lines" :key="line.id">
                 <p
@@ -65,33 +65,78 @@
             </template>
         </div>
 
-        <!-- Prompt Input -->
-        <form @submit.prevent="submit()" class="border-t border-emerald-900/70 bg-neutral-950 px-3 py-2.5 flex items-center gap-2">
-            <label for="hacker-cli-input" class="text-xs sm:text-sm text-emerald-400 font-bold shrink-0">
-                halftruth@node:~$
-            </label>
-            <input
-                id="hacker-cli-input"
-                type="text"
-                x-model="input"
-                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
-                @keydown.tab.prevent="autocomplete()"
-                @keydown.arrow-up.prevent="historyUp()"
-                @keydown.arrow-down.prevent="historyDown()"
-                autocomplete="off"
-                autocapitalize="none"
-                spellcheck="false"
-                placeholder="help | diag | scan"
-                class="flex-1 min-w-0 bg-transparent text-emerald-200 placeholder-emerald-900 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1.5 py-1 disabled:opacity-40"
-            >
-            <button
-                type="submit"
-                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd') || !input.trim()"
-                class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-neutral-950 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            >
-                Run
-            </button>
-        </form>
+        <!-- Prompt Input + Quick Commands -->
+        <div class="border-t border-emerald-800/80 bg-neutral-950 px-3 py-3 space-y-2.5">
+            <form @submit.prevent="submit()" class="flex items-center gap-2">
+                <label for="hacker-cli-input" class="text-xs sm:text-sm text-emerald-400 font-bold shrink-0">
+                    halftruth@node:~$
+                </label>
+                <input
+                    id="hacker-cli-input"
+                    type="text"
+                    autofocus
+                    x-model="input"
+                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                    @keydown.tab.prevent="autocomplete()"
+                    @keydown.arrow-up.prevent="historyUp()"
+                    @keydown.arrow-down.prevent="historyDown()"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="Type diag, scan, or help here…"
+                    class="flex-1 min-w-0 bg-neutral-900 border-2 border-emerald-500/70 focus:border-emerald-300 text-emerald-100 placeholder-emerald-400/60 text-xs sm:text-sm focus:outline-none rounded-lg px-3 py-2 disabled:opacity-40"
+                >
+                <button
+                    type="submit"
+                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd') || !input.trim()"
+                    class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-neutral-950 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                >
+                    Run
+                </button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Quick Commands:</span>
+                <button
+                    type="button"
+                    @click="runQuick('diag')"
+                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                    class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                    :class="priv.revealed?.serial
+                        ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
+                        : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                >
+                    <span x-text="priv.revealed?.serial ? 'diag ✓ (Serial)' : 'diag (Reveal Serial)'"></span>
+                </button>
+                <button
+                    type="button"
+                    @click="runQuick('scan')"
+                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                    class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                    :class="priv.revealed?.feed
+                        ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
+                        : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                >
+                    <span x-text="priv.revealed?.feed ? 'scan ✓ (Feed)' : 'scan (Capture Feed)'"></span>
+                </button>
+                <button
+                    type="button"
+                    @click="runQuick('help')"
+                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                    class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 font-mono text-xs disabled:opacity-40"
+                >
+                    help
+                </button>
+                <button
+                    type="button"
+                    @click="runQuick('clear')"
+                    :disabled="$store.ht.controlsDisabled || isLocked"
+                    class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 font-mono text-xs disabled:opacity-40"
+                >
+                    clear
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Revealed Telemetry Panel -->
@@ -114,11 +159,42 @@
                 </template>
             </div>
             <template x-if="priv.revealed?.feed && priv.feed">
-                <pre class="text-xs text-emerald-300 bg-neutral-950 border border-emerald-950 rounded p-2.5 overflow-x-auto select-text" x-text="priv.feed"></pre>
+                <div class="space-y-1.5">
+                    <pre class="text-xs text-emerald-300 bg-neutral-950 border border-emerald-950 rounded p-2.5 overflow-x-auto select-text" x-text="priv.feed"></pre>
+                    <p class="font-sans text-[11px] text-emerald-400/80">
+                        OTP Tip: Find the line with <code class="font-mono">30–39</code> bytes (<code class="font-mono">30</code>=0, <code class="font-mono">31</code>=1 … <code class="font-mono">39</code>=9). Read <strong>HDR</strong> + those 6 digits to your Analyst.
+                    </p>
+                </div>
             </template>
             <template x-if="!priv.revealed?.feed">
                 <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
             </template>
         </div>
     </div>
+
+    <!-- Education Mode Quiz Clue (Only shown in Education Mode) -->
+    <template x-if="puzzles.quiz">
+        <div class="bg-black border border-cyan-800/80 rounded-lg p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs uppercase tracking-widest text-cyan-400">
+                    Education Quiz Clue &middot; <span x-text="puzzles.quiz.topic"></span>
+                </h2>
+                <span
+                    class="px-2 py-0.5 rounded border text-[11px] font-bold uppercase"
+                    :class="puzzles.quiz.status === 'solved'
+                        ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
+                        : 'bg-cyan-950 text-cyan-300 border-cyan-700'"
+                    x-text="puzzles.quiz.status === 'solved'
+                        ? 'QUIZ SOLVED'
+                        : ('ROUND ' + (puzzles.quiz.current_round + 1) + ' / ' + puzzles.quiz.rounds)"
+                ></span>
+            </div>
+            <template x-if="puzzles.quiz.status !== 'solved' && puzzles.quiz.clue">
+                <p class="text-sm text-emerald-300 font-sans leading-relaxed" x-text="puzzles.quiz.clue"></p>
+            </template>
+            <template x-if="puzzles.quiz.status === 'solved'">
+                <p class="text-xs text-emerald-400">All quiz rounds solved!</p>
+            </template>
+        </div>
+    </template>
 </div>

@@ -101,7 +101,14 @@ export function registerAnalystRole(Alpine) {
         },
 
         switchTabKey(direction) {
-            const order = this.opsManual ? ["wires", "otp", "ops", "notes"] : ["wires", "otp", "notes"];
+            const order = ["wires", "otp"];
+            if (this.opsManual) {
+                order.push("ops");
+            }
+            if (this.puzzles.quiz) {
+                order.push("quiz");
+            }
+            order.push("notes");
             const idx = order.indexOf(this.activeTab);
             const next = (idx + direction + order.length) % order.length;
             this.activeTab = order[next];

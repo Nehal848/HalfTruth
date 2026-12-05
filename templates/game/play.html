@@ -13,7 +13,7 @@
 {% endblock %}
 
 {% block navbar %}{% endblock %}
-{% block main_container_class %}w-full max-w-7xl mx-auto px-3 sm:px-6 py-4{% endblock %}
+{% block main_container_class %}w-full max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-20 lg:pb-4{% endblock %}
 
 {% block content %}
 {{ bootstrap|json_script:"ht-bootstrap" }}
@@ -64,7 +64,7 @@
 
     <!-- Main Role Area + Sidebar -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <section class="lg:col-span-8 min-w-0">
+        <section id="ht-role-main" class="lg:col-span-8 min-w-0">
             {% include "game/_role_hints.html" %}
             {% include role_template %}
         </section>
@@ -82,6 +82,7 @@
         </div>
 
         <aside
+            id="ht-sidebar-aside"
             class="lg:col-span-4 space-y-4 lg:block"
             :class="$store.ht.drawerOpen ? 'block' : 'hidden lg:block'"
         >
@@ -111,6 +112,24 @@
             {% include "game/_events.html" %}
         </aside>
     </div>
+
+    <!-- Mobile Sticky Bottom Quick-Bar -->
+    <nav aria-label="Mobile quick navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-neutral-950/95 backdrop-blur border-t border-neutral-800 px-3 py-2 flex items-center justify-around gap-2">
+        <button
+            type="button"
+            @click="$store.ht.drawerOpen = false; document.getElementById('ht-role-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+            class="flex-1 py-2 px-3 rounded text-xs font-semibold uppercase tracking-wider border border-neutral-700 bg-neutral-900 text-neutral-100"
+        >
+            Controls
+        </button>
+        <button
+            type="button"
+            @click="$store.ht.drawerOpen = true; $nextTick(() => document.getElementById('ht-sidebar-aside')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
+            class="flex-1 py-2 px-3 rounded text-xs font-semibold uppercase tracking-wider border border-cyan-500/40 bg-cyan-950/60 text-cyan-200"
+        >
+            Team &amp; Events
+        </button>
+    </nav>
 
     <!-- Toasts -->
     <div

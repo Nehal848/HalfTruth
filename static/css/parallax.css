@@ -562,10 +562,10 @@
 
 .px-stage {
   position: relative;
-  height: 460px;
+  height: 410px;
   perspective: 1500px;
   perspective-origin: 50% 35%;
-  margin-top: 10px;
+  margin-top: 8px;
   overflow: hidden;
 }
 
@@ -578,11 +578,11 @@
 
 .px-pn {
   position: absolute;
-  top: 8px;
+  top: 6px;
   left: 50%;
-  margin-left: -165px;
-  width: 330px;
-  height: 430px;
+  margin-left: -155px;
+  width: 310px;
+  height: 388px;
   transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.9s;
   transform-style: preserve-3d;
   text-align: left;
@@ -742,8 +742,8 @@
 }
 
 .px-act[data-px-act="0"] {
-  min-height: calc(100vh - 104px);
-  padding: 20px 0 70px;
+  min-height: calc(100vh - 92px);
+  padding: 12px 0 54px;
 }
 
 .px-act {
@@ -836,8 +836,8 @@
 }
 
 .px-init-title {
-  margin: 10px 0 8px;
-  font-size: clamp(36px, 5.5vw, 72px);
+  margin: 8px 0 6px;
+  font-size: clamp(32px, 4.6vw, 60px);
   font-weight: 800;
   line-height: 0.96;
   letter-spacing: -0.04em;
@@ -1015,7 +1015,7 @@
 
 .px-mc-i {
   display: block;
-  padding: 28px;
+  padding: 22px;
   clip-path: polygon(0 0, calc(100% - 27px) 0, 100% 27px, 100% 100%, 27px 100%, 0 calc(100% - 27px));
 }
 
@@ -1028,10 +1028,10 @@
 
 .px-mc-name {
   display: block;
-  font-size: 42px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .px-mc-desc {
@@ -1151,8 +1151,8 @@
   background: rgba(7, 7, 11, 0.7);
   backdrop-filter: blur(18px);
   border: 1px solid var(--line);
-  border-radius: 28px;
-  padding: 30px 34px;
+  border-radius: 26px;
+  padding: 24px 28px;
   box-shadow: 0 30px 70px -30px #000;
 }
 
@@ -1185,7 +1185,7 @@
 .px-cue {
   position: absolute;
   left: 0;
-  bottom: 24px;
+  bottom: 14px;
   font-weight: 700;
   font-size: 11px;
   letter-spacing: 0.3em;
@@ -1239,12 +1239,12 @@
 
 /* Compact Single-Screen Lobby Layout */
 .px-lobby-wrap {
-  padding-top: 10px;
-  padding-bottom: 24px;
+  padding-top: 8px;
+  padding-bottom: 16px;
 }
 
 .px-lobby-compact .px-card {
-  padding: 14px 18px;
+  padding: 12px 16px;
   border-radius: 20px;
 }
 
@@ -1254,9 +1254,9 @@
 }
 
 .px-lobby-compact .px-role-card {
-  min-height: 140px;
-  padding: 14px 16px;
-  border-radius: 20px;
+  min-height: 126px;
+  padding: 12px 14px;
+  border-radius: 18px;
 }
 
 .px-lobby-compact .px-who {

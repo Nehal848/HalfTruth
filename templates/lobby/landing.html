@@ -139,15 +139,24 @@
         </div>
     </section>
 
-    <!-- Experiment 01: Solo Wire Teaser -->
+    <!-- Experiment 01: Solo Wire Practice -->
     <section id="tz" class="px-card" style="--c:#ff5d8f; margin-top: 44px;">
-        <div class="px-lbl">EXPERIMENT 01 &middot; TRY IT ALONE</div>
+        <div class="px-lbl">EXPERIMENT 01 &middot; 10-SECOND PRACTICE</div>
         <h2 class="text-2xl font-extrabold" style="color: var(--ink); margin-top: 8px;">Cut the right wire.</h2>
-        <p class="text-sm" style="color: var(--mut); margin-top: 6px;">
-            Rule: <span class="font-mono px-redact">IF THE SERIAL IS ODD</span> and there are
-            <span class="font-mono px-redact">TWO RED</span>, cut the
-            <span class="font-mono px-redact">WIRE</span>. Good luck.
+        <p class="text-sm leading-relaxed" style="color: #d6d6e6; margin-top: 6px;">
+            In a real match, each teammate only sees one piece. Here&rsquo;s all 3 pieces together so you can practice:
         </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-xs">
+            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-emerald-300 font-bold">1. Hacker Sees (Serial)</div>
+                <div class="font-mono text-base font-bold text-white mt-1">KT-4821 <span class="text-xs font-normal text-emerald-300">(last digit 1 = ODD)</span></div>
+            </div>
+            <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-3">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-bold">2. Analyst Sees (Rule)</div>
+                <div class="text-sm text-sky-100 mt-1">If serial is <strong>ODD</strong>, cut the <strong>BLUE wire</strong> (Wire 2).</div>
+            </div>
+        </div>
 
         <template x-if="tzState !== 'done'">
             <div class="mt-4">
@@ -159,19 +168,19 @@
                         @click="startExperiment()"
                         class="px-btn text-xs"
                     >
-                        Arm 10s Test
+                        Start 10s Timer
                     </button>
-                    <span class="px-lbl" x-show="tzState === 'run'">CLOCK RUNNING &mdash; CHOOSE A WIRE</span>
+                    <span class="px-lbl" x-show="tzState === 'run'">CLOCK RUNNING &mdash; TAP THE BLUE WIRE (WIRE 2)</span>
                 </div>
                 <div class="px-tz-wires">
-                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
-                        <i style="background:#ff4d6d;box-shadow:0 0 22px #ff4d6d99"></i>WIRE 1
+                    <button type="button" @click="pickExperimentWire(1)" class="px-tz-btn">
+                        <i style="background:#ff4d6d;box-shadow:0 0 22px #ff4d6d99"></i>WIRE 1 &middot; RED
                     </button>
-                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
-                        <i style="background:#7da2ff;box-shadow:0 0 22px #7da2ff99"></i>WIRE 2
+                    <button type="button" @click="pickExperimentWire(2)" class="px-tz-btn">
+                        <i style="background:#7da2ff;box-shadow:0 0 22px #7da2ff99"></i>WIRE 2 &middot; BLUE
                     </button>
-                    <button type="button" @click="pickExperimentWire()" class="px-tz-btn">
-                        <i style="background:#f2efe6;box-shadow:0 0 22px #f2efe699"></i>WIRE 3
+                    <button type="button" @click="pickExperimentWire(3)" class="px-tz-btn">
+                        <i style="background:#f2efe6;box-shadow:0 0 22px #f2efe699"></i>WIRE 3 &middot; WHITE
                     </button>
                 </div>
             </div>
@@ -180,14 +189,10 @@
         <template x-if="tzState === 'done'">
             <div class="text-center py-4 space-y-4">
                 <div class="font-mono font-bold text-5xl sm:text-6xl px-grad-pk" x-text="tzOutcome"></div>
-                <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: var(--mut);">
-                    The serial number was on the <strong style="color:var(--g)">Hacker's</strong> screen.
-                    The rule was in the <strong style="color:var(--b)">Analyst's</strong> manual.
-                    The wires were in <strong style="color:var(--a)">your</strong> hands. You needed them.
-                </p>
+                <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: #d6d6e6;" x-text="tzMessage"></p>
                 <div class="flex flex-wrap justify-center gap-3">
                     <button type="button" @click="resetExperiment()" class="px-btn">Try again</button>
-                    <button type="button" @click="scrollToSeat()" class="px-btn px-btn-pri px-btn-big">Find your squad &rarr;</button>
+                    <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">Find your squad &rarr;</a>
                 </div>
             </div>
         </template>
@@ -226,9 +231,9 @@
                     role="button"
                     tabindex="0"
                     :aria-label="panel.name"
-                    @click="go(panel.index)"
-                    @keydown.enter.prevent="go(panel.index)"
-                    @keydown.space.prevent="go(panel.index)"
+                    @click="panel.index === idx ? next() : go(panel.index)"
+                    @keydown.enter.prevent="panel.index === idx ? next() : go(panel.index)"
+                    @keydown.space.prevent="panel.index === idx ? next() : go(panel.index)"
                     class="px-pn"
                     :style="`transform:${panel.tf};opacity:${panel.op};z-index:${panel.z}`"
                 >
@@ -293,7 +298,6 @@
 
     <div class="flex justify-center items-center gap-4 mt-2">
         <button type="button" @click="prev()" aria-label="Previous half" class="px-btn">&larr;</button>
-        <span class="px-lbl text-center">DRAG MOUSE &middot; TAP A PANEL</span>
         <button type="button" @click="next()" aria-label="Next half" class="px-btn">&rarr;</button>
     </div>
 
@@ -358,5 +362,5 @@
 
 {% block scripts %}
 <script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=11"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=15"></script>
 {% endblock %}

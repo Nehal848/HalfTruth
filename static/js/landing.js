@@ -44,12 +44,14 @@ document.addEventListener("alpine:init", () => {
         tzState: "idle",
         tzTimer: 10,
         tzOutcome: "",
+        tzMessage: "",
         idx: 0,
         seen: [0],
         mx: 0,
         my: 0,
         _devInterval: null,
         _tzInterval: null,
+        _carouselInterval: null,
         _introTimers: [],
 
         init() {
@@ -86,6 +88,9 @@ document.addEventListener("alpine:init", () => {
             this._devInterval = setInterval(() => {
                 this.devSeconds = this.devSeconds <= 0 ? 599 : this.devSeconds - 1;
             }, 1000);
+            this._carouselInterval = setInterval(() => {
+                this.next();
+            }, 4000);
             window.addEventListener("scroll", () => this.onScroll(), { passive: true });
             this.$nextTick(() => {
                 this.onScroll();
@@ -230,28 +235,35 @@ document.addEventListener("alpine:init", () => {
             r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             r.setSize(W, H);
             r.toneMapping = T.ACESFilmicToneMapping;
-            r.toneMappingExposure = 0.9;
+            r.toneMappingExposure = 1.1;
             r.outputEncoding = T.sRGBEncoding;
             el.appendChild(r.domElement);
 
             const sc = new T.Scene();
             const cam = new T.PerspectiveCamera(38, W / H, 0.1, 100);
-            cam.position.set(0, 0, 9.8);
-            sc.add(new T.AmbientLight(0xffffff, 0.18));
+            cam.position.set(0, 0, 10.8);
+            sc.add(new T.AmbientLight(0xdbeafe, 0.32));
+
+            const keyLight = new T.DirectionalLight(0xffffff, 1.15);
+            keyLight.position.set(5, 9, 6);
+            sc.add(keyLight);
+            const rimLight = new T.DirectionalLight(0x7da2ff, 0.6);
+            rimLight.position.set(-6, 4, -5);
+            sc.add(rimLight);
 
             {
                 const es = new T.Scene();
-                es.background = new T.Color(0x0a0a14);
+                es.background = new T.Color(0x0a0d16);
                 [
-                    [0xff5d8f, -6, 3, 2],
-                    [0x34f5a1, 6, 2, 3],
-                    [0x7da2ff, 0, 6, -4],
+                    [0xff5d8f, -6, 4, 3],
+                    [0x34f5a1, 6, 3, 3],
+                    [0x7da2ff, 0, 7, -4],
                     [0xffffff, 0, -2, 8],
-                    [0xffb547, -4, -3, -5],
+                    [0xffb547, -4, -2, -5],
                 ].forEach(([c, x, y, z]) => {
                     const m = new T.Mesh(
                         new T.BoxGeometry(6, 2.2, 0.2),
-                        new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(2.6) })
+                        new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(2.4) })
                     );
                     m.position.set(x, y, z);
                     m.lookAt(0, 0, 0);
@@ -260,335 +272,460 @@ document.addEventListener("alpine:init", () => {
                 sc.environment = new T.PMREMGenerator(r).fromScene(es, 0.04).texture;
             }
 
-            const RC = [0x34f5a1, 0x7da2ff, 0xffb547];
-            const G = new T.Group();
-            const Rg = new T.Group();
-            sc.add(G, Rg);
-            const P = (ph, th, R) =>
-                new T.Vector3(-R * Math.cos(ph) * Math.sin(th), R * Math.cos(th), R * Math.sin(ph) * Math.sin(th));
-            const tube = (pts, rad, col, par) => {
-                par.add(
-                    new T.Mesh(
-                        new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 2, rad, 6),
-                        new T.MeshBasicMaterial({ color: col, toneMapped: false })
-                    )
-                );
-            };
-            const R0 = 1.7;
-            const gap = 0.05;
-            const L3 = (Math.PI * 2) / 3;
-            const WG = [];
-            const arc = (ps, pl, th, R) => Array.from({ length: 21 }, (_, k) => P(ps + (pl * k) / 20, th, R));
+            const world = new T.Group();
+            sc.add(world);
 
-            RC.forEach((c, i) => {
-                const wg = new T.Group();
-                const ps = i * L3 + gap;
-                const pl = L3 - 2 * gap;
-                const pe = ps + pl;
-                const shell = new T.Mesh(
-                    new T.SphereGeometry(R0, 44, 30, ps, pl),
-                    new T.MeshStandardMaterial({
-                        color: 0x0e0e15,
-                        metalness: 0.85,
-                        roughness: 0.5,
-                        envMapIntensity: 0.45,
-                        side: T.DoubleSide,
-                        emissive: c,
-                        emissiveIntensity: 0,
-                    })
-                );
-                wg.add(shell);
-                wg.add(
-                    new T.Mesh(
-                        new T.SphereGeometry(R0 - 0.1, 32, 24, ps, pl),
-                        new T.MeshBasicMaterial({
-                            color: c,
-                            side: T.BackSide,
-                            transparent: true,
-                            opacity: 0.18,
-                            toneMapped: false,
-                        })
-                    )
-                );
-                const mer = (ph) => Array.from({ length: 21 }, (_, k) => P(ph, (k / 20) * Math.PI, R0 + 0.01));
-                tube(mer(ps), 0.035, c, wg);
-                tube(mer(pe), 0.035, c, wg);
-                tube(arc(ps, pl, Math.PI / 2, R0 + 0.02), 0.05, c, wg);
-                [Math.PI / 3, (2 * Math.PI) / 3].forEach((th) => tube(arc(ps, pl, th, R0 + 0.012), 0.012, 0x6a6a7e, wg));
-                const pm = ps + pl / 2;
-                wg.userData = { d: new T.Vector3(-Math.cos(pm), 0, Math.sin(pm)), shell };
-                G.add(wg);
-                WG.push(wg);
+            // 1. Tactical Floor Grid
+            const grid = new T.GridHelper(13, 18, 0x334155, 0x161e2e);
+            grid.position.y = -1.25;
+            grid.material.transparent = true;
+            grid.material.opacity = 0.45;
+            world.add(grid);
+
+            // 2. Octagonal Tactical Table + Pedestal
+            const darkMetal = new T.MeshStandardMaterial({
+                color: 0x141a29,
+                metalness: 0.88,
+                roughness: 0.34,
+                envMapIntensity: 1.1,
+            });
+            const slateMetal = new T.MeshStandardMaterial({
+                color: 0x1e293b,
+                metalness: 0.78,
+                roughness: 0.38,
+                envMapIntensity: 1.0,
             });
 
+            const tableTop = new T.Mesh(new T.CylinderGeometry(3.05, 3.12, 0.22, 8), darkMetal);
+            tableTop.position.y = -0.15;
+            tableTop.rotation.y = Math.PI / 8;
+            world.add(tableTop);
+
+            const tableRim = new T.Mesh(
+                new T.TorusGeometry(3.08, 0.025, 8, 8),
+                new T.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.65 })
+            );
+            tableRim.rotation.x = Math.PI / 2;
+            tableRim.rotation.z = Math.PI / 8;
+            tableRim.position.y = -0.04;
+            world.add(tableRim);
+
+            const pedestal = new T.Mesh(new T.CylinderGeometry(0.95, 1.25, 1.05, 8), slateMetal);
+            pedestal.position.y = -0.75;
+            pedestal.rotation.y = Math.PI / 8;
+            world.add(pedestal);
+
+            // 3. Central Pulsing Bomb Core + Orbiting Rings
+            const corePedestal = new T.Mesh(new T.CylinderGeometry(0.62, 0.74, 0.22, 8), slateMetal);
+            corePedestal.position.y = 0.06;
+            world.add(corePedestal);
+
             const core = new T.Mesh(
-                new T.IcosahedronGeometry(0.85, 2),
+                new T.IcosahedronGeometry(0.36, 2),
                 new T.MeshStandardMaterial({
                     color: 0xff5d8f,
                     emissive: 0xff2d6f,
-                    emissiveIntensity: 0.95,
-                    roughness: 0.3,
+                    emissiveIntensity: 1.05,
+                    metalness: 0.25,
+                    roughness: 0.25,
                     toneMapped: false,
                 })
             );
-            G.add(core);
-            const cw = new T.Mesh(
-                new T.IcosahedronGeometry(1.12, 1),
-                new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.22, toneMapped: false })
-            );
-            G.add(cw);
-            const cl = new T.PointLight(0xff3d7f, 2.2, 8);
-            G.add(cl);
+            core.position.y = 0.68;
+            world.add(core);
 
-            const gc = document.createElement("canvas");
-            gc.width = gc.height = 128;
+            const coreCage = new T.Mesh(
+                new T.IcosahedronGeometry(0.5, 1),
+                new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.22 })
+            );
+            coreCage.position.y = 0.68;
+            world.add(coreCage);
+
+            const coreLight = new T.PointLight(0xff3d7f, 2.8, 9);
+            coreLight.position.set(0, 0.85, 0);
+            world.add(coreLight);
+
+            const ring1 = new T.Mesh(
+                new T.TorusGeometry(0.76, 0.018, 8, 64),
+                new T.MeshBasicMaterial({ color: 0xff5d8f, toneMapped: false })
+            );
+            ring1.position.y = 0.68;
+            ring1.rotation.x = 1.15;
+            world.add(ring1);
+
+            const ring2 = new T.Mesh(
+                new T.TorusGeometry(0.92, 0.014, 8, 64),
+                new T.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.7, toneMapped: false })
+            );
+            ring2.position.y = 0.68;
+            ring2.rotation.y = 0.9;
+            ring2.rotation.x = -0.8;
+            world.add(ring2);
+
+            // 4. Four Translucent Glass Privacy Dividers
+            const glassMat = new T.MeshStandardMaterial({
+                color: 0x94a3b8,
+                metalness: 0.15,
+                roughness: 0.12,
+                transparent: true,
+                opacity: 0.16,
+                side: T.DoubleSide,
+            });
+            for (let i = 0; i < 4; i++) {
+                const ang = Math.PI / 4 + (i * Math.PI) / 2;
+                const pane = new T.Mesh(new T.BoxGeometry(0.04, 0.92, 2.15), glassMat);
+                pane.position.set(Math.sin(ang) * 1.85, 0.42, Math.cos(ang) * 1.85);
+                pane.rotation.y = ang;
+                world.add(pane);
+
+                const edge = new T.Mesh(
+                    new T.BoxGeometry(0.05, 0.03, 2.15),
+                    new T.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.55 })
+                );
+                edge.position.set(Math.sin(ang) * 1.85, 0.88, Math.cos(ang) * 1.85);
+                edge.rotation.y = ang;
+                world.add(edge);
+            }
+
+            // 5. Four Realistic Animated Role Stations (distinct role-colored suits, visors & props)
+            const STATIONS = [
+                { key: "hacker", name: "HACKER", line: "I see the serial and live terminal. I can't touch a wire.", col: 0x34f5a1, suit: 0x064e3b, visor: 0x34f5a1, ang: 0 },
+                { key: "analyst", name: "ANALYST", line: "I hold the rulebook and Ops Manual. I can't see the bomb.", col: 0x7da2ff, suit: 0x1e3a8a, visor: 0x7da2ff, ang: Math.PI / 2 },
+                { key: "agent", name: "FIELD AGENT", line: "I hold the physical wires and keypad. Tell me what to cut.", col: 0xffb547, suit: 0x78350f, visor: 0xffb547, ang: Math.PI },
+                { key: "coordinator", name: "COORDINATOR", line: "I balance power, cool the reactor, and relay the Auth code.", col: 0x00d4ff, suit: 0x164e63, visor: 0x00d4ff, ang: -Math.PI / 2 },
+            ];
+
+            const playerHits = [];
+            const animRefs = [];
+
+            STATIONS.forEach((st, idx) => {
+                const sg = new T.Group();
+                sg.rotation.y = st.ang;
+                world.add(sg);
+
+                // Floor spotlight ring
+                const floorRing = new T.Mesh(
+                    new T.RingGeometry(0.62, 0.68, 32),
+                    new T.MeshBasicMaterial({ color: st.col, side: T.DoubleSide, transparent: true, opacity: 0.45 })
+                );
+                floorRing.rotation.x = -Math.PI / 2;
+                floorRing.position.set(0, -1.23, 3.6);
+                sg.add(floorRing);
+
+                // Stool
+                const stoolLeg = new T.Mesh(new T.CylinderGeometry(0.1, 0.14, 0.72, 12), slateMetal);
+                stoolLeg.position.set(0, -0.88, 3.6);
+                sg.add(stoolLeg);
+                const stoolSeat = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.09, 20), slateMetal);
+                stoolSeat.position.set(0, -0.49, 3.6);
+                sg.add(stoolSeat);
+
+                // Player Torso (role-colored tactical suit + glowing chest emblem & collar)
+                const suitMat = new T.MeshStandardMaterial({
+                    color: st.suit,
+                    metalness: 0.45,
+                    roughness: 0.4,
+                    emissive: st.col,
+                    emissiveIntensity: 0.14,
+                });
+                const torso = new T.Mesh(new T.BoxGeometry(0.56, 0.72, 0.32), suitMat);
+                torso.position.set(0, -0.06, 3.5);
+                sg.add(torso);
+
+                const chestBadge = new T.Mesh(
+                    new T.BoxGeometry(0.24, 0.12, 0.04),
+                    new T.MeshBasicMaterial({ color: st.col, toneMapped: false })
+                );
+                chestBadge.position.set(0, 0.08, 3.33);
+                sg.add(chestBadge);
+
+                const collar = new T.Mesh(
+                    new T.TorusGeometry(0.2, 0.028, 8, 24),
+                    new T.MeshBasicMaterial({ color: st.col, toneMapped: false })
+                );
+                collar.rotation.x = Math.PI / 2;
+                collar.position.set(0, 0.31, 3.48);
+                sg.add(collar);
+
+                // Head + Role Visor/Goggles + Comms Headset
+                const headGroup = new T.Group();
+                headGroup.position.set(0, 0.56, 3.46);
+                sg.add(headGroup);
+
+                const head = new T.Mesh(
+                    new T.SphereGeometry(0.22, 20, 16),
+                    new T.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.3, roughness: 0.4 })
+                );
+                headGroup.add(head);
+
+                const visor = new T.Mesh(
+                    new T.BoxGeometry(0.28, 0.08, 0.12),
+                    new T.MeshBasicMaterial({ color: st.visor, toneMapped: false })
+                );
+                visor.position.set(0, 0.02, -0.18);
+                headGroup.add(visor);
+
+                if (st.key === "agent") {
+                    const helmet = new T.Mesh(
+                        new T.SphereGeometry(0.235, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+                        suitMat
+                    );
+                    headGroup.add(helmet);
+                } else if (st.key === "coordinator") {
+                    const antenna = new T.Mesh(
+                        new T.CylinderGeometry(0.012, 0.012, 0.24, 8),
+                        new T.MeshBasicMaterial({ color: st.col, toneMapped: false })
+                    );
+                    antenna.position.set(0.22, 0.14, 0);
+                    headGroup.add(antenna);
+                }
+
+                const earMat = new T.MeshBasicMaterial({ color: st.col, toneMapped: false });
+                const earL = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.06, 14), earMat);
+                earL.rotation.z = Math.PI / 2;
+                earL.position.set(-0.22, 0, 0);
+                const earR = earL.clone();
+                earR.position.x = 0.22;
+                headGroup.add(earL, earR);
+
+                const hitMesh = new T.Mesh(
+                    new T.BoxGeometry(0.95, 1.3, 0.95),
+                    new T.MeshBasicMaterial({ visible: false })
+                );
+                hitMesh.position.set(0, 0.2, 3.5);
+                hitMesh.userData = { stationIdx: idx };
+                sg.add(hitMesh);
+                playerHits.push(hitMesh);
+
+                // Expanding voice ring
+                const voiceRing = new T.Mesh(
+                    new T.RingGeometry(0.26, 0.3, 28),
+                    new T.MeshBasicMaterial({ color: st.col, side: T.DoubleSide, transparent: true, opacity: 0 })
+                );
+                voiceRing.rotation.x = -Math.PI / 2;
+                voiceRing.position.set(0, 0.85, 3.46);
+                sg.add(voiceRing);
+
+                // Arms (role-colored sleeves)
+                const armGeo = new T.CylinderGeometry(0.065, 0.055, 0.62, 10);
+                const armL = new T.Mesh(armGeo, suitMat);
+                armL.position.set(-0.26, 0.06, 3.12);
+                armL.rotation.x = 1.05;
+                const armR = new T.Mesh(armGeo, suitMat);
+                armR.position.set(0.26, 0.06, 3.12);
+                armR.rotation.x = 1.05;
+                sg.add(armL, armR);
+
+                // Role Light
+                const roleLight = new T.PointLight(st.col, 1.3, 5);
+                roleLight.position.set(0, 0.9, 2.5);
+                sg.add(roleLight);
+
+                // Role-specific props on table
+                const propGroup = new T.Group();
+                sg.add(propGroup);
+
+                if (st.key === "hacker") {
+                    [-0.36, 0.36].forEach((mx, mi) => {
+                        const frame = new T.Mesh(new T.BoxGeometry(0.58, 0.38, 0.04), darkMetal);
+                        frame.position.set(mx, 0.16, 2.25);
+                        frame.rotation.y = mi === 0 ? 0.22 : -0.22;
+                        const screen = new T.Mesh(
+                            new T.PlaneGeometry(0.52, 0.32),
+                            new T.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.85 })
+                        );
+                        screen.position.z = 0.025;
+                        frame.add(screen);
+                        propGroup.add(frame);
+                    });
+                } else if (st.key === "analyst") {
+                    for (let c = -1; c <= 1; c++) {
+                        const panel = new T.Mesh(
+                            new T.BoxGeometry(0.32, 0.28, 0.02),
+                            new T.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.65 })
+                        );
+                        panel.position.set(c * 0.38, 0.24, 2.25);
+                        panel.userData = { baseY: 0.24, offset: c };
+                        propGroup.add(panel);
+                    }
+                } else if (st.key === "agent") {
+                    const briefcase = new T.Mesh(new T.BoxGeometry(0.95, 0.14, 0.56), slateMetal);
+                    briefcase.position.set(0, 0.03, 2.25);
+                    propGroup.add(briefcase);
+                    [0xf8fafc, 0xef4444, 0xe2e8f0, 0xf43f5e, 0xf59e0b].forEach((wc, wi) => {
+                        const wire = new T.Mesh(
+                            new T.CylinderGeometry(0.018, 0.018, 0.68, 8),
+                            new T.MeshBasicMaterial({ color: wc, toneMapped: false })
+                        );
+                        wire.rotation.z = Math.PI / 2;
+                        wire.position.set(0, 0.12, 2.08 + wi * 0.085);
+                        propGroup.add(wire);
+                    });
+                } else if (st.key === "coordinator") {
+                    for (let b = -1; b <= 1; b++) {
+                        const bar = new T.Mesh(
+                            new T.BoxGeometry(0.18, 0.42, 0.12),
+                            new T.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.85 })
+                        );
+                        bar.position.set(b * 0.32, 0.16, 2.25);
+                        bar.userData = { offset: b };
+                        propGroup.add(bar);
+                    }
+                }
+
+                animRefs.push({ key: st.key, headGroup, voiceRing, armL, armR, propGroup, floorRing, roleLight });
+            });
+
+            // 5b. Core Glow Aura + 60-Tick Holographic Countdown Ring + Data Beams + Role Labels + Shockwave
+            const glowCanvas = document.createElement("canvas");
+            glowCanvas.width = glowCanvas.height = 128;
             {
-                const g = gc.getContext("2d");
+                const g = glowCanvas.getContext("2d");
                 const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-                gr.addColorStop(0, "rgba(255,93,143,.9)");
-                gr.addColorStop(0.35, "rgba(255,61,127,.35)");
+                gr.addColorStop(0, "rgba(255,93,143,0.95)");
+                gr.addColorStop(0.35, "rgba(255,61,127,0.35)");
                 gr.addColorStop(1, "rgba(255,61,127,0)");
                 g.fillStyle = gr;
                 g.fillRect(0, 0, 128, 128);
             }
-            const aura = new T.Sprite(
+            const glowTex = new T.CanvasTexture(glowCanvas);
+            const coreAura = new T.Sprite(
                 new T.SpriteMaterial({
-                    map: new T.CanvasTexture(gc),
+                    map: glowTex,
                     blending: T.AdditiveBlending,
                     depthTest: false,
                     depthWrite: false,
                     transparent: true,
                     toneMapped: false,
-                    opacity: 0.75,
+                    opacity: 0.7,
                 })
             );
-            aura.scale.set(7.2, 7.2, 1);
-            aura.renderOrder = -1;
-            G.add(aura);
+            coreAura.position.y = 0.68;
+            coreAura.scale.set(3.2, 3.2, 1);
+            world.add(coreAura);
 
-            const lit = new T.MeshBasicMaterial({ color: 0xff5d8f, toneMapped: false });
-            const dim = new T.MeshBasicMaterial({ color: 0x2c2c3c });
-            const TK = [];
+            const tickLit = new T.MeshBasicMaterial({ color: 0xff5d8f, toneMapped: false });
+            const tickDim = new T.MeshBasicMaterial({ color: 0x334155 });
+            const ticks = [];
             for (let i = 0; i < 60; i++) {
                 const a = (i / 60) * Math.PI * 2;
-                const m = new T.Mesh(new T.BoxGeometry(i % 5 ? 0.04 : 0.07, i % 5 ? 0.2 : 0.34, 0.04), dim);
-                m.position.set(Math.sin(a) * 2.55, Math.cos(a) * 2.55, 0);
-                m.rotation.z = -a;
-                Rg.add(m);
-                TK.push(m);
+                const tm = new T.Mesh(new T.BoxGeometry(i % 5 ? 0.025 : 0.045, 0.02, i % 5 ? 0.1 : 0.16), tickDim);
+                tm.position.set(Math.sin(a) * 1.15, 0.05, Math.cos(a) * 1.15);
+                tm.rotation.y = a;
+                world.add(tm);
+                ticks.push(tm);
             }
 
-            const cv = document.createElement("canvas");
-            cv.width = 640;
-            cv.height = 200;
-            const c2 = cv.getContext("2d");
-            const tx = new T.CanvasTexture(cv);
-            tx.encoding = T.sRGBEncoding;
-            const scr = new T.Mesh(new T.PlaneGeometry(3, 0.94), new T.MeshBasicMaterial({ map: tx, toneMapped: false }));
-            scr.position.set(0, -3.3, 0);
-            Rg.add(scr);
-
-            let lk = "";
-            const COL = ["#ff5d8f", "#34f5a1", "#7da2ff"];
-            const paint = (gm, tv) => {
-                const k = `${gm}:${tv}`;
-                if (k === lk) {
-                    return;
-                }
-                lk = k;
-                const C = COL[gm];
-                c2.shadowBlur = 0;
-                c2.fillStyle = "#04050a";
-                c2.fillRect(0, 0, 640, 200);
-                c2.strokeStyle = C;
-                c2.lineWidth = 4;
-                c2.strokeRect(2, 2, 636, 196);
-                c2.fillStyle = `${C}16`;
-                for (let y = 0; y < 200; y += 4) {
-                    c2.fillRect(0, y, 640, 1);
-                }
-                c2.fillStyle = `${C}bb`;
-                c2.font = "700 20px monospace";
-                c2.textAlign = "left";
-                c2.fillText(["DETONATION IN", "SERIAL DECODED", "FIRST RULE"][gm], 24, 38);
-                c2.textAlign = "right";
-                c2.fillText("● LIVE", 616, 38);
-                c2.textAlign = "center";
-                c2.shadowBlur = 30;
-                c2.shadowColor = C;
-                c2.fillStyle = C;
-                c2.font = `700 ${[128, 100, 72][gm]}px monospace`;
-                const txt = gm === 0 ? this.devClockText : gm === 1 ? "KT-4821" : "ODD → CUT 2";
-                c2.fillText(txt, 320, 160);
-                tx.needsUpdate = true;
-            };
-
-            const LT = RC.map((c) => {
-                const l = new T.PointLight(c, 1.5, 16);
-                sc.add(l);
-                return l;
-            });
-
-            const pa = new Float32Array(900);
-            for (let i = 0; i < 900; i++) {
-                pa[i] = (Math.random() - 0.5) * 18;
-            }
-            const pg = new T.BufferGeometry();
-            pg.setAttribute("position", new T.BufferAttribute(pa, 3));
-            const pts = new T.Points(pg, new T.PointsMaterial({ size: 0.03, color: 0xffffff, transparent: true, opacity: 0.5 }));
-            sc.add(pts);
-
-            const POSE = [
-                [4.1, 0.2, 1, 0, 0.1, 9.8],
-                [-3.6, 0.2, 1.1, 0.52, 0.1, 9.4],
-                [3.6, 0.2, 1.1, -1.571, 0.1, 9.4],
-                [-3.3, 0.3, 1.15, -3.665, 0.1, 9.2],
-                [0, 2.2, 1, -6.283, 0, 10.4],
-            ];
-            const EXW = [
-                [0.3, 0.3, 0.3],
-                [0.95, 0.15, 0.15],
-                [0.15, 0.95, 0.15],
-                [0.15, 0.15, 0.95],
-                [0, 0, 0],
-            ];
-            let lc = -1;
-            const t0 = performance.now();
-            const RCS = ["#34f5a1", "#7da2ff", "#ffb547"];
-            const NAMES = ["HACKER", "ANALYST", "FIELD AGENT"];
-            const LINES = [
-                "I can read the serial. I can't touch the wires.",
-                "I hold the rulebook. I can't see the bomb.",
-                "I hold the wires. I can't read the manual.",
-            ];
-
-            const wc = document.createElement("canvas");
-            wc.width = wc.height = 64;
+            const pktCanvas = document.createElement("canvas");
+            pktCanvas.width = pktCanvas.height = 64;
             {
-                const g = wc.getContext("2d");
+                const g = pktCanvas.getContext("2d");
                 const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
                 gr.addColorStop(0, "rgba(255,255,255,1)");
-                gr.addColorStop(0.4, "rgba(255,255,255,.35)");
+                gr.addColorStop(0.45, "rgba(255,255,255,0.35)");
                 gr.addColorStop(1, "rgba(255,255,255,0)");
                 g.fillStyle = gr;
                 g.fillRect(0, 0, 64, 64);
             }
-            const wtex = new T.CanvasTexture(wc);
+            const pktTex = new T.CanvasTexture(pktCanvas);
 
-            const lab = (txt, c) => {
+            const makeRoleLabel = (txt, hex) => {
                 const lcv = document.createElement("canvas");
-                lcv.width = 360;
-                lcv.height = 80;
+                lcv.width = 320;
+                lcv.height = 72;
                 const g = lcv.getContext("2d");
-                g.fillStyle = "rgba(8,8,14,.82)";
-                g.fillRect(0, 0, 360, 80);
-                g.strokeStyle = c;
+                g.fillStyle = "rgba(8,11,18,0.86)";
+                g.fillRect(0, 0, 320, 72);
+                g.strokeStyle = hex;
                 g.lineWidth = 3;
-                g.strokeRect(1.5, 1.5, 357, 77);
-                g.fillStyle = c;
-                g.font = "700 30px monospace";
+                g.strokeRect(2, 2, 316, 68);
+                g.fillStyle = hex;
+                g.font = "700 26px monospace";
                 g.textAlign = "center";
-                g.fillText(txt, 180, 52);
+                g.fillText(txt, 160, 45);
                 const sp = new T.Sprite(
                     new T.SpriteMaterial({
                         map: new T.CanvasTexture(lcv),
                         transparent: true,
                         depthTest: false,
                         toneMapped: false,
-                        opacity: 0,
+                        opacity: 0.78,
                     })
                 );
+                sp.scale.set(1.35, 0.3, 1);
                 sp.renderOrder = 5;
-                sc.add(sp);
                 return sp;
             };
-            const LB = NAMES.map((n, i) => lab(n, RCS[i]));
-            const TH = RC.map((c) => {
-                const g = new T.BufferGeometry();
-                g.setAttribute("position", new T.BufferAttribute(new Float32Array(6), 3));
-                const l = new T.Line(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: 0, toneMapped: false }));
-                l.frustumCulled = false;
-                sc.add(l);
-                return l;
-            });
-            const PK = RC.map((c) => {
-                const sp = new T.Sprite(
-                    new T.SpriteMaterial({
-                        map: wtex,
-                        color: c,
-                        blending: T.AdditiveBlending,
-                        depthTest: false,
-                        transparent: true,
-                        toneMapped: false,
-                        opacity: 0,
-                    })
-                );
-                sp.scale.set(0.55, 0.55, 1);
-                sc.add(sp);
-                return sp;
-            });
 
-            const OR = [];
-            [
-                [3.1, 0.4, 0],
-                [3.45, -0.5, 0.8],
-            ].forEach(([R, rx, rz], k) => {
-                const o = new T.Group();
-                o.rotation.set(rx, 0, rz);
-                o.add(
-                    new T.Mesh(
-                        new T.TorusGeometry(R, 0.009, 6, 120),
-                        new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, toneMapped: false })
-                    )
+            const ROLE_HEX = ["#34f5a1", "#7da2ff", "#ffb547", "#00d4ff"];
+            const dataBeams = STATIONS.map((st, idx) => {
+                const startPos = new T.Vector3(Math.sin(st.ang) * 2.2, 0.25, Math.cos(st.ang) * 2.2);
+                const endPos = new T.Vector3(0, 0.68, 0);
+                const bg = new T.BufferGeometry().setFromPoints([startPos, endPos]);
+                const beam = new T.Line(
+                    bg,
+                    new T.LineBasicMaterial({ color: st.col, transparent: true, opacity: 0.38, toneMapped: false })
                 );
-                const bd = new T.Sprite(
+                world.add(beam);
+
+                const pkt = new T.Sprite(
                     new T.SpriteMaterial({
-                        map: wtex,
-                        color: RC[k + 1],
+                        map: pktTex,
+                        color: st.col,
                         blending: T.AdditiveBlending,
                         depthTest: false,
                         transparent: true,
                         toneMapped: false,
                     })
                 );
-                bd.scale.set(0.5, 0.5, 1);
-                o.add(bd);
-                o.userData = { R, bd, sp: 0.45 + k * 0.3 };
-                Rg.add(o);
-                OR.push(o);
+                pkt.scale.set(0.32, 0.32, 1);
+                world.add(pkt);
+
+                const label = makeRoleLabel(st.name, ROLE_HEX[idx]);
+                label.position.set(Math.sin(st.ang) * 3.45, 1.15, Math.cos(st.ang) * 3.45);
+                world.add(label);
+
+                return { startPos, endPos, beam, pkt, label };
             });
 
-            const sw = new T.Mesh(
-                new T.RingGeometry(1.8, 1.9, 64),
-                new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: T.DoubleSide, toneMapped: false, depthTest: false })
-            );
-            sc.add(sw);
-            let swT = 9;
-
-            const ma = new Float32Array(660);
-            for (let i = 0; i < 220; i++) {
-                const R = 2.1 + Math.random() * 1.5;
-                const a = Math.random() * 6.283;
-                const b = Math.acos(2 * Math.random() - 1);
-                ma[i * 3] = R * Math.sin(b) * Math.cos(a);
-                ma[i * 3 + 1] = R * Math.cos(b);
-                ma[i * 3 + 2] = R * Math.sin(b) * Math.sin(a);
-            }
-            const mg = new T.BufferGeometry();
-            mg.setAttribute("position", new T.BufferAttribute(ma, 3));
-            const mo = new T.Points(
-                mg,
-                new T.PointsMaterial({
-                    size: 0.07,
-                    map: wtex,
-                    color: 0xffc2d6,
+            const shockwave = new T.Mesh(
+                new T.RingGeometry(0.6, 0.72, 48),
+                new T.MeshBasicMaterial({
+                    color: 0xff5d8f,
+                    side: T.DoubleSide,
                     transparent: true,
-                    opacity: 0.9,
-                    blending: T.AdditiveBlending,
-                    depthWrite: false,
+                    opacity: 0,
+                    toneMapped: false,
                 })
             );
-            G.add(mo);
+            shockwave.rotation.x = -Math.PI / 2;
+            shockwave.position.y = 0.02;
+            world.add(shockwave);
+            let swT = 9;
+            let lastAct = 0;
+            let lastTickCount = -1;
+
+            // 6. Background Starfield
+            const pa = new Float32Array(900);
+            for (let i = 0; i < 900; i++) {
+                pa[i] = (Math.random() - 0.5) * 20;
+            }
+            const pg = new T.BufferGeometry();
+            pg.setAttribute("position", new T.BufferAttribute(pa, 3));
+            const pts = new T.Points(
+                pg,
+                new T.PointsMaterial({ size: 0.03, color: 0xffffff, transparent: true, opacity: 0.45 })
+            );
+            sc.add(pts);
+
+            // 5-Act Scroll Poses: Overview -> Hacker -> Analyst -> Agent -> Talk Together
+            const POSE = [
+                [3.4, 0.3, 1.0, -0.52, 0.38, 10.6],
+                [-3.2, 0.2, 1.15, 0.15, 0.32, 9.2],
+                [3.2, 0.2, 1.15, -1.57, 0.32, 9.2],
+                [-3.2, 0.2, 1.15, -3.14, 0.32, 9.2],
+                [0, 1.6, 1.05, -6.283, 0.52, 11.0],
+            ];
 
             let drag = 0;
             let lx0 = 0;
@@ -598,30 +735,23 @@ document.addEventListener("alpine:init", () => {
             let vx = 0;
             let vy = 0;
             let idle = 9;
-            let hov = -1;
             let moved = 0;
             let smx = 0;
             let smy = 0;
             let ap = 0;
-            const pop = [0, 0, 0];
-            const hv = [0, 0, 0];
-            const V1 = new T.Vector3();
             const rc = new T.Raycaster();
             const mv = new T.Vector2();
 
             const ptr = (e) => {
                 mv.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
                 rc.setFromCamera(mv, cam);
-                const h = rc.intersectObjects(
-                    WG.map((w) => w.userData.shell),
-                    false
-                )[0];
-                return h ? WG.findIndex((w) => w.userData.shell === h.object) : -1;
+                const h = rc.intersectObjects(playerHits, false)[0];
+                return h ? h.object.userData.stationIdx : -1;
             };
             const ui = (e) =>
                 e.target &&
                 e.target.closest &&
-                e.target.closest(".px-actin, .px-top, .px-seat-panel, button, input, select, a, .px-tab, .px-prog, .px-intro, .px-orb-toast");
+                e.target.closest(".px-actin, .px-top, button, input, select, a, .px-tab, .px-prog, .px-intro, .px-orb-toast");
 
             const onDown = (e) => {
                 if (e.pointerType === "touch" || ui(e) || (this.bombFade ?? 1) < 0.15) {
@@ -648,14 +778,13 @@ document.addEventListener("alpine:init", () => {
                     vx = dx * 0.008;
                     vy = dy * 0.006;
                     UX += vx;
-                    UY = Math.max(-1, Math.min(1, UY + vy));
+                    UY = Math.max(-0.5, Math.min(0.6, UY + vy));
                     idle = 0;
                     document.body.style.cursor = "grabbing";
                 } else if (!ui(e) && (this.bombFade ?? 1) >= 0.15) {
-                    hov = ptr(e);
-                    document.body.style.cursor = hov >= 0 ? "pointer" : "grab";
+                    const h = ptr(e);
+                    document.body.style.cursor = h >= 0 ? "pointer" : "grab";
                 } else {
-                    hov = -1;
                     document.body.style.cursor = "";
                 }
             };
@@ -668,12 +797,10 @@ document.addEventListener("alpine:init", () => {
                 document.body.style.userSelect = "";
                 if (moved < 6 && !ui(e)) {
                     const h = ptr(e);
+                    swT = 0;
                     if (h >= 0) {
-                        pop[h] = 1.3;
-                        this.showOrbToast(`${NAMES[h]}: ${LINES[h]}`);
-                    } else {
-                        swT = 0;
-                        pop[0] = pop[1] = pop[2] = 0.7;
+                        const st = STATIONS[h];
+                        this.showOrbToast(`${st.name}: ${st.line}`);
                     }
                 }
             };
@@ -681,6 +808,7 @@ document.addEventListener("alpine:init", () => {
             window.addEventListener("pointermove", onMove);
             window.addEventListener("pointerup", onUp);
 
+            const t0 = performance.now();
             const loop = () => {
                 if (!document.body.contains(el)) {
                     window.removeEventListener("pointerdown", onDown);
@@ -700,24 +828,18 @@ document.addEventListener("alpine:init", () => {
                 }
 
                 ap += ((this._apt || 0) - ap) * 0.07;
-                const gm = [0, 1, 2, 0, 0][Math.round(ap)] || 0;
                 const i0 = Math.min(3, Math.floor(ap));
                 const f = ap - i0;
                 const e = f * f * (3 - 2 * f);
                 const Lp = (k) => POSE[i0][k] + (POSE[i0 + 1][k] - POSE[i0][k]) * e;
-                const exr = (i) => EXW[i0][i] + (EXW[i0 + 1][i] - EXW[i0][i]) * e;
 
                 const xs = Math.min(1, W / H / 1.5);
-                const ss = Lp(2) * 0.62;
-                const tv = Math.max(0, this.devSeconds || 0);
-                G.position.set(Lp(0) * xs, Lp(1) + Math.sin(t * 1.1) * 0.1, 0);
-                Rg.position.copy(G.position);
-                G.scale.setScalar(ss);
-                Rg.scale.setScalar(ss);
+                world.position.set(Lp(0) * xs, Lp(1) + Math.sin(t * 1.1) * 0.06, 0);
+                world.scale.setScalar(Lp(2) * 0.62);
 
                 if (!drag) {
                     UX += vx;
-                    UY = Math.max(-1, Math.min(1, UY + vy));
+                    UY = Math.max(-0.5, Math.min(0.6, UY + vy));
                     vx *= 0.94;
                     vy *= 0.94;
                     idle += 0.016;
@@ -729,75 +851,95 @@ document.addEventListener("alpine:init", () => {
                 }
                 smx += (this.mx - smx) * 0.08;
                 smy += (this.my - smy) * 0.08;
-                G.rotation.y = Lp(3) + smx * 0.5 + UX;
-                G.rotation.x = Lp(4) + smy * 0.3 + UY;
+                world.rotation.y = Lp(3) + smx * 0.45 + UX + t * 0.08;
+                world.rotation.x = Lp(4) + smy * 0.25 + UY;
                 cam.position.z = Lp(5);
-                G.updateMatrixWorld(true);
 
-                WG.forEach((w, i) => {
-                    pop[i] *= 0.94;
-                    hv[i] += ((hov === i ? 0.3 : 0) - hv[i]) * 0.15;
-                    const x = exr(i) + pop[i] + hv[i];
-                    w.position.copy(w.userData.d).multiplyScalar(x);
-                    w.userData.shell.material.emissiveIntensity = Math.max(0, x - 0.5) * 0.8 + hv[i] * 1.2;
-                    const k = Math.max(0, Math.min(1, (x - 0.45) * 2));
-                    V1.copy(w.userData.d).multiplyScalar(x + R0 * 1.25);
-                    G.localToWorld(V1);
-                    LB[i].position.copy(V1);
-                    LB[i].material.opacity = k;
-                    LB[i].scale.set(2.3 * ss * 1.2, 0.51 * ss * 1.2, 1);
-                    V1.copy(w.userData.d).multiplyScalar(x + R0 * 0.55);
-                    G.localToWorld(V1);
-                    const a = TH[i].geometry.attributes.position;
-                    a.setXYZ(0, G.position.x, G.position.y, G.position.z);
-                    a.setXYZ(1, V1.x, V1.y, V1.z);
-                    a.needsUpdate = true;
-                    TH[i].material.opacity = k * 0.85;
-                    const u = (t * 0.45 + i * 0.33) % 1;
-                    PK[i].position.set(
-                        G.position.x + (V1.x - G.position.x) * u,
-                        G.position.y + (V1.y - G.position.y) * u,
-                        G.position.z + (V1.z - G.position.z) * u
-                    );
-                    PK[i].material.opacity = k;
-                });
+                // Animate bomb core, aura, rings, countdown ticks, data streams & shockwave
+                core.position.y = 0.68 + Math.sin(t * 2.5) * 0.05;
+                core.rotation.y = t * 0.8;
+                core.rotation.x = t * 0.5;
+                coreCage.position.y = core.position.y;
+                coreCage.rotation.y = -t * 0.6;
+                coreLight.intensity = 2.4 + Math.sin(t * Math.PI * 2) * 0.85;
+                coreAura.position.y = core.position.y;
+                coreAura.material.opacity = 0.52 + Math.sin(t * Math.PI * 2) * 0.2;
+                ring1.position.y = core.position.y;
+                ring1.rotation.z = t * 1.1;
+                ring2.position.y = core.position.y;
+                ring2.rotation.z = -t * 0.85;
 
-                core.rotation.y = t * 0.6;
-                core.rotation.x = t * 0.4;
-                cw.rotation.y = -t * 0.5;
-                core.scale.setScalar(1 + Math.sin(t * Math.PI * 2) * 0.05);
-                cl.intensity = 1.6 + Math.sin(t * Math.PI * 2) * 0.6;
-                aura.material.opacity = 0.36 + Math.sin(t * Math.PI * 2) * 0.15 + (i0 === 3 || ap > 3.5 ? 0.2 : 0);
-
-                const n = Math.ceil((tv / 600) * 60);
-                if (n !== lc) {
-                    lc = n;
-                    TK.forEach((m, i) => {
-                        m.material = i < n ? lit : dim;
+                const tv = Math.max(0, this.devSeconds || 0);
+                const tickCount = Math.ceil((tv / 600) * 60);
+                if (tickCount !== lastTickCount) {
+                    lastTickCount = tickCount;
+                    ticks.forEach((m, i) => {
+                        m.material = i < tickCount ? tickLit : tickDim;
                     });
                 }
-                LT.forEach((l, i) => {
-                    const a = t * 0.6 + i * 2.094;
-                    l.position.set(G.position.x + Math.cos(a) * 4, Math.sin(t * 0.7 + i) * 2, Math.sin(a) * 4 + 1);
-                });
-                OR.forEach((o, k) => {
-                    const a = t * o.userData.sp + k * 2;
-                    o.userData.bd.position.set(Math.cos(a) * o.userData.R, Math.sin(a) * o.userData.R, 0);
-                    o.rotation.y = Math.sin(t * 0.3 + k) * 0.5;
-                });
-                mo.rotation.y = t * 0.12;
-                mo.rotation.x = t * 0.05;
-                if (swT < 1) {
-                    swT += 0.02;
-                    sw.position.copy(G.position);
-                    sw.scale.setScalar((1 + swT * 5) * ss);
-                    sw.material.opacity = (1 - swT) * 0.7;
-                    sw.lookAt(cam.position);
-                } else {
-                    sw.material.opacity = 0;
+
+                if (this.activeAct !== lastAct) {
+                    lastAct = this.activeAct;
+                    swT = 0;
                 }
-                pts.rotation.y = t * 0.03;
-                paint(gm, tv);
+                if (swT < 1) {
+                    swT += 0.025;
+                    shockwave.scale.setScalar(1 + swT * 4.5);
+                    shockwave.material.opacity = (1 - swT) * 0.75;
+                } else {
+                    shockwave.material.opacity = 0;
+                }
+
+                // One-by-one sequential data transfer relay (0 -> 1 -> 2 -> 3)
+                const relayStep = Math.floor(t / 2.2) % 4;
+                const relayProg = (t % 2.2) / 2.2;
+                const focusRoleIdx = this.activeAct === 1 ? 0 : this.activeAct === 2 ? 1 : this.activeAct === 3 ? 2 : -1;
+
+                dataBeams.forEach((db, idx) => {
+                    const isTransferring = idx === relayStep;
+                    const isFocused = focusRoleIdx === idx || isTransferring;
+                    db.pkt.visible = isTransferring;
+                    if (isTransferring) {
+                        const u = (relayProg * 2) % 1;
+                        db.pkt.position.lerpVectors(db.startPos, db.endPos, u);
+                        db.pkt.scale.setScalar(0.42);
+                    }
+                    db.beam.material.opacity = isTransferring ? 0.92 : isFocused ? 0.35 : 0.14;
+                    db.label.material.opacity = isTransferring || focusRoleIdx === idx ? 1 : 0.55;
+                    animRefs[idx].floorRing.material.opacity = isTransferring || focusRoleIdx === idx ? 0.95 : 0.35;
+                    animRefs[idx].roleLight.intensity = isTransferring || focusRoleIdx === idx ? 2.6 : 1.0;
+                });
+
+                // Animate operators & speaker voice pulse synced with one-by-one transfer
+                const speakerIdx = relayStep;
+                animRefs.forEach((op, idx) => {
+                    op.headGroup.position.y = 0.56 + Math.sin(t * 2.2 + idx) * 0.025;
+                    if (idx === speakerIdx) {
+                        const prog = (t % 2.4) / 2.4;
+                        op.voiceRing.scale.setScalar(1 + prog * 1.8);
+                        op.voiceRing.material.opacity = Math.max(0, (1 - prog) * 0.8);
+                    } else {
+                        op.voiceRing.material.opacity = 0;
+                    }
+                    if (op.key === "hacker") {
+                        op.armL.position.y = 0.06 + Math.sin(t * 14) * 0.025;
+                        op.armR.position.y = 0.06 + Math.cos(t * 15) * 0.025;
+                    } else if (op.key === "analyst") {
+                        op.armR.position.y = 0.14 + Math.sin(t * 3.2) * 0.08;
+                        op.propGroup.children.forEach((p) => {
+                            p.position.y = p.userData.baseY + Math.sin(t * 2.5 + p.userData.offset) * 0.04;
+                        });
+                    } else if (op.key === "agent") {
+                        op.armR.position.x = 0.24 + Math.sin(t * 2.0) * 0.06;
+                    } else if (op.key === "coordinator") {
+                        op.propGroup.children.forEach((b) => {
+                            const s = 0.5 + 0.5 * Math.sin(t * 2.5 + b.userData.offset * 1.2);
+                            b.scale.y = 0.4 + s * 0.9;
+                        });
+                    }
+                });
+
+                pts.rotation.y = t * 0.025;
                 el.style.opacity = String((this.bombFade ?? 1) * (W / H < 0.9 ? 0.45 : 1));
                 r.render(sc, cam);
             };
@@ -838,13 +980,14 @@ document.addEventListener("alpine:init", () => {
                 if (this.tzTimer <= 0) {
                     this.tzState = "done";
                     this.tzOutcome = "TIME'S UP";
+                    this.tzMessage = "The 10-second timer ran out! Try again and cut Wire 2 (Blue).";
                     clearInterval(this._tzInterval);
                     this._tzInterval = null;
                 }
             }, 1000);
         },
 
-        pickExperimentWire() {
+        pickExperimentWire(wireNum = 0) {
             if (this.tzState === "done") {
                 return;
             }
@@ -853,7 +996,13 @@ document.addEventListener("alpine:init", () => {
                 this._tzInterval = null;
             }
             this.tzState = "done";
-            this.tzOutcome = "BOOM";
+            if (wireNum === 2) {
+                this.tzOutcome = "DEFUSED ✓";
+                this.tzMessage = "Nice! You combined the Hacker's serial (ODD), the Analyst's rule (cut Blue), and the Agent's wires.";
+            } else {
+                this.tzOutcome = "BOOM";
+                this.tzMessage = "Wrong wire! Since KT-4821 ends in 1 (ODD), the Analyst's rule says to cut Wire 2 (Blue).";
+            }
         },
 
         resetExperiment() {

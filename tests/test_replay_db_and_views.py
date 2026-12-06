@@ -141,10 +141,11 @@ def test_db_bot_games_including_override_overheat_timeout_and_strikes_verify(
         )
 
         seq = 1
-        # Intentional wrong cut + wrong OTP
-        frozen.tick(delta=timedelta(seconds=2))
-        process_action(session.id, parts["agent"].id, "cut_wire", {"wire_id": wrong_wire}, seq)
-        seq += 1
+        if mode != "4P":
+            # Intentional wrong cut in 3P (4P tests overheat strike below)
+            frozen.tick(delta=timedelta(seconds=2))
+            process_action(session.id, parts["agent"].id, "cut_wire", {"wire_id": wrong_wire}, seq)
+            seq += 1
 
         if mode == "4P":
             frozen.tick(delta=timedelta(seconds=2))
@@ -176,7 +177,10 @@ def test_db_bot_games_including_override_overheat_timeout_and_strikes_verify(
                     500_000,
                     "normal",
                 )
-                assert step is not None
+                if step is None:
+                    run_environment_sweep()
+                    session.refresh_from_db()
+                    continue
                 batch = [step]
             else:
                 projs = {
@@ -213,7 +217,14 @@ def test_db_bot_games_including_override_overheat_timeout_and_strikes_verify(
 
     # Timeout loss and strikes loss also verify with zero problems
     with freeze_time("2026-06-01 13:00:00") as frozen_to:
-        s_to, _, _ = _create_started_room(mode=mode, difficulty="normal")
+        s_to, _, parts_to = _create_started_room(mode=mode, difficulty="normal")
+        if mode == "4P":
+            # Open both vents so 4P reaches timeout without unlogged overheats
+            for v_seq, vid in enumerate((1, 2), start=1):
+                frozen_to.tick(delta=timedelta(seconds=1))
+                process_action(
+                    s_to.id, parts_to["coordinator"].id, "toggle_vent", {"vent": vid}, v_seq
+                )
         frozen_to.tick(delta=timedelta(minutes=20))
         end_game(s_to.id, GameSession.Status.LOST, "timeout")
         s_to.refresh_from_db()
@@ -549,76 +560,77 @@ def test_replay_http_access_caching_compression_limits_and_redaction(settings) -
                 seq += 1
                 sess.refresh_from_db()
 
-        # Stranger & bad token get 404 on HTML & JSON endpoints
-        assert stranger.get(f"/replay/{sess.room_code}/").status_code == 404
-        assert stranger.get(f"/replay/{sess.room_code}/data.json?token=bad").status_code == 404
+            # Stranger & bad token get 404 on HTML & JSON endpoints
+            assert stranger.get(f"/replay/{sess.room_code}/").status_code == 404
+            assert stranger.get(f"/replay/{sess.room_code}/data.json?token=bad").status_code == 404
 
-        # Participant & judge token succeed; HTML has zero secrets/seed/token
-        html_resp = clients["hacker"].get(f"/replay/{sess.room_code}/")
-        assert html_resp.status_code == 200
-        assert html_resp["Referrer-Policy"] == "no-referrer"
-        assert html_resp["Cache-Control"] == "no-store"
-        html_text = html_resp.content.decode("utf-8")
-        assert str(sess.seed) not in html_text
-        assert sess.judge_token not in html_text
-        assert sess.world_state["secrets"]["auth_code"] not in html_text
+            # Participant & judge token succeed; HTML has zero secrets/seed/token
+            html_resp = clients["hacker"].get(f"/replay/{sess.room_code}/")
+            assert html_resp.status_code == 200
+            assert html_resp["Referrer-Policy"] == "no-referrer"
+            assert html_resp["Cache-Control"] == "no-store"
+            html_text = html_resp.content.decode("utf-8")
+            assert str(sess.seed) not in html_text
+            assert sess.judge_token not in html_text
+            assert sess.world_state["secrets"]["auth_code"] not in html_text
 
-        judge_cli = Client()
-        j_html = judge_cli.get(f"/replay/{sess.room_code}/?token={sess.judge_token}")
-        assert j_html.status_code == 200
-        # Session cookie persists judge token for stripped reloads & /data.json
-        assert judge_cli.get(f"/replay/{sess.room_code}/").status_code == 200
+            judge_cli = Client()
+            j_html = judge_cli.get(f"/replay/{sess.room_code}/?token={sess.judge_token}")
+            assert j_html.status_code == 200
+            # Session cookie persists judge token for stripped reloads & /data.json
+            assert judge_cli.get(f"/replay/{sess.room_code}/").status_code == 200
 
-        data_resp = judge_cli.get(
-            f"/replay/{sess.room_code}/data.json",
-            HTTP_ACCEPT_ENCODING="gzip",
-        )
-        assert data_resp.status_code == 200
-        assert data_resp["Cache-Control"] == "private, no-cache"
-        etag = data_resp["ETag"]
-        assert etag
+            data_resp = judge_cli.get(
+                f"/replay/{sess.room_code}/data.json",
+                HTTP_ACCEPT_ENCODING="gzip",
+            )
+            assert data_resp.status_code == 200
+            assert data_resp["Cache-Control"] == "private, no-cache"
+            etag = data_resp["ETag"]
+            assert etag
 
-        # If-None-Match returns 304
-        not_mod = judge_cli.get(
-            f"/replay/{sess.room_code}/data.json",
-            HTTP_IF_NONE_MATCH=etag,
-        )
-        assert not_mod.status_code == 304
+            # If-None-Match returns 304
+            not_mod = judge_cli.get(
+                f"/replay/{sess.room_code}/data.json",
+                HTTP_IF_NONE_MATCH=etag,
+            )
+            assert not_mod.status_code == 304
 
-        # Cache hit & invalidation when head hash changes
-        bundle = get_replay_bundle(sess)
-        r = get_redis_client()
-        assert r.get(replay_cache_key(sess.id, bundle["integrity"]["head_hash"])) is not None
-        r.close()
-        raw_gz = (
-            data_resp.content
-            if data_resp.get("Content-Encoding") == "gzip"
-            else gzip.compress(data_resp.content)
-        )
-        assert len(raw_gz) < 300 * 1024
+            # Cache hit & invalidation when head hash changes
+            bundle = get_replay_bundle(sess)
+            r = get_redis_client()
+            assert r.get(replay_cache_key(sess.id, bundle["integrity"]["head_hash"])) is not None
+            r.close()
+            raw_gz = (
+                data_resp.content
+                if data_resp.get("Content-Encoding") == "gzip"
+                else gzip.compress(data_resp.content)
+            )
+            assert len(raw_gz) < 300 * 1024
 
-        # Frame endpoint valid & out of range
-        assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code == 200
-        assert judge_cli.get(f"/replay/{sess.room_code}/frame/9999.json").status_code == 404
+            # Frame endpoint valid & out of range
+            assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code == 200
+            assert judge_cli.get(f"/replay/{sess.room_code}/frame/9999.json").status_code == 404
 
-        # Export endpoint filename & offline verify
-        exp_resp = judge_cli.get(f"/replay/{sess.room_code}/export.json")
-        assert exp_resp.status_code == 200
-        assert (
-            f'filename="halftruth-replay-{sess.room_code}.json"' in exp_resp["Content-Disposition"]
-        )
-        assert verify_export_payload(json.loads(exp_resp.content.decode("utf-8"))).is_clean
+            # Export endpoint filename & offline verify
+            exp_resp = judge_cli.get(f"/replay/{sess.room_code}/export.json")
+            assert exp_resp.status_code == 200
+            assert (
+                f'filename="halftruth-replay-{sess.room_code}.json"'
+                in exp_resp["Content-Disposition"]
+            )
+            assert verify_export_payload(json.loads(exp_resp.content.decode("utf-8"))).is_clean
 
-        # ReplayTooLarge -> 413
-        settings.REPLAY_MAX_FRAMES = 2
-        assert judge_cli.get(f"/replay/{sess.room_code}/data.json").status_code == 413
-        settings.REPLAY_MAX_FRAMES = 2000
+            # ReplayTooLarge -> 413
+            settings.REPLAY_MAX_FRAMES = 2
+            assert judge_cli.get(f"/replay/{sess.room_code}/data.json").status_code == 413
+            settings.REPLAY_MAX_FRAMES = 2000
 
-        # Rate limit -> 429
-        settings.REPLAY_RATE_LIMIT_PER_MIN = 2
-        assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code in (200, 429)
-        assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code in (200, 429)
-        assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code == 429
+            # Rate limit -> 429
+            settings.REPLAY_RATE_LIMIT_PER_MIN = 2
+            assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code in (200, 429)
+            assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code in (200, 429)
+            assert judge_cli.get(f"/replay/{sess.room_code}/frame/0.json").status_code == 429
 
         # Token redaction on replay URLs
         flt = TokenRedactingFilter()

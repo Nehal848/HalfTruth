@@ -19,6 +19,63 @@ const PANEL_TRANSFORMS = {
     2: { tf: "translateX(0px) translateZ(-540px) scale(0.85)", op: 0.22, z: 1 },
 };
 
+const EXPERIMENT_SEEDS = [
+    {
+        serial: "KT-4821",
+        lastDigit: 1,
+        isOdd: true,
+        startsVowel: false,
+        correctWire: 2,
+        wireName: "Wire 2 (Blue)",
+        reason: "KT-4821 ends in 1 (ODD), so Rule 1 applies: cut Wire 2 (Blue).",
+    },
+    {
+        serial: "AX-3056",
+        lastDigit: 6,
+        isOdd: false,
+        startsVowel: true,
+        correctWire: 3,
+        wireName: "Wire 3 (White)",
+        reason: "AX-3056 ends in 6 (EVEN) and starts with a vowel (A), so Rule 2 applies: cut Wire 3 (White).",
+    },
+    {
+        serial: "BR-7194",
+        lastDigit: 4,
+        isOdd: false,
+        startsVowel: false,
+        correctWire: 1,
+        wireName: "Wire 1 (Red)",
+        reason: "BR-7194 ends in 4 (EVEN) and starts with a consonant (B), so Rule 3 applies: cut Wire 1 (Red).",
+    },
+    {
+        serial: "EM-9107",
+        lastDigit: 7,
+        isOdd: true,
+        startsVowel: true,
+        correctWire: 2,
+        wireName: "Wire 2 (Blue)",
+        reason: "EM-9107 ends in 7 (ODD), so Rule 1 takes priority: cut Wire 2 (Blue).",
+    },
+    {
+        serial: "OM-6428",
+        lastDigit: 8,
+        isOdd: false,
+        startsVowel: true,
+        correctWire: 3,
+        wireName: "Wire 3 (White)",
+        reason: "OM-6428 ends in 8 (EVEN) and starts with a vowel (O), so Rule 2 applies: cut Wire 3 (White).",
+    },
+    {
+        serial: "ZX-5282",
+        lastDigit: 2,
+        isOdd: false,
+        startsVowel: false,
+        correctWire: 1,
+        wireName: "Wire 1 (Red)",
+        reason: "ZX-5282 ends in 2 (EVEN) and starts with a consonant (Z), so Rule 3 applies: cut Wire 1 (Red).",
+    },
+];
+
 document.addEventListener("alpine:init", () => {
     if (!window.Alpine) {
         return;
@@ -41,8 +98,19 @@ document.addEventListener("alpine:init", () => {
         bombFade: 1,
         lensMode: 0,
         devSeconds: 599,
+        tzOpen: false,
+        tzDiagDone: false,
+        tzSeedIdx: 0,
+        tzSerial: "KT-4821",
+        tzLastDigit: 1,
+        tzIsOdd: true,
+        tzStartsVowel: false,
+        tzCorrectWire: 2,
+        tzWireName: "Wire 2 (Blue)",
+        tzRuleReason: "KT-4821 ends in 1 (ODD), so Rule 1 applies: cut Wire 2 (Blue).",
         tzState: "idle",
-        tzTimer: 10,
+        tzTimer: 15,
+        tzTimeTaken: 0,
         tzOutcome: "",
         tzMessage: "",
         idx: 0,
@@ -966,12 +1034,36 @@ document.addEventListener("alpine:init", () => {
             return `00:${String(this.tzTimer).padStart(2, "0")}`;
         },
 
+        pickRandomSeed() {
+            let nextIdx = Math.floor(Math.random() * EXPERIMENT_SEEDS.length);
+            if (EXPERIMENT_SEEDS.length > 1 && nextIdx === this.tzSeedIdx) {
+                nextIdx = (nextIdx + 1) % EXPERIMENT_SEEDS.length;
+            }
+            this.tzSeedIdx = nextIdx;
+            const seed = EXPERIMENT_SEEDS[nextIdx];
+            this.tzSerial = seed.serial;
+            this.tzLastDigit = seed.lastDigit;
+            this.tzIsOdd = seed.isOdd;
+            this.tzStartsVowel = seed.startsVowel;
+            this.tzCorrectWire = seed.correctWire;
+            this.tzWireName = seed.wireName;
+            this.tzRuleReason = seed.reason;
+        },
+
+        runExperimentDiag() {
+            if (this.tzState === "idle") {
+                this.startExperiment();
+            }
+            this.tzDiagDone = true;
+        },
+
         startExperiment() {
             if (this.tzState !== "idle") {
                 return;
             }
             this.tzState = "run";
-            this.tzTimer = 10;
+            this.tzTimer = 15;
+            this.tzTimeTaken = 0;
             this._tzInterval = setInterval(() => {
                 if (this.tzState !== "run") {
                     return;
@@ -980,7 +1072,7 @@ document.addEventListener("alpine:init", () => {
                 if (this.tzTimer <= 0) {
                     this.tzState = "done";
                     this.tzOutcome = "TIME'S UP";
-                    this.tzMessage = "The 10-second timer ran out! Try again and cut Wire 2 (Blue).";
+                    this.tzMessage = `The 15-second timer ran out! ${this.tzRuleReason}`;
                     clearInterval(this._tzInterval);
                     this._tzInterval = null;
                 }
@@ -995,13 +1087,14 @@ document.addEventListener("alpine:init", () => {
                 clearInterval(this._tzInterval);
                 this._tzInterval = null;
             }
+            this.tzTimeTaken = Math.max(1, 15 - this.tzTimer);
             this.tzState = "done";
-            if (wireNum === 2) {
+            if (wireNum === this.tzCorrectWire) {
                 this.tzOutcome = "DEFUSED ✓";
-                this.tzMessage = "Nice! You combined the Hacker's serial (ODD), the Analyst's rule (cut Blue), and the Agent's wires.";
+                this.tzMessage = `Defused in ${this.tzTimeTaken}s! ${this.tzRuleReason}`;
             } else {
                 this.tzOutcome = "BOOM";
-                this.tzMessage = "Wrong wire! Since KT-4821 ends in 1 (ODD), the Analyst's rule says to cut Wire 2 (Blue).";
+                this.tzMessage = `Wrong wire! ${this.tzRuleReason}`;
             }
         },
 
@@ -1010,18 +1103,38 @@ document.addEventListener("alpine:init", () => {
                 clearInterval(this._tzInterval);
                 this._tzInterval = null;
             }
-            this.tzTimer = 10;
+            this.pickRandomSeed();
+            this.tzTimer = 15;
+            this.tzTimeTaken = 0;
             this.tzOutcome = "";
+            this.tzMessage = "";
+            this.tzDiagDone = false;
             this.tzState = "idle";
             this.startExperiment();
         },
 
-        scrollToExperiment() {
-            const el = document.getElementById("tz");
-            if (el) {
-                el.scrollIntoView({ behavior: "smooth", block: "center" });
+        closeExperiment() {
+            if (this._tzInterval) {
+                clearInterval(this._tzInterval);
+                this._tzInterval = null;
             }
-            this.startExperiment();
+            this.tzOpen = false;
+            this.tzState = "idle";
+            this.tzDiagDone = false;
+            this.tzTimer = 15;
+            this.tzOutcome = "";
+            this.tzMessage = "";
+        },
+
+        scrollToExperiment() {
+            this.tzOpen = true;
+            this.resetExperiment();
+            this.$nextTick(() => {
+                const el = document.getElementById("tz");
+                if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            });
         },
 
         get got() {

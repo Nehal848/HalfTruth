@@ -139,38 +139,99 @@
         </div>
     </section>
 
-    <!-- Experiment 01: Solo Wire Practice -->
-    <section id="tz" class="px-card" style="--c:#ff5d8f; margin-top: 44px;">
-        <div class="px-lbl">EXPERIMENT 01 &middot; 10-SECOND PRACTICE</div>
+    <!-- Experiment 01: Solo Wire Practice (opens when user clicks "Try it alone first") -->
+    <section id="tz" x-show="tzOpen" x-cloak class="px-card" style="--c:#ff5d8f; margin-top: 44px;">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="px-lbl">EXPERIMENT 01 &middot; 15-SECOND SOLO DEFUSAL</div>
+            <button
+                type="button"
+                @click="closeExperiment()"
+                class="font-mono text-xs px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 transition"
+                style="color: var(--mut);"
+            >
+                Hide &times;
+            </button>
+        </div>
         <h2 class="text-2xl font-extrabold" style="color: var(--ink); margin-top: 8px;">Cut the right wire.</h2>
         <p class="text-sm leading-relaxed" style="color: #d6d6e6; margin-top: 6px;">
-            In a real match, each teammate only sees one piece. Here&rsquo;s all 3 pieces together so you can practice:
+            Play all 3 roles in 15 seconds: scan the serial as the <strong class="text-emerald-300">Hacker</strong>, match the rule as the <strong class="text-sky-300">Analyst</strong>, and cut the wire as the <strong class="text-amber-300">Field Agent</strong>.
         </p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-xs">
-            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3">
-                <div class="font-mono text-[11px] uppercase tracking-wider text-emerald-300 font-bold">1. Hacker Sees (Serial)</div>
-                <div class="font-mono text-base font-bold text-white mt-1">KT-4821 <span class="text-xs font-normal text-emerald-300">(last digit 1 = ODD)</span></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs">
+            <!-- Step 1: Hacker -->
+            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-300 font-bold">1. Hacker &middot; Serial Scanner</span>
+                    <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200" x-text="tzDiagDone ? 'DECRYPTED' : 'LOCKED'"></span>
+                </div>
+                <template x-if="!tzDiagDone">
+                    <div class="flex items-center justify-between gap-3 py-1">
+                        <span class="font-mono text-sm text-emerald-200/70 tracking-widest">??-????</span>
+                        <button
+                            type="button"
+                            @click="runExperimentDiag()"
+                            class="px-btn text-xs"
+                            style="border-color: rgba(52,245,161,0.5); color: #34f5a1;"
+                        >
+                            Run diag &rarr;
+                        </button>
+                    </div>
+                </template>
+                <template x-if="tzDiagDone">
+                    <div class="space-y-1">
+                        <div class="font-mono text-xl font-bold text-white tracking-wider" x-text="tzSerial"></div>
+                        <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200">
+                                Last digit <strong x-text="tzLastDigit"></strong> = <strong x-text="tzIsOdd ? 'ODD' : 'EVEN'"></strong>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200">
+                                Starts with <strong x-text="tzStartsVowel ? 'VOWEL' : 'CONSONANT'"></strong>
+                            </span>
+                        </div>
+                    </div>
+                </template>
             </div>
-            <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-3">
-                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-bold">2. Analyst Sees (Rule)</div>
-                <div class="text-sm text-sky-100 mt-1">If serial is <strong>ODD</strong>, cut the <strong>BLUE wire</strong> (Wire 2).</div>
+
+            <!-- Step 2: Analyst -->
+            <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-3.5 space-y-2">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-bold">2. Analyst &middot; Defusal Rules</div>
+                <ul class="space-y-1.5 text-xs text-sky-100">
+                    <li
+                        class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && tzIsOdd ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
+                    >
+                        <span>1. Serial ends in <strong>ODD</strong></span>
+                        <span class="font-mono text-sky-300">&rarr; BLUE (Wire 2)</span>
+                    </li>
+                    <li
+                        class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && !tzIsOdd && tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
+                    >
+                        <span>2. <strong>EVEN</strong> + starts with <strong>VOWEL</strong></span>
+                        <span class="font-mono text-slate-200">&rarr; WHITE (Wire 3)</span>
+                    </li>
+                    <li
+                        class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && !tzIsOdd && !tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
+                    >
+                        <span>3. Otherwise (EVEN + Consonant)</span>
+                        <span class="font-mono text-rose-300">&rarr; RED (Wire 1)</span>
+                    </li>
+                </ul>
             </div>
         </div>
 
         <template x-if="tzState !== 'done'">
             <div class="mt-4">
-                <div class="flex flex-wrap items-center gap-4">
-                    <span class="font-mono font-bold text-3xl" x-text="tzClockText"></span>
-                    <button
-                        type="button"
-                        x-show="tzState === 'idle'"
-                        @click="startExperiment()"
-                        class="px-btn text-xs"
-                    >
-                        Start 10s Timer
-                    </button>
-                    <span class="px-lbl" x-show="tzState === 'run'">CLOCK RUNNING &mdash; TAP THE BLUE WIRE (WIRE 2)</span>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="font-mono font-bold text-3xl"
+                            :style="tzTimer <= 5 ? 'color:#ff5d8f' : 'color:var(--ink)'"
+                            x-text="tzClockText"
+                        ></span>
+                        <span class="px-lbl" x-text="tzDiagDone ? 'STEP 3: CUT THE MATCHING WIRE NOW' : 'STEP 1: CLICK RUN DIAG TO REVEAL SERIAL'"></span>
+                    </div>
                 </div>
                 <div class="px-tz-wires">
                     <button type="button" @click="pickExperimentWire(1)" class="px-tz-btn">
@@ -191,7 +252,7 @@
                 <div class="font-mono font-bold text-5xl sm:text-6xl px-grad-pk" x-text="tzOutcome"></div>
                 <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: #d6d6e6;" x-text="tzMessage"></p>
                 <div class="flex flex-wrap justify-center gap-3">
-                    <button type="button" @click="resetExperiment()" class="px-btn">Try again</button>
+                    <button type="button" @click="resetExperiment()" class="px-btn">Play another seed</button>
                     <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">Find your squad &rarr;</a>
                 </div>
             </div>
@@ -362,5 +423,5 @@
 
 {% block scripts %}
 <script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=15"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=16"></script>
 {% endblock %}

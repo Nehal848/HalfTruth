@@ -783,6 +783,8 @@ def replay(
                 settle_target = min(rel_ms, expires_ms) if ended_reason == "timeout" else rel_ms
                 _collect_prepare(settle_target)
                 ended = True
+                if isinstance(state.get("environment"), dict):
+                    state["environment"]["next_event_ms"] = None
 
                 # Ensure WON/LOST outcome matches state when determinable
                 outcome_from_state = rules.check_outcome(state)

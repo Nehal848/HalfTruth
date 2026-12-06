@@ -26,7 +26,7 @@ _BEARER_RE = re.compile(r"\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
 _KV_SECRET_RE = re.compile(
     r"\b(token|judge_token|x-metrics-token|authorization|cookie|set-cookie|"
     r"secret_key|auth_code|answer|solution|nickname)"
-    r"(\s*[:=]\s*)([^\s,;\"'}\]]+)",
+    r"(\s*[:=]\s*)(?!\[REDACTED\])([^\s,;\"'}\]]+)",
     re.IGNORECASE,
 )
 _JSON_SECRET_RE = re.compile(

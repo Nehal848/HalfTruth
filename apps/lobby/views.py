@@ -392,10 +392,11 @@ def room_lobby(request: HttpRequest, room_code: str) -> HttpResponse:
     if game_session is None:
         return render(
             request,
-            "lobby/landing.html",
+            "lobby/session.html",
             {
                 "join_error": f"Room '{normalized}' not found.",
                 "prefill_code": normalized,
+                "active_membership": _get_active_membership(session_key),
                 "modes": GameSession.Mode.choices,
                 "difficulties": GameSession.Difficulty.choices,
             },
@@ -627,6 +628,10 @@ def room_judge_link(request: HttpRequest, room_code: str) -> JsonResponse:
 def room_judge_link_rotate(request: HttpRequest, room_code: str) -> JsonResponse:
     """Rotate judge_token (host only) and revoke all open spectator sockets."""
     session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
     game_session, participant = _get_session_and_participant(room_code, session_key)
     if game_session is None:
         return JsonResponse({"error": "Room not found."}, status=404)

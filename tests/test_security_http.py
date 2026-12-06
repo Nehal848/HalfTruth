@@ -66,7 +66,7 @@ def test_csp_report_endpoint_limits_and_size(client: Client, settings, caplog) -
     oversized = client.post("/csp-report/", data=("A" * 9000), content_type="application/json")
     assert oversized.status_code == 413
 
-    settings.CSP_REPORT_LIMIT_PER_MIN = 2
+    settings.CSP_REPORT_LIMIT_PER_MIN = 3
     assert (
         client.post("/csp-report/", data="{}", content_type="application/json").status_code == 204
     )

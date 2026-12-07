@@ -129,9 +129,13 @@
 .px-wrap {
   position: relative;
   z-index: 2;
+  width: 100%;
+  min-width: 0;
   max-width: 1180px;
   margin: 0 auto;
   padding: 18px 20px 80px;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 .px-top {
@@ -619,8 +623,8 @@
   position: absolute;
   top: 6px;
   left: 50%;
-  margin-left: -155px;
-  width: 310px;
+  width: min(310px, calc(100vw - 40px));
+  margin-left: calc(min(310px, calc(100vw - 40px)) / -2);
   height: 388px;
   transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.9s;
   transform-style: preserve-3d;
@@ -1051,7 +1055,7 @@
 }
 
 .px-init-card {
-  flex: 1 1 380px;
+  flex: 1 1 min(100%, 340px);
   box-sizing: border-box;
   background: #12121c;
   display: flex;
@@ -1188,7 +1192,7 @@
 }
 
 .px-mc {
-  flex: 1 1 420px;
+  flex: 1 1 min(100%, 340px);
   text-align: left;
   color: #f2efe6;
   border: 0;
@@ -1338,6 +1342,9 @@
 }
 
 .px-actin {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: rgba(7, 7, 11, 0.7);
   backdrop-filter: blur(18px);
   border: 1px solid var(--line);
@@ -1447,7 +1454,7 @@
 }
 
 .px-lobby-compact .px-roles-grid {
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
   gap: 12px;
 }
 
@@ -1464,7 +1471,7 @@
 
 .px-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 16px;
   margin-top: 24px;
 }
@@ -1492,4 +1499,142 @@
   color: #fecdd3;
   font-size: 12px;
   padding: 10px 14px;
+}
+
+
+/* Mobile & Touch Responsiveness (360px - 768px) */
+html,
+body {
+  overflow-x: hidden;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  .px-wrap {
+    padding: 14px 14px 64px;
+  }
+
+  .px-top {
+    padding: 8px 12px;
+    gap: 8px;
+    border-radius: 20px;
+  }
+
+  .px-card {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  .px-act {
+    min-height: auto;
+    padding: 24px 0;
+  }
+
+  .px-act[data-px-act="0"] {
+    min-height: auto;
+    padding: 88px 0 28px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .px-h1 {
+    font-size: clamp(30px, 8vw, 84px);
+    line-height: 1.04;
+  }
+
+  .px-act-title {
+    font-size: clamp(26px, 7vw, 80px);
+    line-height: 1.08;
+  }
+
+  .px-bigmq {
+    margin: 32px -14px 0;
+  }
+
+  .px-bigmq-track {
+    font-size: clamp(40px, 11vw, 170px);
+  }
+
+  .px-tz-wires {
+    grid-template-columns: 1fr;
+  }
+
+  .px-init-shell {
+    padding: 18px 14px 24px;
+  }
+
+  .px-init-card {
+    flex: 1 1 100%;
+  }
+
+  .px-init-create,
+  .px-init-join {
+    clip-path: none;
+    margin-left: 0;
+    padding: 18px 16px;
+  }
+
+  .px-mc {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .px-mbar {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .px-mgo {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .px-orb-toast {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    align-items: center;
+  }
+
+  .px-orb-toast div {
+    max-width: 100%;
+    text-align: center;
+    border-radius: 16px;
+  }
+
+  .px-act-L .px-actin,
+  .px-act-R .px-actin,
+  .px-act-C .px-actin {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 100%;
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  .px-cue {
+    position: static;
+    margin-top: 18px;
+    text-align: center;
+    letter-spacing: 0.18em;
+  }
+
+  .px-btn,
+  .px-tab {
+    min-height: 44px;
+  }
+
+  .px-btn-big {
+    width: 100%;
+    justify-content: center;
+  }
 }

@@ -1242,9 +1242,12 @@ document.addEventListener("alpine:init", () => {
                 const e = f * f * (3 - 2 * f);
                 const Lp = (k) => POSE[i0][k] + (POSE[i0 + 1][k] - POSE[i0][k]) * e;
 
-                const xs = Math.min(1, W / H / 1.5);
-                world.position.set(Lp(0) * xs, Lp(1) + Math.sin(t * 1.1) * 0.06, 0);
-                world.scale.setScalar(Lp(2) * 0.62);
+                const isMobile = W < 768;
+                const xs = isMobile ? 0 : Math.min(1, W / H / 1.5);
+                const yOff = isMobile ? -0.55 : 0;
+                const sMul = isMobile ? 0.44 : 0.62;
+                world.position.set(Lp(0) * xs, Lp(1) + yOff + Math.sin(t * 1.1) * 0.06, 0);
+                world.scale.setScalar(Lp(2) * sMul);
 
                 if (!drag) {
                     UX += vx;
@@ -1262,7 +1265,7 @@ document.addEventListener("alpine:init", () => {
                 smy += (this.my - smy) * 0.08;
                 world.rotation.y = Lp(3) + smx * 0.45 + UX + t * 0.08;
                 world.rotation.x = Lp(4) + smy * 0.25 + UY;
-                cam.position.z = Lp(5);
+                cam.position.z = Lp(5) + (isMobile ? 2.2 : 0);
 
                 // Animate Split-Prism Core, Rings & Dust
                 core.rotation.y = t * 0.7;

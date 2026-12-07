@@ -1,5 +1,5 @@
 /**
- * Landing page Alpine component: Parallax hero device, solo wire experiment,
+ * Landing page Alpine component: HalfTruth hero device, solo wire experiment,
  * 3D role carousel, Take-a-Seat gate, nickname persistence, and room-code formatting.
  */
 
@@ -91,7 +91,7 @@ document.addEventListener("alpine:init", () => {
         missionType: "classic",
         missionTopic: "",
         missionRounds: 5,
-        introOpen: false,
+        introOpen: true,
         glitchSplashOpen: false,
         glitchFading: false,
         revealedWord: true,
@@ -193,16 +193,6 @@ document.addEventListener("alpine:init", () => {
         },
 
         _runIntroOnce() {
-            let played = false;
-            try {
-                played = window.sessionStorage.getItem("halftruth.intro") === "1";
-            } catch (_err) {
-                played = false;
-            }
-            if (played) {
-                this.revealedWord = true;
-                return;
-            }
             this.introOpen = true;
             this.revealedWord = false;
             const lines = [
@@ -226,19 +216,16 @@ document.addEventListener("alpine:init", () => {
 
         skipIntro() {
             const wasOpen = this.introOpen;
+            if (wasOpen) {
+                this.glitchFading = false;
+                this.glitchSplashOpen = true;
+            }
             this.introOpen = false;
             for (const t of this._introTimers) {
                 clearTimeout(t);
             }
             this._introTimers = [];
-            try {
-                window.sessionStorage.setItem("halftruth.intro", "1");
-            } catch (_err) {
-                // Ignore storage errors
-            }
             if (wasOpen) {
-                this.glitchFading = false;
-                this.glitchSplashOpen = true;
                 this.$nextTick(() => this.startGlitchCanvas());
                 if (this._glitchTimer) {
                     clearTimeout(this._glitchTimer);
@@ -1139,7 +1126,7 @@ document.addEventListener("alpine:init", () => {
 
             // 5-Act Scroll Poses: Overview -> Hacker -> Analyst -> Agent -> Talk Together
             const POSE = [
-                [3.4, 0.3, 1.0, -0.52, 0.38, 10.6],
+                [10.2, 0.3, 1.05, -0.52, 0.38, 10.2],
                 [-3.2, 0.2, 1.15, 0.15, 0.32, 9.2],
                 [3.2, 0.2, 1.15, -1.57, 0.32, 9.2],
                 [-3.2, 0.2, 1.15, -3.14, 0.32, 9.2],

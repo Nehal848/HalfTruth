@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}HalfTruth — Nobody sees the whole bomb{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
-    <link rel="stylesheet" href="{% static 'css/parallax.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/halftruth.css' %}?v=14">
     {% block head_extra %}{% endblock %}
     {% block head_scripts %}{% endblock %}
     <script defer src="{% static 'vendor/alpine.min.js' %}" nonce="{{ request.csp_nonce }}"></script>
@@ -26,7 +26,7 @@
     <div class="px-wrap pb-0" style="padding-bottom: 0;">
         <nav class="px-top">
             <a href="/" class="px-logo">
-                Half<s>/</s>Truth
+                HalfTruth
             </a>
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <a href="{% url 'landing' %}" class="px-tab" style="--tc:#ff5d8f">Home</a>

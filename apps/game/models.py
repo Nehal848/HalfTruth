@@ -1,4 +1,4 @@
-"""Core game data models for HalfTruth / PARALLAX."""
+"""Core game data models for HalfTruth."""
 
 import json
 import secrets

@@ -1,5 +1,5 @@
 /**
- * Cursor-tracking spotlight CSS variables (--mx, --my) for Parallax aurora backdrop.
+ * Cursor-tracking spotlight CSS variables (--mx, --my) for HalfTruth aurora backdrop.
  */
 
 if (typeof document !== "undefined") {

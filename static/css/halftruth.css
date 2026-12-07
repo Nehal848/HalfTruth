@@ -1,4 +1,4 @@
-/* Parallax Glassmorphic Aurora UI Theme (CDN-free, CSP-safe) */
+/* HalfTruth Glassmorphic Aurora UI Theme (CDN-free, CSP-safe) */
 
 :root {
   --bg: #07070b;
@@ -791,7 +791,6 @@
   background-color: #090412;
   opacity: 1;
   transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: pxSplashIn 0.32s ease;
 }
 
 .px-glitch-splash.fading {

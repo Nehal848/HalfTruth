@@ -9,19 +9,17 @@
 {% block content %}
 <div x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if open_seat or create_error or join_error %}true{% else %}false{% endif %})"
     @mousemove="onMouseMove($event)" @mouseleave="onMouseLeave()">
-    <!-- Terminal Intro Transmission Overlay -->
-    <template x-if="introOpen">
-        <div class="px-intro" role="dialog" aria-modal="true" aria-label="Incoming transmission">
-            <div class="font-mono px-intro-lines">
-                <template x-for="(line, idx) in introLines" :key="idx">
-                    <div x-text="line"></div>
-                </template>
-            </div>
-            <button type="button" @click="skipIntro()" class="px-btn px-intro-skip text-xs">
-                skip &rsaquo;
-            </button>
+    <!-- Terminal Intro Transmission Overlay (rendered immediately to prevent pre-Alpine flash) -->
+    <div x-show="introOpen" class="px-intro" role="dialog" aria-modal="true" aria-label="Incoming transmission">
+        <div class="font-mono px-intro-lines">
+            <template x-for="(line, idx) in introLines" :key="idx">
+                <div x-text="line"></div>
+            </template>
         </div>
-    </template>
+        <button type="button" @click="skipIntro()" class="px-btn px-intro-skip text-xs">
+            skip &rsaquo;
+        </button>
+    </div>
 
     <!-- HALFTRUTH Glitch Splash (appears after green intro before 3D reveal) -->
     <template x-if="glitchSplashOpen">
@@ -57,7 +55,7 @@
     {% endif %}
 
     <!-- Glassmorphic Topbar -->
-    <nav class="px-top relative z-10">
+    <nav class="px-top fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-30">
         <a href="/" class="px-logo">
             HalfTruth
         </a>

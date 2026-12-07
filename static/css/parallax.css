@@ -44,11 +44,9 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(
-    520px circle at var(--mx, 50%) var(--my, 30%),
-    color-mix(in srgb, var(--c) 16%, transparent),
-    transparent 62%
-  );
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 30%),
+      color-mix(in srgb, var(--c) 16%, transparent),
+      transparent 62%);
 }
 
 .px-aur {
@@ -76,21 +74,57 @@
   animation-delay: -7s;
 }
 
-.px-body[data-tab="hacker"] { --c: #3dff9a; background: #02090a; }
-.px-body[data-tab="hacker"] .px-a1 { background: #00ff9d; }
-.px-body[data-tab="hacker"] .px-a2 { background: #007a4d; }
+.px-body[data-tab="hacker"] {
+  --c: #3dff9a;
+  background: #02090a;
+}
 
-.px-body[data-tab="analyst"] { --c: #7da2ff; background: #06163f; }
-.px-body[data-tab="analyst"] .px-a1 { background: #2f6bff; }
-.px-body[data-tab="analyst"] .px-a2 { background: #00b3ff; }
+.px-body[data-tab="hacker"] .px-a1 {
+  background: #00ff9d;
+}
 
-.px-body[data-tab="agent"] { --c: #ffb020; background: #130a04; }
-.px-body[data-tab="agent"] .px-a1 { background: #ff9a1f; }
-.px-body[data-tab="agent"] .px-a2 { background: #ff3d3d; }
+.px-body[data-tab="hacker"] .px-a2 {
+  background: #007a4d;
+}
 
-.px-body[data-tab="coordinator"] { --c: #00d4ff; background: #041016; }
-.px-body[data-tab="coordinator"] .px-a1 { background: #00d4ff; }
-.px-body[data-tab="coordinator"] .px-a2 { background: #2563eb; }
+.px-body[data-tab="analyst"] {
+  --c: #7da2ff;
+  background: #06163f;
+}
+
+.px-body[data-tab="analyst"] .px-a1 {
+  background: #2f6bff;
+}
+
+.px-body[data-tab="analyst"] .px-a2 {
+  background: #00b3ff;
+}
+
+.px-body[data-tab="agent"] {
+  --c: #ffb020;
+  background: #130a04;
+}
+
+.px-body[data-tab="agent"] .px-a1 {
+  background: #ff9a1f;
+}
+
+.px-body[data-tab="agent"] .px-a2 {
+  background: #ff3d3d;
+}
+
+.px-body[data-tab="coordinator"] {
+  --c: #00d4ff;
+  background: #041016;
+}
+
+.px-body[data-tab="coordinator"] .px-a1 {
+  background: #00d4ff;
+}
+
+.px-body[data-tab="coordinator"] .px-a2 {
+  background: #2563eb;
+}
 
 .px-wrap {
   position: relative;
@@ -177,7 +211,7 @@
   opacity: 0.5;
 }
 
-.px-card > * {
+.px-card>* {
   position: relative;
 }
 
@@ -197,8 +231,8 @@
 }
 
 .px-h1 {
-  font-weight: 800;
-  font-size: clamp(42px, 6.8vw, 84px);
+  font-weight: 600;
+  font-size: clamp(25px, 6.8vw, 84px);
   line-height: 0.98;
   letter-spacing: -0.05em;
   background: linear-gradient(180deg, #fff, #b4b4cc);
@@ -521,8 +555,13 @@
   animation: px-blink 1s steps(2) infinite;
 }
 
-.px-ld2 { animation-delay: 0.3s; }
-.px-ld3 { animation-delay: 0.6s; }
+.px-ld2 {
+  animation-delay: 0.3s;
+}
+
+.px-ld3 {
+  animation-delay: 0.6s;
+}
 
 .px-tz-wires {
   display: grid;
@@ -655,34 +694,50 @@
 }
 
 @keyframes px-aur-drift {
-  to { transform: translate(140px, 90px) scale(1.2); }
+  to {
+    transform: translate(140px, 90px) scale(1.2);
+  }
 }
 
 @keyframes px-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes px-flt {
-  50% { transform: translateY(-10px); }
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
 @keyframes px-blink {
-  50% { opacity: 0.15; }
+  50% {
+    opacity: 0.15;
+  }
 }
 
 @keyframes px-mq {
-  to { transform: translateX(-50%); }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes px-shim {
-  to { opacity: 0.15; transform: translateX(10px); }
+  to {
+    opacity: 0.15;
+    transform: translateX(10px);
+  }
 }
 
 @keyframes px-fall {
-  to { transform: translateY(110vh) rotate(720deg); }
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .px-aur,
   .px-ring-spin,
   .px-rg1,
@@ -753,8 +808,13 @@
 }
 
 @keyframes pxSplashIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .px-glitch-title {
@@ -791,15 +851,37 @@
 }
 
 @keyframes pxGlitchA {
-  0% { clip-path: inset(8% 0 65% 0); transform: translate(-5px, -2px); }
-  50% { clip-path: inset(38% 0 28% 0); transform: translate(5px, 1px); }
-  100% { clip-path: inset(68% 0 6% 0); transform: translate(-3px, 2px); }
+  0% {
+    clip-path: inset(8% 0 65% 0);
+    transform: translate(-5px, -2px);
+  }
+
+  50% {
+    clip-path: inset(38% 0 28% 0);
+    transform: translate(5px, 1px);
+  }
+
+  100% {
+    clip-path: inset(68% 0 6% 0);
+    transform: translate(-3px, 2px);
+  }
 }
 
 @keyframes pxGlitchB {
-  0% { clip-path: inset(62% 0 8% 0); transform: translate(5px, 2px); }
-  50% { clip-path: inset(22% 0 44% 0); transform: translate(-5px, -1px); }
-  100% { clip-path: inset(10% 0 60% 0); transform: translate(4px, -2px); }
+  0% {
+    clip-path: inset(62% 0 8% 0);
+    transform: translate(5px, 2px);
+  }
+
+  50% {
+    clip-path: inset(22% 0 44% 0);
+    transform: translate(-5px, -1px);
+  }
+
+  100% {
+    clip-path: inset(10% 0 60% 0);
+    transform: translate(4px, -2px);
+  }
 }
 
 .px-glitch-down {
@@ -826,6 +908,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .px-glitch-title::before,
   .px-glitch-title::after {
     animation: none;
@@ -1070,12 +1153,14 @@
   .px-init-shell {
     padding: 22px 18px 26px;
   }
+
   .px-init-create,
   .px-init-join {
     clip-path: none;
     margin-left: 0;
     padding: 22px 18px;
   }
+
   .px-init-or {
     position: static;
     transform: none;
@@ -1300,12 +1385,20 @@
 }
 
 @keyframes px-cue-bob {
-  50% { transform: translateY(8px); opacity: 0.4; }
+  50% {
+    transform: translateY(8px);
+    opacity: 0.4;
+  }
 }
 
 @media (max-width: 700px) {
-  .px-prog { display: none; }
-  .px-scroll-bomb-inner { opacity: 0.45; }
+  .px-prog {
+    display: none;
+  }
+
+  .px-scroll-bomb-inner {
+    opacity: 0.45;
+  }
 }
 
 .px-act-title {
@@ -1401,5 +1494,3 @@
   font-size: 12px;
   padding: 10px 14px;
 }
-
-

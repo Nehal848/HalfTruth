@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "apps.game",
     "apps.spectate",
     "apps.replay",
+    "apps.demo",
 ]
 
 MIDDLEWARE = [
@@ -266,6 +267,8 @@ JUDGE_FAILED_ATTEMPTS_WINDOW_SECONDS = env.int(
 METRICS_WINDOW_SIZE = env.int("METRICS_WINDOW_SIZE", default=200)
 
 ENGINE_VERSION = env("ENGINE_VERSION", default="1")
+QUESTION_GENERATOR_BACKEND = env("QUESTION_GENERATOR_BACKEND", default="none")
+DEMO_MODE = env.bool("DEMO_MODE", default=False)
 REPLAY_IDLE_GAP_SECONDS = env.int("REPLAY_IDLE_GAP_SECONDS", default=15)
 REPLAY_NEAR_MISS_HEAT = env.int("REPLAY_NEAR_MISS_HEAT", default=90)
 REPLAY_CACHE_TTL = env.int("REPLAY_CACHE_TTL", default=3600)

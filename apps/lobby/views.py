@@ -662,3 +662,129 @@ def room_judge_link_rotate(request: HttpRequest, room_code: str) -> JsonResponse
 
     spectate_path = reverse("spectate_placeholder", kwargs={"room_code": locked.room_code})
     return JsonResponse({"judge_url": f"{spectate_path}?token={locked.judge_token}"})
+
+
+def _require_education_host(
+    request: HttpRequest,
+    room_code: str,
+) -> tuple[GameSession | None, JsonResponse | None]:
+    session_key = _ensure_session_key(request)
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return None, JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None or game_session.host_session_key != session_key:
+        return None, JsonResponse({"error": "Only the host can manage quiz questions."}, status=403)
+    if game_session.mission_type != GameSession.MissionType.EDUCATION:
+        return None, JsonResponse({"error": "Quiz preview is only available in Education mode."}, status=400)
+    if game_session.status != GameSession.Status.WAITING:
+        return None, JsonResponse({"error": "Cannot modify quiz after the game has started."}, status=409)
+    return game_session, None
+
+
+def _get_or_init_preview_questions(game_session: GameSession) -> list[dict[str, Any]]:
+    from apps.game.education_bank import generate_questions
+
+    state = dict(game_session.initial_state or {})
+    preview = state.get("quiz_preview")
+    if isinstance(preview, list) and preview:
+        return preview
+
+    rounds = int(game_session.quiz_rounds or 5)
+    seed = int(game_session.seed or 1)
+    generated = generate_questions(
+        topic=game_session.topic or "Networking",
+        rounds=rounds,
+        seed=seed,
+        difficulty=game_session.difficulty,
+    )
+    state["quiz_preview"] = generated
+    game_session.initial_state = state
+    game_session.save(update_fields=["initial_state"])
+    return generated
+
+
+@require_GET
+def room_quiz_preview(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Return host-only preview of Education quiz questions while waiting."""
+    game_session, err = _require_education_host(request, room_code)
+    if err is not None or game_session is None:
+        return err or JsonResponse({"error": "Not found."}, status=404)
+
+    questions = _get_or_init_preview_questions(game_session)
+    has_unreviewed = any(not bool(q.get("reviewed", True)) for q in questions)
+    return JsonResponse(
+        {
+            "room_code": game_session.room_code,
+            "topic": game_session.topic,
+            "rounds": game_session.quiz_rounds,
+            "has_unreviewed": has_unreviewed,
+            "notice": "AI-generated or unreviewed — double-check facts." if has_unreviewed else "",
+            "questions": [
+                {
+                    "id": str(q.get("id", f"q-{i}")),
+                    "stem": q.get("q") or q.get("stem", ""),
+                    "source": q.get("source", "curated"),
+                    "reviewed": bool(q.get("reviewed", True)),
+                }
+                for i, q in enumerate(questions)
+            ],
+        }
+    )
+
+
+@require_POST
+def room_quiz_regenerate(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Regenerate Education quiz preview questions with a fresh seed (host only)."""
+    from apps.game.education_bank import generate_questions
+
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, err = _require_education_host(request, room_code)
+    if err is not None or game_session is None:
+        return err or JsonResponse({"error": "Not found."}, status=404)
+
+    with transaction.atomic():
+        locked = GameSession.objects.select_for_update().get(pk=game_session.pk)
+        new_seed = (int(locked.seed or 0) + 1) & 0x7FFFFFFF
+        locked.seed = new_seed
+        generated = generate_questions(
+            topic=locked.topic or "Networking",
+            rounds=int(locked.quiz_rounds or 5),
+            seed=new_seed,
+            difficulty=locked.difficulty,
+        )
+        state = dict(locked.initial_state or {})
+        state["quiz_preview"] = generated
+        locked.initial_state = state
+        locked.save(update_fields=["seed", "initial_state"])
+
+    return JsonResponse({"ok": True, "count": len(generated)})
+
+
+@require_POST
+def room_quiz_remove(request: HttpRequest, room_code: str, question_id: str) -> JsonResponse:
+    """Remove a question by id from the host's Education quiz preview."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, err = _require_education_host(request, room_code)
+    if err is not None or game_session is None:
+        return err or JsonResponse({"error": "Not found."}, status=404)
+
+    with transaction.atomic():
+        locked = GameSession.objects.select_for_update().get(pk=game_session.pk)
+        questions = _get_or_init_preview_questions(locked)
+        filtered = [q for q in questions if str(q.get("id", "")) != question_id]
+        if len(filtered) == len(questions):
+            return JsonResponse({"error": "Question not found."}, status=404)
+        state = dict(locked.initial_state or {})
+        state["quiz_preview"] = filtered
+        locked.initial_state = state
+        locked.save(update_fields=["initial_state"])
+
+    return JsonResponse({"ok": True, "remaining": len(filtered)})

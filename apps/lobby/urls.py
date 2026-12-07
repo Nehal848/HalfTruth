@@ -24,4 +24,19 @@ urlpatterns = [
         views.room_judge_link_rotate,
         name="room_judge_link_rotate",
     ),
+    path(
+        "room/<str:room_code>/quiz-preview/",
+        views.room_quiz_preview,
+        name="room_quiz_preview",
+    ),
+    path(
+        "room/<str:room_code>/quiz/regenerate/",
+        views.room_quiz_regenerate,
+        name="room_quiz_regenerate",
+    ),
+    path(
+        "room/<str:room_code>/quiz/remove/<str:question_id>/",
+        views.room_quiz_remove,
+        name="room_quiz_remove",
+    ),
 ]

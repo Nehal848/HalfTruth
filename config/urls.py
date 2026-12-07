@@ -11,6 +11,7 @@ urlpatterns = [
     path("", include("apps.core.urls")),
     path("", include("apps.lobby.urls")),
     path("", include("apps.replay.urls")),
+    path("demo/", include("apps.demo.urls")),
     path("play/<str:room_code>/", play_view, name="play_placeholder"),
     path("play/<str:room_code>/debug/", play_debug, name="play_debug"),
     path("spectate/<str:room_code>/", spectate_dashboard, name="spectate_placeholder"),

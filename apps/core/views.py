@@ -200,3 +200,18 @@ def metrics_view(request: HttpRequest) -> HttpResponse:
     resp = HttpResponse(payload, content_type=content_type)
     resp["Cache-Control"] = "no-store"
     return resp
+
+
+@require_GET
+def version_view(request: HttpRequest) -> JsonResponse:
+    """Return application and engine version metadata."""
+    return JsonResponse(
+        {
+            "app": "halftruth",
+            "engine_version": str(getattr(settings, "ENGINE_VERSION", "1")),
+            "demo_mode": bool(getattr(settings, "DEMO_MODE", False)),
+            "question_generator_backend": str(
+                getattr(settings, "QUESTION_GENERATOR_BACKEND", "none")
+            ),
+        }
+    )

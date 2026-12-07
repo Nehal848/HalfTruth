@@ -7,11 +7,8 @@
 {% block main_container_class %}px-wrap{% endblock %}
 
 {% block content %}
-<div
-    x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if open_seat or create_error or join_error %}true{% else %}false{% endif %})"
-    @mousemove="onMouseMove($event)"
-    @mouseleave="onMouseLeave()"
->
+<div x-data="landingForm('{{ prefill_code|default:''|escapejs }}', {% if open_seat or create_error or join_error %}true{% else %}false{% endif %})"
+    @mousemove="onMouseMove($event)" @mouseleave="onMouseLeave()">
     <!-- Terminal Intro Transmission Overlay -->
     <template x-if="introOpen">
         <div class="px-intro" role="dialog" aria-modal="true" aria-label="Incoming transmission">
@@ -28,13 +25,8 @@
 
     <!-- HALFTRUTH Glitch Splash (appears after green intro before 3D reveal) -->
     <template x-if="glitchSplashOpen">
-        <div
-            class="px-glitch-splash"
-            :class="{ 'fading': glitchFading }"
-            role="dialog"
-            aria-modal="true"
-            aria-label="HalfTruth"
-        >
+        <div class="px-glitch-splash" :class="{ 'fading': glitchFading }" role="dialog" aria-modal="true"
+            aria-label="HalfTruth">
             <canvas id="px-glitch-canvas" class="px-glitch-canvas" aria-hidden="true"></canvas>
             <button type="button" @click="dismissGlitchSplash()" class="px-glitch-down" aria-label="Enter 3D stage">
                 &darr;
@@ -55,7 +47,7 @@
     <!-- Glassmorphic Topbar -->
     <nav class="px-top relative z-10">
         <a href="/" class="px-logo">
-            Half<s>/</s>Truth
+            HalfTruth
         </a>
         <div class="flex flex-wrap items-center gap-2">
             <a href="/" class="px-tab" aria-selected="true" style="--tc:#ff5d8f">HOME</a>
@@ -65,10 +57,7 @@
             <a href="/admin/" class="px-tab" style="--tc:#ffb547">ADMIN</a>
             {% endif %}
         </div>
-        <a
-            href="{% url 'mission_select' %}"
-            class="px-btn px-btn-pri text-xs"
-        >
+        <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri text-xs">
             Take a seat &rarr;
         </a>
     </nav>
@@ -76,14 +65,15 @@
     <!-- ACT 0: Hero -->
     <section class="px-act px-act-L" data-px-act="0">
         <div class="px-actin">
-            <span class="px-badge" style="--c:#ff5d8f">
+            <!-- <span class="px-badge" style="--c:#ff5d8f">
                 &bull; SIGNAL ENCRYPTED &middot; 3 / 4 SEATS
-            </span>
+            </span> -->
             <h1 class="px-h1" style="margin-top: 16px;">
                 Nobody sees the <span class="px-rd" :class="{ 'on': revealedWord }">whole</span> bomb.
             </h1>
-            <p class="mt-4 text-base sm:text-xl leading-relaxed" style="color: #e8e8f2; max-width: 540px;">
-                A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends' screens &mdash; and you can't look. Talk. Trust. Cut.
+            <p class="mt-4 text-base sm:text-xl leading-relaxed" style="color: #e8e8f2; max-width: 400px;">
+                A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends'
+                screens &mdash; and you can't look. Talk. Trust. Cut.
             </p>
             <div class="flex flex-wrap gap-3 mt-6">
                 <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">
@@ -105,7 +95,8 @@
                 You see the machine.
             </h2>
             <p class="px-act-sub">
-                Serial numbers. Intercepted feeds. A live terminal. Every secret the bomb leaks is on your screen &mdash; but you can't touch a single wire.
+                Serial numbers. Intercepted feeds. A live terminal. Every secret the bomb leaks is on your screen
+                &mdash; but you can't touch a single wire.
             </p>
         </div>
     </section>
@@ -118,7 +109,8 @@
                 You hold the rulebook.
             </h2>
             <p class="px-act-sub">
-                A manual full of rules and one chance to read them right. You know which wire to cut &mdash; if only someone would tell you what colour it is.
+                A manual full of rules and one chance to read them right. You know which wire to cut &mdash; if only
+                someone would tell you what colour it is.
             </p>
         </div>
     </section>
@@ -131,7 +123,8 @@
                 You hold the wires.
             </h2>
             <p class="px-act-sub">
-                Real wires. A real keypad. A real clock. You can see the bomb in your hands &mdash; but you have no idea what any of it means.
+                Real wires. A real keypad. A real clock. You can see the bomb in your hands &mdash; but you have no idea
+                what any of it means.
             </p>
         </div>
     </section>
@@ -159,36 +152,34 @@
     <section id="tz" x-show="tzOpen" x-cloak class="px-card" style="--c:#ff5d8f; margin-top: 44px;">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="px-lbl">EXPERIMENT 01 &middot; 15-SECOND SOLO DEFUSAL</div>
-            <button
-                type="button"
-                @click="closeExperiment()"
+            <button type="button" @click="closeExperiment()"
                 class="font-mono text-xs px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 transition"
-                style="color: var(--mut);"
-            >
+                style="color: var(--mut);">
                 Hide &times;
             </button>
         </div>
         <h2 class="text-2xl font-extrabold" style="color: var(--ink); margin-top: 8px;">Cut the right wire.</h2>
         <p class="text-sm leading-relaxed" style="color: #d6d6e6; margin-top: 6px;">
-            Play all 3 roles in 15 seconds: scan the serial as the <strong class="text-emerald-300">Hacker</strong>, match the rule as the <strong class="text-sky-300">Analyst</strong>, and cut the wire as the <strong class="text-amber-300">Field Agent</strong>.
+            Play all 3 roles in 15 seconds: scan the serial as the <strong class="text-emerald-300">Hacker</strong>,
+            match the rule as the <strong class="text-sky-300">Analyst</strong>, and cut the wire as the <strong
+                class="text-amber-300">Field Agent</strong>.
         </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs">
             <!-- Step 1: Hacker -->
-            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 flex flex-col justify-between gap-2.5">
+            <div
+                class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 flex flex-col justify-between gap-2.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-300 font-bold">1. Hacker &middot; Serial Scanner</span>
-                    <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200" x-text="tzDiagDone ? 'DECRYPTED' : 'LOCKED'"></span>
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-300 font-bold">1. Hacker
+                        &middot; Serial Scanner</span>
+                    <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200"
+                        x-text="tzDiagDone ? 'DECRYPTED' : 'LOCKED'"></span>
                 </div>
                 <template x-if="!tzDiagDone">
                     <div class="flex items-center justify-between gap-3 py-1">
                         <span class="font-mono text-sm text-emerald-200/70 tracking-widest">??-????</span>
-                        <button
-                            type="button"
-                            @click="runExperimentDiag()"
-                            class="px-btn text-xs"
-                            style="border-color: rgba(52,245,161,0.5); color: #34f5a1;"
-                        >
+                        <button type="button" @click="runExperimentDiag()" class="px-btn text-xs"
+                            style="border-color: rgba(52,245,161,0.5); color: #34f5a1;">
                             Run diag &rarr;
                         </button>
                     </div>
@@ -198,7 +189,8 @@
                         <div class="font-mono text-xl font-bold text-white tracking-wider" x-text="tzSerial"></div>
                         <div class="flex flex-wrap gap-2 text-[11px] font-mono">
                             <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200">
-                                Last digit <strong x-text="tzLastDigit"></strong> = <strong x-text="tzIsOdd ? 'ODD' : 'EVEN'"></strong>
+                                Last digit <strong x-text="tzLastDigit"></strong> = <strong
+                                    x-text="tzIsOdd ? 'ODD' : 'EVEN'"></strong>
                             </span>
                             <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200">
                                 Starts with <strong x-text="tzStartsVowel ? 'VOWEL' : 'CONSONANT'"></strong>
@@ -210,26 +202,21 @@
 
             <!-- Step 2: Analyst -->
             <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-3.5 space-y-2">
-                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-bold">2. Analyst &middot; Defusal Rules</div>
+                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-bold">2. Analyst &middot;
+                    Defusal Rules</div>
                 <ul class="space-y-1.5 text-xs text-sky-100">
-                    <li
-                        class="flex items-center justify-between rounded px-2 py-1 transition"
-                        :class="tzDiagDone && tzIsOdd ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
-                    >
+                    <li class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && tzIsOdd ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'">
                         <span>1. Serial ends in <strong>ODD</strong></span>
                         <span class="font-mono text-sky-300">&rarr; BLUE (Wire 2)</span>
                     </li>
-                    <li
-                        class="flex items-center justify-between rounded px-2 py-1 transition"
-                        :class="tzDiagDone && !tzIsOdd && tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
-                    >
+                    <li class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && !tzIsOdd && tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'">
                         <span>2. <strong>EVEN</strong> + starts with <strong>VOWEL</strong></span>
                         <span class="font-mono text-slate-200">&rarr; WHITE (Wire 3)</span>
                     </li>
-                    <li
-                        class="flex items-center justify-between rounded px-2 py-1 transition"
-                        :class="tzDiagDone && !tzIsOdd && !tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'"
-                    >
+                    <li class="flex items-center justify-between rounded px-2 py-1 transition"
+                        :class="tzDiagDone && !tzIsOdd && !tzStartsVowel ? 'bg-sky-500/25 ring-1 ring-sky-400/60 font-semibold' : 'bg-white/5'">
                         <span>3. Otherwise (EVEN + Consonant)</span>
                         <span class="font-mono text-rose-300">&rarr; RED (Wire 1)</span>
                     </li>
@@ -241,12 +228,10 @@
             <div class="mt-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <span
-                            class="font-mono font-bold text-3xl"
-                            :style="tzTimer <= 5 ? 'color:#ff5d8f' : 'color:var(--ink)'"
-                            x-text="tzClockText"
-                        ></span>
-                        <span class="px-lbl" x-text="tzDiagDone ? 'STEP 3: CUT THE MATCHING WIRE NOW' : 'STEP 1: CLICK RUN DIAG TO REVEAL SERIAL'"></span>
+                        <span class="font-mono font-bold text-3xl"
+                            :style="tzTimer <= 5 ? 'color:#ff5d8f' : 'color:var(--ink)'" x-text="tzClockText"></span>
+                        <span class="px-lbl"
+                            x-text="tzDiagDone ? 'STEP 3: CUT THE MATCHING WIRE NOW' : 'STEP 1: CLICK RUN DIAG TO REVEAL SERIAL'"></span>
                     </div>
                 </div>
                 <div class="px-tz-wires">
@@ -266,7 +251,8 @@
         <template x-if="tzState === 'done'">
             <div class="text-center py-4 space-y-4">
                 <div class="font-mono font-bold text-5xl sm:text-6xl px-grad-pk" x-text="tzOutcome"></div>
-                <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: #d6d6e6;" x-text="tzMessage"></p>
+                <p class="text-sm sm:text-base max-w-xl mx-auto leading-relaxed" style="color: #d6d6e6;"
+                    x-text="tzMessage"></p>
                 <div class="flex flex-wrap justify-center gap-3">
                     <button type="button" @click="resetExperiment()" class="px-btn">Play another seed</button>
                     <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri px-btn-big">Find your squad &rarr;</a>
@@ -304,26 +290,20 @@
     <section class="px-stage">
         <div class="px-stage-inner" :style="`transform:${stageTf}`">
             <template x-for="panel in panels" :key="panel.num">
-                <div
-                    role="button"
-                    tabindex="0"
-                    :aria-label="panel.name"
+                <div role="button" tabindex="0" :aria-label="panel.name"
                     @click="panel.index === idx ? next() : go(panel.index)"
                     @keydown.enter.prevent="panel.index === idx ? next() : go(panel.index)"
-                    @keydown.space.prevent="panel.index === idx ? next() : go(panel.index)"
-                    class="px-pn"
-                    :style="`transform:${panel.tf};opacity:${panel.op};z-index:${panel.z}`"
-                >
-                    <div
-                        class="px-card px-pn-card"
-                        :style="`--c:${panel.c};background:linear-gradient(160deg,${panel.bg},#0b0b10);border-color:${panel.c};box-shadow:0 0 60px ${panel.glow}`"
-                    >
+                    @keydown.space.prevent="panel.index === idx ? next() : go(panel.index)" class="px-pn"
+                    :style="`transform:${panel.tf};opacity:${panel.op};z-index:${panel.z}`">
+                    <div class="px-card px-pn-card"
+                        :style="`--c:${panel.c};background:linear-gradient(160deg,${panel.bg},#0b0b10);border-color:${panel.c};box-shadow:0 0 60px ${panel.glow}`">
                         <div>
                             <div class="flex justify-between font-mono text-xs font-bold" :style="`color:${panel.c}`">
                                 <span x-text="panel.num"></span>
                                 <span x-text="'HALF ' + panel.n + ' OF 4'"></span>
                             </div>
-                            <div class="text-3xl font-extrabold tracking-tight mt-1.5" :style="`color:${panel.c}`" x-text="panel.name"></div>
+                            <div class="text-3xl font-extrabold tracking-tight mt-1.5" :style="`color:${panel.c}`"
+                                x-text="panel.name"></div>
                         </div>
 
                         <div class="h-36 flex flex-col justify-center">
@@ -336,8 +316,10 @@
                             </template>
                             <template x-if="panel.index === 1">
                                 <div class="font-mono flex flex-col gap-2 text-xs" style="color:#cfe0ff">
-                                    <div style="border:1px solid #7fa6ee;padding:7px">1 · ODD + 2 RED &rarr; LAST WIRE</div>
-                                    <div style="border:1px solid #7fa6ee;padding:7px">2 · NO BLUE &rarr; SECOND WIRE</div>
+                                    <div style="border:1px solid #7fa6ee;padding:7px">1 · ODD + 2 RED &rarr; LAST WIRE
+                                    </div>
+                                    <div style="border:1px solid #7fa6ee;padding:7px">2 · NO BLUE &rarr; SECOND WIRE
+                                    </div>
                                     <div style="border:1px solid #7fa6ee;padding:7px">3 · FIRST MATCH WINS</div>
                                 </div>
                             </template>
@@ -351,8 +333,11 @@
                             </template>
                             <template x-if="panel.index === 3">
                                 <div class="flex justify-center">
-                                    <div style="position:relative;width:130px;height:130px;border-radius:50%;background:repeating-radial-gradient(circle,#0e4a58 0 1px,transparent 1px 22px)">
-                                        <div class="px-ring-spin" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:conic-gradient(rgba(0,212,255,0.5),transparent 28%)"></div>
+                                    <div
+                                        style="position:relative;width:130px;height:130px;border-radius:50%;background:repeating-radial-gradient(circle,#0e4a58 0 1px,transparent 1px 22px)">
+                                        <div class="px-ring-spin"
+                                            style="position:absolute;inset:0;width:100%;height:100%;border:0;background:conic-gradient(rgba(0,212,255,0.5),transparent 28%)">
+                                        </div>
                                     </div>
                                 </div>
                             </template>
@@ -360,12 +345,9 @@
 
                         <div>
                             <div class="px-lbl">YOUR HALF OF THE SENTENCE</div>
-                            <span
-                                class="inline-block mt-1.5 px-2 text-3xl font-extrabold tracking-tight"
+                            <span class="inline-block mt-1.5 px-2 text-3xl font-extrabold tracking-tight"
                                 :class="panel.revealed ? '' : 'px-hatch'"
-                                :style="panel.revealed ? `color:${panel.c}` : ''"
-                                x-text="panel.word"
-                            ></span>
+                                :style="panel.revealed ? `color:${panel.c}` : ''" x-text="panel.word"></span>
                         </div>
                     </div>
                 </div>
@@ -382,20 +364,13 @@
     <div class="px-card mt-6 flex flex-wrap items-center justify-between gap-4" style="--c:#ff5d8f">
         <div class="flex flex-wrap gap-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
             <template x-for="(w, wIdx) in words" :key="wIdx">
-                <span
-                    class="px-2"
-                    :class="w.revealed ? '' : 'px-hatch'"
-                    :style="w.revealed ? `color:${w.c}` : ''"
-                    x-text="w.t"
-                ></span>
+                <span class="px-2" :class="w.revealed ? '' : 'px-hatch'" :style="w.revealed ? `color:${w.c}` : ''"
+                    x-text="w.t"></span>
             </template>
         </div>
         <div class="flex flex-wrap items-center gap-4">
-            <span
-                class="text-sm max-w-xs"
-                style="color: var(--mut);"
-                x-text="allSeen ? 'All four halves read. That is why you need three friends.' : 'Turn the panels to read the whole truth.'"
-            ></span>
+            <span class="text-sm max-w-xs" style="color: var(--mut);"
+                x-text="allSeen ? 'All four halves read. That is why you need three friends.' : 'Turn the panels to read the whole truth.'"></span>
             <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri">
                 Take a seat &rarr;
             </a>
@@ -406,7 +381,8 @@
     <div class="px-steps">
         <div class="px-card" style="--c:#34f5a1">
             <b class="block text-lg font-bold mb-1">1 &middot; Take a role</b>
-            <p class="text-sm" style="color: var(--mut);">Hacker, Analyst, Field Agent, or Coordinator. Each sees a different screen.</p>
+            <p class="text-sm" style="color: var(--mut);">Hacker, Analyst, Field Agent, or Coordinator. Each sees a
+                different screen.</p>
         </div>
         <div class="px-card" style="--c:#7da2ff">
             <b class="block text-lg font-bold mb-1">2 &middot; Talk it out</b>
@@ -414,7 +390,8 @@
         </div>
         <div class="px-card" style="--c:#ffb547">
             <b class="block text-lg font-bold mb-1">3 &middot; Defuse in time</b>
-            <p class="text-sm" style="color: var(--mut);">Strikes hit the limit or zero on the clock and the bomb wins.</p>
+            <p class="text-sm" style="color: var(--mut);">Strikes hit the limit or zero on the clock and the bomb wins.
+            </p>
         </div>
     </div>
 
@@ -423,7 +400,8 @@
         <div class="space-y-1 text-xs">
             <p class="px-lbl" style="color: var(--g);">Active Mission Seat Found</p>
             <p class="text-sm" style="color: var(--ink);">
-                Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code }}</strong>
+                Room <strong class="font-mono tracking-widest" style="color: var(--g);">{{ active_membership.room_code
+                    }}</strong>
                 as <strong>{{ active_membership.nickname }}</strong>
                 {% if active_membership.role %}({{ active_membership.role|upper }}){% endif %}
                 &middot; {{ active_membership.status }}

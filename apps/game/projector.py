@@ -153,6 +153,8 @@ def project(
     }
     if "theme_pack" in state:
         projected["theme_pack"] = copy.deepcopy(state["theme_pack"])
+    if "skin" in state:
+        projected["skin"] = copy.deepcopy(state["skin"])
     if "sequence" in state:
         seq = state["sequence"]
         idx = int(seq.get("index", 0))

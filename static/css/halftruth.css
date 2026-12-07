@@ -488,7 +488,7 @@
 
 /* One-Step Tactical Back Navigation Control */
 .px-subpage-main {
-  padding-top: clamp(102px, 12.5vh, 126px);
+  padding-top: clamp(20px, 3vh, 32px);
 }
 
 .px-back-bar {
@@ -1577,7 +1577,7 @@
 .px-act[data-px-act="0"] .px-hero-card {
   width: 100%;
   max-width: clamp(430px, 44vw, 600px);
-  min-height: clamp(380px, 52vh, 490px);
+  min-height: clamp(340px, 46vh, 450px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2293,8 +2293,8 @@
   margin-top: clamp(12px, 1.6vh, 18px);
   color: #f5f2eb;
   font-weight: 600;
-  font-size: clamp(42px, min(5.4vw, 9.6vh), 82px);
-  line-height: 0.98;
+  font-size: clamp(36px, min(4.2vw, 7.4vh), 62px);
+  line-height: 1.06;
   letter-spacing: -0.028em;
   max-width: 100%;
 }
@@ -2613,7 +2613,7 @@ textarea {
   }
 
   .px-subpage-main {
-    padding-top: 84px;
+    padding-top: 16px;
   }
 
   .px-hud-node {

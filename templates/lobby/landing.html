@@ -8,6 +8,34 @@
 <script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=31"></script>
 {% endblock %}
 
+{% block navbar %}
+<div class="px-hud-nav-wrap">
+    <nav class="px-hud-nav" aria-label="Primary">
+        <div class="px-hud-left">
+            <a href="{% url 'landing' %}" class="px-hud-logo">
+                <span class="px-hud-dot" aria-hidden="true"></span>
+                <span>Half<s>/</s>Truth</span>
+            </a>
+            <span class="px-hud-node">NODE::LIVE</span>
+        </div>
+        <div class="px-hud-links">
+            <a href="{% url 'landing' %}" class="px-hud-tab" aria-selected="true">HOME</a>
+            <a href="{% url 'how_to_play' %}" class="px-hud-tab">HOW TO PLAY</a>
+            {% if request.user.is_staff %}
+            <a href="/judge/" class="px-hud-tab px-hud-tab-staff">JUDGE HUB</a>
+            <a href="/admin/" class="px-hud-tab px-hud-tab-staff">ADMIN</a>
+            {% endif %}
+        </div>
+        <span class="px-hud-cta-wrap">
+            <a href="{% url 'mission_select' %}" class="px-hud-cta">
+                <span>Take your seat</span>
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </span>
+    </nav>
+</div>
+{% endblock %}
+
 {% block main_container_class %}w-full px-4 sm:px-8 lg:px-12 pb-16{% endblock %}
 
 {% block content %}
@@ -65,8 +93,7 @@
                 SIGNAL ENCRYPTED &middot; 3&ndash;4 OPERATORS
             </div>
             <h1 class="px-h1 px-hero-h1">
-                Nobody<br>
-                sees the<br>
+                Nobody sees the<br>
                 <span class="px-rd on" :class="{ 'on': revealedWord }">
                     <span class="px-rd-plate" aria-hidden="true"></span>
                     <svg class="px-rd-curl" aria-hidden="true" viewBox="0 0 24 24" fill="none">
@@ -82,8 +109,7 @@
                         <path d="M0 0 L23 23" stroke="rgba(255,255,255,0.9)" stroke-width="0.9" />
                     </svg>
                     <span class="px-rd-text">whole</span>
-                </span><br>
-                truth.
+                </span> truth.
             </h1>
             <p class="px-hero-copy">
                 A bomb is armed. You're holding one third of the truth. The other two thirds are on your friends'

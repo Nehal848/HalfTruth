@@ -1,0 +1,17 @@
+{
+  "topic": "History",
+  "serial_label": "ARCHIVE ID",
+  "feed_style": "chronicle",
+  "wire_names": ["TREATY", "CHARTER", "EMPIRE", "REFORM", "TRADE", "ALLIANCE"],
+  "header_names": ["ERA", "DECREE", "CHRON", "SENATE", "EDICT", "GUILD", "PACT", "REIGN"],
+  "terminal_flavour": {
+    "diag": "archive provenance verified",
+    "scan": "indexing diplomatic dispatches..."
+  },
+  "glossary": [
+    {"term": "Primary Source", "def": "Firsthand record created during the historical period studied."},
+    {"term": "Treaty", "def": "Formal binding agreement ratified between sovereign states."},
+    {"term": "Renaissance", "def": "European cultural and scientific revival spanning the 14th–17th centuries."},
+    {"term": "Industrial Revolution", "def": "Shift from hand production to mechanized factory manufacturing."}
+  ]
+}

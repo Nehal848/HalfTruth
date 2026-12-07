@@ -16,7 +16,7 @@
                 <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.quiz ? ('Decoder Bench · ' + puzzles.quiz.topic) : 'Hacker Terminal'">
                     Hacker Terminal
                 </h1>
-                <template x-if="puzzles.quiz">
+                <template x-if="puzzles.quiz && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
                     <span class="hidden sm:inline text-[11px] text-teal-200/80">
                         &mdash; Unlock Hint Ladder signals or read your Decoder Data Card aloud.
                     </span>
@@ -102,7 +102,7 @@
 
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Quick Commands:</span>
-                <template x-if="!puzzles.quiz">
+                <template x-if="puzzles.wires && (!puzzles.quiz || $store.ht.state?.sequence?.active_item === 'wires' || $store.ht.state?.sequence?.active_item === 'otp')">
                     <div class="flex flex-wrap gap-2">
                         <button
                             type="button"
@@ -128,7 +128,7 @@
                         </button>
                     </div>
                 </template>
-                <template x-if="puzzles.quiz">
+                <template x-if="puzzles.quiz && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button
                             type="button"
@@ -177,8 +177,8 @@
         </div>
     </div>
 
-    <!-- Revealed Telemetry Panel (Classic Bomb Defusal only) -->
-    <template x-if="!puzzles.quiz">
+    <!-- Revealed Telemetry Panel (Classic Bomb Defusal or active Wires/OTP in Education) -->
+    <template x-if="!puzzles.quiz || $store.ht.state?.sequence?.active_item === 'wires' || $store.ht.state?.sequence?.active_item === 'otp'">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
                 <h2 class="text-xs uppercase tracking-widest text-emerald-500" x-text="($store.ht.state?.theme_pack?.serial_label || 'Hardware Serial') + ' (diag)'"></h2>
@@ -213,7 +213,7 @@
     </template>
 
     <!-- Education Mode Decoder Bench: Asymmetric Data + Signal Meter + Hint Ladder -->
-    <template x-if="puzzles.quiz">
+    <template x-if="puzzles.quiz && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
         <div class="space-y-4">
             <!-- Format-specific Hacker Signal Card -->
             <template x-if="puzzles.quiz.status !== 'solved' && puzzles.quiz.format !== 'split_question'">

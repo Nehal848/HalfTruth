@@ -1,0 +1,17 @@
+{
+  "topic": "Networking",
+  "serial_label": "DEVICE ID",
+  "feed_style": "packet",
+  "wire_names": ["DNS", "ARP", "DHCP", "TCP", "UDP", "ICMP"],
+  "header_names": ["PING", "SYN", "ACK", "FIN", "GET", "POST", "DNS", "ARP"],
+  "terminal_flavour": {
+    "diag": "device handshake complete",
+    "scan": "capturing packets..."
+  },
+  "glossary": [
+    {"term": "DNS", "def": "Maps human-readable domain names to IP addresses."},
+    {"term": "ARP", "def": "Resolves an IPv4 address to a local MAC hardware address."},
+    {"term": "DHCP", "def": "Dynamically leases IP addresses and gateway configuration."},
+    {"term": "TCP", "def": "Connection-oriented transport with ordered, acknowledged delivery."}
+  ]
+}

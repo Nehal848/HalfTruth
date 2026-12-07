@@ -379,7 +379,12 @@ def apply(
                 "hint_cost_s": hint_cost_s,
             }
         else:
-            cmds = ["hint", "help"] if "quiz" in new_state["puzzles"] else ["diag", "scan", "help"]
+            if "quiz" in new_state["puzzles"] and "wires" in new_state["puzzles"]:
+                cmds = ["hint", "diag", "scan", "help"]
+            elif "quiz" in new_state["puzzles"]:
+                cmds = ["hint", "help"]
+            else:
+                cmds = ["diag", "scan", "help"]
             feedback = {"cmd": "help", "commands": cmds}
     elif action == "enter_auth":
         expected_code = str(new_state.get("secrets", {}).get("auth_code", ""))

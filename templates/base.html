@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}HalfTruth — Nobody sees the whole bomb{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
-    <link rel="stylesheet" href="{% static 'css/halftruth.css' %}?v=34">
+    <link rel="stylesheet" href="{% static 'css/halftruth.css' %}?v=36">
     {% block head_extra %}{% endblock %}
     <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/step_nav.js' %}?v=2"></script>
     {% block head_scripts %}{% endblock %}
@@ -23,33 +23,7 @@
         Skip to main content
     </a>
 
-    {% block navbar %}
-    <div class="px-hud-nav-wrap">
-        <nav class="px-hud-nav" aria-label="Primary">
-            <div class="px-hud-left">
-                <a href="{% url 'landing' %}" class="px-hud-logo">
-                    <span class="px-hud-dot" aria-hidden="true"></span>
-                    <span>Half<s>/</s>Truth</span>
-                </a>
-                <span class="px-hud-node">NODE::LIVE</span>
-            </div>
-            <div class="px-hud-links">
-                <a href="{% url 'landing' %}" class="px-hud-tab" {% if request.resolver_match.url_name == 'landing' %}aria-selected="true"{% endif %}>HOME</a>
-                <a href="{% url 'how_to_play' %}" class="px-hud-tab" {% if request.resolver_match.url_name == 'how_to_play' %}aria-selected="true"{% endif %}>HOW TO PLAY</a>
-                {% if request.user.is_staff %}
-                <a href="/judge/" class="px-hud-tab px-hud-tab-staff">JUDGE HUB</a>
-                <a href="/admin/" class="px-hud-tab px-hud-tab-staff">ADMIN</a>
-                {% endif %}
-            </div>
-            <span class="px-hud-cta-wrap">
-                <a href="{% url 'mission_select' %}" class="px-hud-cta">
-                    <span>Take your seat</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-            </span>
-        </nav>
-    </div>
-    {% endblock %}
+    {% block navbar %}{% endblock %}
 
     <main id="main" class="relative z-[2] flex-1 {% block main_container_class %}px-wrap px-subpage-main{% endblock %}">
         {% block content %}{% endblock %}

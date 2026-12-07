@@ -1,0 +1,17 @@
+{
+  "topic": "Biology",
+  "serial_label": "SPECIMEN ID",
+  "feed_style": "cellular",
+  "wire_names": ["ATP", "DNA", "RNA", "ENZYME", "MEMBRANE", "OSMOSIS"],
+  "header_names": ["CELL", "MITO", "NUCLEUS", "RIBO", "LYSIS", "SYNTH", "GENE", "PHASE"],
+  "terminal_flavour": {
+    "diag": "cellular assay complete",
+    "scan": "reading metabolic biomarkers..."
+  },
+  "glossary": [
+    {"term": "Mitochondria", "def": "Organelles generating most of a eukaryotic cell's ATP."},
+    {"term": "Osmosis", "def": "Diffusion of water across a selectively permeable membrane."},
+    {"term": "Enzyme", "def": "Biological catalyst that lowers activation energy."},
+    {"term": "Ribosome", "def": "Molecular complex translating mRNA into proteins."}
+  ]
+}

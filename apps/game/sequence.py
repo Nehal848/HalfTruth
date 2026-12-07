@@ -10,8 +10,16 @@ from apps.game.education_rounds import FORMAT_MULTIPLIERS
 
 
 def build_schedule(rounds: int) -> list[str]:
-    """Return the Education expedition schedule: quiz:0 .. quiz:(rounds-1)."""
-    return [f"quiz:{i}" for i in range(rounds)]
+    """Return the Education schedule interleaving Wires and OTP around quiz gates:
+    First f = ceil(R/3) quiz gates -> wires -> next f quiz gates -> otp -> remaining.
+    """
+    if rounds <= 0:
+        return []
+    f = (rounds + 2) // 3
+    first = [f"quiz:{i}" for i in range(min(f, rounds))]
+    second = [f"quiz:{i}" for i in range(f, min(2 * f, rounds))]
+    rest = [f"quiz:{i}" for i in range(2 * f, rounds)]
+    return [*first, "wires", *second, "otp", *rest]
 
 
 def _gate_budget_seconds(

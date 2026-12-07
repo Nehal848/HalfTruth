@@ -289,6 +289,14 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                 this._handleFinished(msg.result, msg.summary || null, reason);
             });
 
+            for (const sigType of ["webrtc_offer", "webrtc_answer", "webrtc_ice", "voice_state"]) {
+                sock.on(sigType, (msg) => {
+                    if (typeof this._onSignal === "function") {
+                        this._onSignal(msg);
+                    }
+                });
+            }
+
             sock.on("error", (msg) => {
                 if (msg.fatal) {
                     this.fatalError = msg.msg;
@@ -444,6 +452,13 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
 
         isBusy(key) {
             return Boolean(this.busyControls[key]);
+        },
+
+        sendRaw(data) {
+            if (this._socket && typeof this._socket._sendRaw === "function") {
+                return this._socket._sendRaw(data);
+            }
+            return false;
         },
 
         async act(action, payload = {}, busyKey = action) {

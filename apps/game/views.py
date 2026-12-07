@@ -96,6 +96,7 @@ def play_view(request: HttpRequest, room_code: str) -> HttpResponse:
         "remainingMs": rem_ms,
         "durationMs": duration_ms,
         "endReason": end_reason,
+        "iceServers": getattr(settings, "WEBRTC_ICE_SERVERS", []),
     }
 
     return render(

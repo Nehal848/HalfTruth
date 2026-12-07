@@ -97,7 +97,8 @@ def parse_ws_json_frame(
     except UnicodeEncodeError as exc:
         raise WSFrameError("bad_message", "Invalid UTF-8 WebSocket message.") from exc
 
-    if len(encoded) > limit_bytes:
+    hard_cap = max(limit_bytes, 16384)
+    if len(encoded) > hard_cap:
         raise WSFrameError("bad_message", "Message exceeds maximum byte size.")
 
     try:
@@ -107,6 +108,10 @@ def parse_ws_json_frame(
 
     if not isinstance(parsed, dict):
         raise WSFrameError("bad_message", "Message must be a JSON object.")
+
+    is_webrtc = parsed.get("type") in ("webrtc_offer", "webrtc_answer", "webrtc_ice")
+    if not is_webrtc and len(encoded) > limit_bytes:
+        raise WSFrameError("bad_message", "Message exceeds maximum byte size.")
 
     limit_depth = (
         int(getattr(settings, "WS_MAX_JSON_DEPTH", 6)) if max_depth is None else int(max_depth)
@@ -119,6 +124,8 @@ def parse_ws_json_frame(
         if max_str_len is None
         else int(max_str_len)
     )
+    if is_webrtc and max_str_len is None:
+        limit_str = max(limit_str, 16384)
 
     _check_json_limits(
         parsed,

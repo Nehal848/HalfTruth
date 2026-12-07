@@ -82,6 +82,22 @@ services:
         condition: service_healthy
     command: ["python", "manage.py", "run_supervisor"]
 
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    profiles: ["turn"]
+    restart: unless-stopped
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--lt-cred-mech"
+      - "--user=${WEBRTC_TURN_USERNAME:-halftruth}:${WEBRTC_TURN_CREDENTIAL:-halftruth-turn-secret}"
+      - "--realm=${COTURN_REALM:-halftruth.local}"
+      - "--no-tlsv1"
+      - "--no-tlsv1_1"
+
 volumes:
   postgres_data:
   redis_data:

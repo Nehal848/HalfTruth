@@ -111,10 +111,25 @@ def _get_active_membership(session_key: str) -> dict[str, Any] | None:
 
 @require_GET
 def landing(request: HttpRequest) -> HttpResponse:
-    """Render the landing page with Create Room and Join Room forms."""
+    """Render the landing page, or auto-join and redirect when ?code= is provided."""
     session_key = _ensure_session_key(request)
     prefill_code = request.GET.get("code", "").strip().upper()
     open_seat = request.GET.get("seat") == "1"
+    join_error = ""
+
+    if prefill_code:
+        try:
+            with transaction.atomic():
+                game_session, _ = join_room(
+                    room_code=prefill_code,
+                    session_key=session_key,
+                    nickname="Operator",
+                )
+            return redirect("room_lobby", room_code=game_session.room_code)
+        except LobbyError as exc:
+            join_error = str(exc)
+            open_seat = True
+
     active_membership = _get_active_membership(session_key)
     return render(
         request,
@@ -122,6 +137,7 @@ def landing(request: HttpRequest) -> HttpResponse:
         {
             "prefill_code": prefill_code,
             "open_seat": open_seat,
+            "join_error": join_error,
             "active_membership": active_membership,
             "modes": GameSession.Mode.choices,
             "difficulties": GameSession.Difficulty.choices,

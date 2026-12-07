@@ -78,6 +78,14 @@ docker compose down
 docker compose down -v
 ```
 
+### Production Deployment
+
+For production behind a TLS-terminating reverse proxy (Nginx, Caddy, or ALB), use the production Compose override, which enforces `config.settings.prod`, `DEBUG=False`, and requires `SECRET_KEY`, `POSTGRES_PASSWORD`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` to be set in `.env`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+```
+
 ## Running the Supervisor Without Docker
 
 ```bash

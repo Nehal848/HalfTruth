@@ -232,11 +232,27 @@
             class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
         >
             <div class="w-full max-w-md px-card space-y-4 text-center" style="--c:#ffb547">
-                <div class="px-badge mx-auto" style="--c:#ffb547">ROOM ALREADY RUNNING</div>
-                <h2 class="text-xl font-bold" style="color: #f2efe6;">Your room is already running</h2>
+                {% if active_membership %}
+                <div class="px-badge mx-auto" style="--c:#ffb547">
+                    {% if active_membership.status == 'ACTIVE' %}ALREADY IN GAME{% else %}ALREADY IN ROOM{% endif %}
+                </div>
+                <h2 class="text-xl font-bold" style="color: #f2efe6;">
+                    {% if active_membership.status == 'ACTIVE' %}
+                        You are already in a Game
+                    {% else %}
+                        You are already in a Room
+                    {% endif %}
+                </h2>
                 <p class="text-sm leading-relaxed" style="color: #c9c6bd;">
-                    An active mission is already running from this network. Return to your existing room or join using a room code.
+                    You already have an active seat in Room <strong style="color: #f2efe6;">{{ active_membership.room_code }}</strong>. Return to your existing session or join another room using a room code.
                 </p>
+                {% else %}
+                <div class="px-badge mx-auto" style="--c:#ffb547">NETWORK LIMIT REACHED</div>
+                <h2 class="text-xl font-bold" style="color: #f2efe6;">Active room limit reached</h2>
+                <p class="text-sm leading-relaxed" style="color: #c9c6bd;">
+                    The maximum number of active rooms from this network is currently running. Wait for an existing mission to finish or join using a room code.
+                </p>
+                {% endif %}
                 <div class="flex flex-wrap justify-center gap-3 pt-1">
                     {% if active_membership %}
                     <a href="{{ active_membership.target_url }}" class="px-btn px-btn-pri text-xs">

@@ -218,7 +218,11 @@ export class GameSocket {
             case "event":
             case "presence":
             case "clock":
-            case "end": {
+            case "end":
+            case "webrtc_offer":
+            case "webrtc_answer":
+            case "webrtc_ice":
+            case "voice_state": {
                 this.emit(msg.type, msg);
                 break;
             }

@@ -130,21 +130,35 @@
 
         <button
             type="button"
-            @click="$store.ht.toggleMute()"
-            :aria-label="$store.ht.muted ? 'Unmute audio cues' : 'Mute audio cues'"
-            :aria-pressed="String(!$store.ht.muted)"
-            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            @click="$store.voice.joined ? $store.voice.toggleMute() : $store.voice.join()"
+            :aria-label="$store.voice.joined ? ($store.voice.muted ? 'Unmute microphone' : 'Mute microphone') : 'Join voice comms'"
+            class="px-2.5 py-1 rounded border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            :class="!$store.voice.joined
+                ? 'border-emerald-600 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300'
+                : ($store.voice.muted
+                    ? 'border-amber-600 bg-amber-950/80 hover:bg-amber-900 text-amber-300'
+                    : 'border-emerald-500 bg-emerald-500 text-neutral-950 hover:bg-emerald-400')"
         >
-            <span x-text="$store.ht.muted ? 'Audio: OFF' : 'Audio: ON'"></span>
+            <span x-text="!$store.voice.joined ? 'Join Voice' : ($store.voice.muted ? 'Mic: MUTED' : 'Mic: LIVE')"></span>
         </button>
 
         <button
+            type="button"
+            @click="$store.ht.toggleMute()"
+            :aria-label="$store.ht.muted ? 'Unmute sound effects' : 'Mute sound effects'"
+            :aria-pressed="String(!$store.ht.muted)"
+            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        >
+            <span x-text="$store.ht.muted ? 'SFX: OFF' : 'SFX: ON'"></span>
+        </button>
+
+        <!-- <button
             type="button"
             @click="$store.ht.toggleContrast()"
             :aria-label="$store.ht.highContrast ? 'Disable high contrast' : 'Enable high contrast'"
             :aria-pressed="String($store.ht.highContrast)"
             class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 text-xs text-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-        >
+        > -->
             <span x-text="$store.ht.highContrast ? 'Contrast: HIGH' : 'Contrast'"></span>
         </button>
 

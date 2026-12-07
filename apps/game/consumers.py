@@ -29,6 +29,9 @@ from apps.game.services import game_group_name, remaining_ms, role_group_name, s
 logger = logging.getLogger("apps.game.consumers")
 
 MAX_ACTIONS_PER_SECOND = 20
+MAX_ICE_PER_SECOND = 60
+VALID_VOICE_ROLES = ("hacker", "analyst", "agent", "coordinator")
+VALID_VOICE_STATES = ("offline", "connected", "muted", "speaking")
 PING_LAST_SEEN_THROTTLE_SECONDS = 10.0
 SLOT_REFRESH_THROTTLE_SECONDS = 30.0
 
@@ -43,6 +46,7 @@ class GameConsumer(HardenedWebSocketConsumer):
     team_group: str | None = None
     role_group: str | None = None
     _action_timestamps: deque[float]
+    _ice_timestamps: deque[float]
     _last_seen_db_monotonic: float = 0.0
     _last_slot_refresh_monotonic: float = 0.0
     _last_set_power_monotonic: float = 0.0
@@ -50,6 +54,7 @@ class GameConsumer(HardenedWebSocketConsumer):
     async def connect(self) -> None:
         self._init_ws_hardening()
         self._action_timestamps = deque()
+        self._ice_timestamps = deque()
         self._last_seen_db_monotonic = 0.0
         self._last_slot_refresh_monotonic = 0.0
         self._last_set_power_monotonic = 0.0
@@ -188,6 +193,10 @@ class GameConsumer(HardenedWebSocketConsumer):
                 if clock_msg is not None:
                     await self.send(text_data=json.dumps(clock_msg))
                 await self.send(text_data=json.dumps({"type": "presence", "players": players}))
+            return
+
+        if msg_type in ("webrtc_offer", "webrtc_answer", "webrtc_ice", "voice_state"):
+            await self._handle_voice_signal(msg_type, data)
             return
 
         if msg_type != "action":
@@ -479,3 +488,67 @@ class GameConsumer(HardenedWebSocketConsumer):
         except GameSession.DoesNotExist:
             return None
         return build_players_presence(game_session, now=now)
+
+    async def _handle_voice_signal(self, msg_type: str, data: dict[str, Any]) -> None:
+        """Relay ephemeral WebRTC signaling and voice status without touching PostgreSQL."""
+        if self.channel_layer is None or self.session_id is None or self.role is None:
+            return
+
+        if msg_type == "voice_state":
+            state = data.get("state")
+            if state not in VALID_VOICE_STATES:
+                await self._send_error("invalid_payload", "Invalid voice_state value.")
+                return
+            if self.team_group is not None:
+                await self.channel_layer.group_send(
+                    self.team_group,
+                    {
+                        "type": "voice_state_event",
+                        "payload": {
+                            "type": "voice_state",
+                            "role": self.role,
+                            "state": state,
+                        },
+                    },
+                )
+            return
+
+        if msg_type == "webrtc_ice":
+            now = time.monotonic()
+            while self._ice_timestamps and now - self._ice_timestamps[0] > 1.0:
+                self._ice_timestamps.popleft()
+            if len(self._ice_timestamps) >= MAX_ICE_PER_SECOND:
+                await self._send_error("rate_limited", "Too many ICE candidates per second.")
+                return
+            self._ice_timestamps.append(now)
+
+        target_role = data.get("target_role")
+        if target_role not in VALID_VOICE_ROLES or target_role == self.role:
+            await self._send_error("invalid_payload", "Invalid target_role for WebRTC signal.")
+            return
+
+        relay_payload: dict[str, Any] = {
+            "type": msg_type,
+            "sender_role": self.role,
+            "target_role": target_role,
+        }
+        if msg_type in ("webrtc_offer", "webrtc_answer"):
+            relay_payload["sdp"] = data.get("sdp")
+        elif msg_type == "webrtc_ice":
+            relay_payload["candidate"] = data.get("candidate")
+
+        await self.channel_layer.group_send(
+            role_group_name(self.session_id, target_role),
+            {
+                "type": "webrtc_signal",
+                "payload": relay_payload,
+            },
+        )
+
+    async def webrtc_signal(self, event: dict[str, Any]) -> None:
+        """Forward targeted WebRTC offer/answer/ICE signal to this seat."""
+        await self.send(text_data=json.dumps(event["payload"]))
+
+    async def voice_state_event(self, event: dict[str, Any]) -> None:
+        """Broadcast peer voice status update to this seat."""
+        await self.send(text_data=json.dumps(event["payload"]))

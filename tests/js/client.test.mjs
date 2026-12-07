@@ -604,3 +604,71 @@ test("Phase 9 retryable close codes (4408/1012) and lock-timeout retry feedback"
         "Server busy — please try again."
     );
 });
+
+import { shouldInitiateOffer } from "../../static/js/halftruth/voice.js";
+
+test("voice: glare-free role priority handshake", () => {
+    assert.equal(shouldInitiateOffer("hacker", "analyst"), true);
+    assert.equal(shouldInitiateOffer("analyst", "hacker"), false);
+    assert.equal(shouldInitiateOffer("agent", "coordinator"), true);
+    assert.equal(shouldInitiateOffer("coordinator", "agent"), false);
+    assert.equal(shouldInitiateOffer("hacker", "hacker"), false);
+    assert.equal(shouldInitiateOffer("unknown", "hacker"), false);
+});
+
+import { createVoiceManager } from "../../static/js/halftruth/voice.js";
+
+test("voice: two roles exchange offer and answer regardless of join order", async () => {
+    const sentByAnalyst = [];
+    const sentByHacker = [];
+
+    class FakeRTCPeerConnection {
+        constructor() {
+            this.localDescription = null;
+            this.remoteDescription = null;
+        }
+        addTrack() {}
+        async createOffer() { return { type: "offer", sdp: "fake-offer" }; }
+        async createAnswer() { return { type: "answer", sdp: "fake-answer" }; }
+        async setLocalDescription(desc) { this.localDescription = desc; }
+        async setRemoteDescription(desc) { this.remoteDescription = desc; }
+        async addIceCandidate() {}
+        close() {}
+    }
+
+    globalThis.navigator = {
+        mediaDevices: {
+            getUserMedia: async () => ({ getAudioTracks: () => [{ enabled: true, stop() {} }], getTracks: () => [{ enabled: true, stop() {} }] }),
+        },
+    };
+
+    const analystMgr = createVoiceManager({
+        role: "analyst",
+        sendSignal: (msg) => sentByAnalyst.push(msg),
+        RTCPeerConnectionImpl: FakeRTCPeerConnection,
+    });
+    const hackerMgr = createVoiceManager({
+        role: "hacker",
+        sendSignal: (msg) => sentByHacker.push(msg),
+        RTCPeerConnectionImpl: FakeRTCPeerConnection,
+    });
+
+    // Analyst joins first -> Hacker records analyst's voice_state before joining
+    await analystMgr.joinComms();
+    for (const m of sentByAnalyst) {
+        await hackerMgr.handleSignal({ ...m, role: "analyst" });
+    }
+
+    // Hacker joins second -> Hacker initiates offer to Analyst
+    await hackerMgr.joinComms();
+    const offer = sentByHacker.find((m) => m.type === "webrtc_offer" && m.target_role === "analyst");
+    assert.ok(offer, "Hacker should initiate offer to Analyst even when Analyst joined first");
+
+    await analystMgr.handleSignal({ ...offer, sender_role: "hacker" });
+    const answer = sentByAnalyst.find((m) => m.type === "webrtc_answer" && m.target_role === "hacker");
+    assert.ok(answer, "Analyst should reply with webrtc_answer to Hacker");
+
+    await hackerMgr.handleSignal({ ...answer, sender_role: "analyst" });
+    assert.equal(hackerMgr.getPeerCount(), 1);
+    assert.equal(analystMgr.getPeerCount(), 1);
+});

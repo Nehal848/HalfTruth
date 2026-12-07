@@ -4,6 +4,19 @@
 
 {% block content %}
 <section class="space-y-6">
+    <div class="px-sub-back-row">
+        <button
+            type="button"
+            data-ht-back
+            data-fallback-url="{% url 'landing' %}"
+            data-fallback-label="Home"
+            class="px-back-btn"
+        >
+            <span aria-hidden="true">&larr;</span>
+            <span>Back</span>
+            <span class="px-back-hint" data-ht-back-hint>Home</span>
+        </button>
+    </div>
     <header class="border-b border-neutral-800 pb-4 flex items-center justify-between">
         <div>
             <p class="text-xs uppercase tracking-widest text-emerald-400">Staff Operations</p>

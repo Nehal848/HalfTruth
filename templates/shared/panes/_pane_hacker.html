@@ -23,6 +23,18 @@
         </div>
     </template>
 
+    <template x-if="{{ s }}.views.hacker?.puzzles?.quiz">
+        <div class="bg-neutral-950 border border-teal-800/70 rounded p-2.5 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase text-teal-400 font-bold" x-text="'Decoder Bench · ' + ({{ s }}.views.hacker.puzzles.quiz.format_label || 'Gate')"></span>
+                <span class="text-[10px] text-amber-300" x-text="'Hint L' + ({{ s }}.views.hacker.puzzles.quiz.hint_level || 0)"></span>
+            </div>
+            <p class="text-emerald-200" x-text="{{ s }}.views.hacker.puzzles.quiz.clue || JSON.stringify({{ s }}.views.hacker.puzzles.quiz.hacker_data || {})"></p>
+        </div>
+    </template>
+
+    <template x-if="!{{ s }}.views.hacker?.puzzles?.quiz">
+    <div class="space-y-2.5">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <div class="bg-neutral-950 border border-emerald-950 rounded p-2">
             <span class="block text-[10px] uppercase text-emerald-500">Serial (diag)</span>
@@ -48,5 +60,7 @@
         </div>
         <pre class="text-[11px] text-emerald-300 overflow-x-auto max-h-24" x-text="{{ s }}.views.hacker?.private?.feed || 'Not yet revealed by Hacker'"></pre>
     </div>
+    </div>
+    </template>
 </article>
 {% endwith %}

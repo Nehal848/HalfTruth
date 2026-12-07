@@ -196,7 +196,25 @@ def session_entry(request: HttpRequest) -> HttpResponse:
 @require_GET
 def how_to_play(request: HttpRequest) -> HttpResponse:
     """Render the How to Play briefing page."""
+    _ensure_session_key(request)
     return render(request, "lobby/how_to_play.html")
+
+
+@require_GET
+def roles_overview(request: HttpRequest) -> HttpResponse:
+    """Render the dedicated 4-Role Showcase and Console Inspection page."""
+    _ensure_session_key(request)
+    initial_role = request.GET.get("role", "").strip().lower()
+    if initial_role not in {"hacker", "analyst", "agent", "coordinator"}:
+        initial_role = ""
+    return render(request, "lobby/roles.html", {"initial_role": initial_role})
+
+
+@require_GET
+def solo_practice(request: HttpRequest) -> HttpResponse:
+    """Render the dedicated 15-second solo defusal practice page."""
+    _ensure_session_key(request)
+    return render(request, "lobby/practice.html")
 
 
 @require_POST
@@ -250,6 +268,7 @@ def room_create(request: HttpRequest) -> HttpResponse:
         "type": request.POST.get("mission_type", "classic"),
         "topic": request.POST.get("mission_topic", ""),
         "rounds": request.POST.get("mission_rounds", "5"),
+        "relaxed": request.POST.get("mission_relaxed", ""),
     }
 
     try:
@@ -674,11 +693,25 @@ def _require_education_host(
         return None, JsonResponse({"error": "Room not found."}, status=404)
     if participant is None or game_session.host_session_key != session_key:
         return None, JsonResponse({"error": "Only the host can manage quiz questions."}, status=403)
-    if game_session.mission_type != GameSession.MissionType.EDUCATION:
+    is_edu = (
+        game_session.mission_type == GameSession.MissionType.EDUCATION
+        or (game_session.world_state or {}).get("mission", {}).get("type") == "education"
+    )
+    if not is_edu:
         return None, JsonResponse({"error": "Quiz preview is only available in Education mode."}, status=400)
     if game_session.status != GameSession.Status.WAITING:
         return None, JsonResponse({"error": "Cannot modify quiz after the game has started."}, status=409)
     return game_session, None
+
+
+def _session_mission_topic_and_rounds(game_session: GameSession) -> tuple[str, int]:
+    mission = (game_session.world_state or {}).get("mission") or {}
+    topic = str(game_session.topic_label or mission.get("topic") or "Networking").strip() or "Networking"
+    try:
+        rounds = int(game_session.quiz_rounds or mission.get("rounds") or 5)
+    except (TypeError, ValueError):
+        rounds = 5
+    return topic, rounds
 
 
 def _get_or_init_preview_questions(game_session: GameSession) -> list[dict[str, Any]]:
@@ -689,10 +722,10 @@ def _get_or_init_preview_questions(game_session: GameSession) -> list[dict[str, 
     if isinstance(preview, list) and preview:
         return preview
 
-    rounds = int(game_session.quiz_rounds or 5)
+    topic, rounds = _session_mission_topic_and_rounds(game_session)
     seed = int(game_session.seed or 1)
     generated = generate_questions(
-        topic=game_session.topic or "Networking",
+        topic=topic,
         rounds=rounds,
         seed=seed,
         difficulty=game_session.difficulty,
@@ -710,13 +743,14 @@ def room_quiz_preview(request: HttpRequest, room_code: str) -> JsonResponse:
     if err is not None or game_session is None:
         return err or JsonResponse({"error": "Not found."}, status=404)
 
+    topic, rounds = _session_mission_topic_and_rounds(game_session)
     questions = _get_or_init_preview_questions(game_session)
     has_unreviewed = any(not bool(q.get("reviewed", True)) for q in questions)
     return JsonResponse(
         {
             "room_code": game_session.room_code,
-            "topic": game_session.topic,
-            "rounds": game_session.quiz_rounds,
+            "topic": topic,
+            "rounds": rounds,
             "has_unreviewed": has_unreviewed,
             "notice": "AI-generated or unreviewed — double-check facts." if has_unreviewed else "",
             "questions": [
@@ -748,11 +782,12 @@ def room_quiz_regenerate(request: HttpRequest, room_code: str) -> JsonResponse:
 
     with transaction.atomic():
         locked = GameSession.objects.select_for_update().get(pk=game_session.pk)
+        topic, rounds = _session_mission_topic_and_rounds(locked)
         new_seed = (int(locked.seed or 0) + 1) & 0x7FFFFFFF
         locked.seed = new_seed
         generated = generate_questions(
-            topic=locked.topic or "Networking",
-            rounds=int(locked.quiz_rounds or 5),
+            topic=topic,
+            rounds=rounds,
             seed=new_seed,
             difficulty=locked.difficulty,
         )
@@ -782,10 +817,9 @@ def room_quiz_remove(request: HttpRequest, room_code: str, question_id: str) -> 
         filtered = [q for q in questions if str(q.get("id", "")) != question_id]
         if len(filtered) == len(questions):
             return JsonResponse({"error": "Question not found."}, status=404)
-        min_required = int(locked.quiz_rounds or 5)
-        if len(filtered) < min_required:
+        if len(filtered) < 1:
             return JsonResponse(
-                {"error": f"At least {min_required} questions are required."},
+                {"error": "At least 1 question must remain."},
                 status=400,
             )
         state = dict(locked.initial_state or {})

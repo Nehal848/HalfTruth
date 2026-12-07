@@ -4,8 +4,13 @@
 {% block title %}HalfTruth // {{ game_session.room_code }} ({{ role|upper }}){% endblock %}
 
 {% block body_tab %}{{ role }}{% endblock %}
+{% block body_mission %}{{ game_session.mission_type }}{% endblock %}
 
-{% block head_extra %}{% endblock %}
+{% block head_extra %}
+{% if game_session.mission_type == 'education' %}
+<link rel="stylesheet" href="{% static 'css/atlas.css' %}?v=1">
+{% endif %}
+{% endblock %}
 
 {% block head_scripts %}
 <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/roles/' %}{{ role }}.js"></script>
@@ -65,6 +70,7 @@
     <!-- Main Role Area + Sidebar -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <section id="ht-role-main" class="lg:col-span-8 min-w-0">
+            {% include "game/_atlas_beats.html" %}
             {% include "game/_role_hints.html" %}
             {% include role_template %}
         </section>

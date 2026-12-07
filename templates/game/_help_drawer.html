@@ -3,7 +3,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="ht-help-title"
-        @keydown.escape.window="$store.ht.helpOpen = false"
+        @keydown.escape.window="$store.ht.closeHelp()"
         class="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm flex justify-end"
     >
         <div class="w-full max-w-md bg-neutral-900 border-l border-neutral-800 h-full overflow-y-auto p-5 space-y-5 shadow-2xl">
@@ -13,11 +13,11 @@
                 </h2>
                 <button
                     type="button"
-                    @click="$store.ht.helpOpen = false"
-                    aria-label="Close help drawer"
-                    class="px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                    @click="$store.ht.closeHelp()"
+                    aria-label="Go back and close help drawer"
+                    class="min-h-[44px] px-3 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-neutral-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 >
-                    Close
+                    &larr; Back
                 </button>
             </div>
 

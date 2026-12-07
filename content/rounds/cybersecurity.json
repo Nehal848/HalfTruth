@@ -1,0 +1,531 @@
+{
+  "bank_version": "2026-12",
+  "topic_id": "cybersecurity",
+  "topic": "Cybersecurity",
+  "setting": "The Glass Fortress",
+  "gate_theme": "Threats, defences, keys",
+  "cards": [
+    {
+      "id": "sec-ht-01",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Hashing is a one-way mathematical transformation..."},
+      "hacker": {"claim_2": "...designed so passwords can easily be decrypted back to plaintext.", "source_note": "Credential vault policy"},
+      "answer": 1,
+      "hint_ladder": [
+        "Distinguish irreversible digests from reversible encryption.",
+        "Check whether hashes can be decrypted.",
+        "Hashing is one-way (true), so you cannot decrypt hashes back to plaintext (second false)."
+      ],
+      "recap": "Cryptographic hashes cannot be decrypted; encryption requires keys for two-way reversal.",
+      "concept": {"title": "Hashing vs Encryption", "one_line": "Hashes verify integrity one-way; encryption reverses with a secret key.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ht-02",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Symmetric encryption uses two unrelated keys for locking and unlocking..."},
+      "hacker": {"claim_2": "...while HTTPS protects data in transit using TLS certificates.", "source_note": "Fortress perimeter audit"},
+      "answer": 0,
+      "hint_ladder": [
+        "Review how AES differs from RSA key pairs.",
+        "Symmetric algorithms share the same secret key at both ends.",
+        "HTTPS relies on TLS (true), whereas symmetric ciphers use a single shared key (first false)."
+      ],
+      "recap": "Symmetric ciphers share one secret key; asymmetric ciphers split public and private keys.",
+      "concept": {"title": "Symmetric Keys", "one_line": "Symmetric encryption uses one shared key for both encryption and decryption.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ht-03",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "Parameterized SQL queries separate code structure from untrusted input..."},
+      "hacker": {"claim_2": "...preventing attackers from breaking out of string quotes into SQL commands.", "source_note": "DB defense trace"},
+      "answer": 2,
+      "hint_ladder": [
+        "Consider prepared statements against SQL injection.",
+        "Both claims accurately explain why bound parameters stop injection.",
+        "Both halves are true."
+      ],
+      "recap": "Prepared statements bind data strictly as values, neutralizing SQL syntax injection.",
+      "concept": {"title": "Parameterized Queries", "one_line": "Separating SQL query syntax from user data values stops SQL injection.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ht-04",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "Encoding user text as JSON completely eliminates XSS inside raw innerHTML..."},
+      "hacker": {"claim_2": "...and disabling CSRF tokens improves POST form security.", "source_note": "AppSec scan report"},
+      "answer": 3,
+      "hint_ladder": [
+        "Watch out for innerHTML and removing CSRF protection.",
+        "Neither practice makes a web app safer.",
+        "Both claims are unsafe myths (use textContent & enable CSRF tokens)."
+      ],
+      "recap": "Never feed untrusted text to innerHTML, and always enforce CSRF tokens on state-changing POSTs.",
+      "concept": {"title": "XSS & CSRF Defenses", "one_line": "Context-aware DOM text rendering and anti-CSRF tokens prevent client-side attacks.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ht-05",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Salt added before password hashing ensures identical passwords produce different hashes..."},
+      "hacker": {"claim_2": "...making precomputed rainbow tables ineffective without storing secrets client-side.", "source_note": "IAM hardening log"},
+      "answer": 2,
+      "hint_ladder": [
+        "Check how unique per-user salts defend against precomputed hash tables.",
+        "Notice nothing leaks secrets to the client.",
+        "Both statements accurately explain why salting defeats rainbow tables."
+      ],
+      "recap": "Per-user random salts force attackers to crack each password hash individually.",
+      "concept": {"title": "Password Salting", "one_line": "Unique random salts defeat precomputed rainbow tables and identical-password detection.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ht-06",
+      "topic": "Cybersecurity",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Constant-time comparison prevents timing side-channel token guessing..."},
+      "hacker": {"claim_2": "...while ECB AES mode leaks visual patterns because identical blocks yield identical ciphertext.", "source_note": "Crypto review"},
+      "answer": 2,
+      "hint_ladder": [
+        "Both timing-safe digest comparisons and ECB block weaknesses are famous crypto facts.",
+        "Remember the ECB penguin image.",
+        "Both statements are true."
+      ],
+      "recap": "Always use hmac.compare_digest for secrets and authenticated modes like AES-GCM instead of ECB.",
+      "concept": {"title": "Side-Channels & Modes", "one_line": "Constant-time compare stops timing leaks; AES-GCM avoids ECB's deterministic blocks.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-01",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Requiring two independent proofs such as password plus hardware token to sign in."},
+      "answer": "MFA",
+      "hint_ladder": [
+        "3-letter abbreviation for Multi-Factor Authentication.",
+        "Starts with M and ends with A.",
+        "Multi-Factor Authentication (MFA)."
+      ],
+      "recap": "MFA blocks stolen-password logins by requiring an extra verification factor.",
+      "concept": {"title": "Multi-Factor Auth", "one_line": "Combining what you know, have, or are cuts account takeover drastically.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-02",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Vulnerability letting attackers inject malicious JavaScript into pages viewed by others."},
+      "answer": "XSS",
+      "hint_ladder": [
+        "3-letter Cross-Site Scripting acronym.",
+        "Uses X for 'Cross'.",
+        "XSS (Cross-Site Scripting)."
+      ],
+      "recap": "XSS executes attacker script in a victim's browser origin unless output is safely escaped.",
+      "concept": {"title": "Cross-Site Scripting", "one_line": "Escape untrusted text or use textContent/CSP to keep scripts out of DOM.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-03",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Attack tricking an already-authenticated user's browser into sending an unwanted request."},
+      "answer": "CSRF",
+      "hint_ladder": [
+        "4 letters ending with Request Forgery.",
+        "Starts with C for Cross-Site.",
+        "Cross-Site Request Forgery (CSRF)."
+      ],
+      "recap": "CSRF exploits automatic cookie sending unless tokens or SameSite rules block cross-site writes.",
+      "concept": {"title": "CSRF Protection", "one_line": "Per-session tokens verify that state-changing POST requests came from your UI.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-04",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "HTTP header restricting which script, style, and frame sources a browser may load."},
+      "answer": "CSP",
+      "hint_ladder": [
+        "3 letters: Content Security...",
+        "Pairs cleanly with per-request script nonces.",
+        "Content Security Policy (CSP)."
+      ],
+      "recap": "CSP restricts allowed script execution origins and blocks injected inline scripts.",
+      "concept": {"title": "Content Security Policy", "one_line": "Nonce-based CSP adds defense-in-depth against injected browser scripts.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-05",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Insecure access bug allowing a user to read another user's data by swapping a record ID."},
+      "answer": "IDOR",
+      "hint_ladder": [
+        "4 letters: Insecure Direct Object...",
+        "Stopped by checking resource ownership server-side.",
+        "Insecure Direct Object Reference (IDOR)."
+      ],
+      "recap": "IDOR occurs when endpoints trust URL IDs without checking authorization ownership.",
+      "concept": {"title": "Broken Object Access", "one_line": "Verify the caller owns or has access to every referenced resource server-side.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-dec-06",
+      "topic": "Cybersecurity",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Bug letting an attacker make the server fetch internal metadata URLs like 169.254.169.254."},
+      "answer": "SSRF",
+      "hint_ladder": [
+        "4 letters: Server-Side Request...",
+        "Targets internal cloud metadata or localhost services.",
+        "Server-Side Request Forgery (SSRF)."
+      ],
+      "recap": "SSRF coerces servers into calling internal endpoints; block private IP ranges and redirects.",
+      "concept": {"title": "Server-Side Request Forgery", "one_line": "Validate outbound target IPs and block link-local or private addresses.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-01",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 hashing algorithms considered BROKEN and unsafe for security digests."},
+      "agent": {"items": ["SHA-256", "MD5", "SHA-3", "SHA-1", "Argon2id", "BLAKE2b"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Both weak algorithms suffer practical collision attacks.",
+        "Look for digests invented in the early 1990s.",
+        "MD5 and SHA-1 are cryptographically broken for collision resistance."
+      ],
+      "recap": "MD5 and SHA-1 suffer collision attacks; prefer SHA-256/SHA-3 for digests and Argon2id for passwords.",
+      "concept": {"title": "Hash Deprecation", "one_line": "Retire MD5 and SHA-1 in favor of SHA-256 or Argon2id.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-02",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 network performance metrics rather than CIA security properties."},
+      "agent": {"items": ["Confidentiality", "Integrity", "Availability", "Latency", "Bandwidth", "Authenticity"]},
+      "hacker": {"sensor_flags": [0, 3, 4]},
+      "answer": [3, 4],
+      "hint_ladder": [
+        "Look for telemetry/speed measurements instead of data protection properties.",
+        "CIA + Authenticity describe security goals.",
+        "Latency and Bandwidth measure speed/capacity, not security."
+      ],
+      "recap": "Confidentiality, Integrity, and Availability (plus Authenticity) are security goals; Latency and Bandwidth measure performance.",
+      "concept": {"title": "CIA Security Triad", "one_line": "Every control protects Confidentiality, Integrity, or Availability.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-03",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 items that do NOT properly harden an authentication cookie."},
+      "agent": {"items": ["HttpOnly", "Secure", "SameSite=Lax", "PlaintextPassword=True", "Long Random Session ID", "DisableExpiry"]},
+      "hacker": {"sensor_flags": [1, 3, 5]},
+      "answer": [3, 5],
+      "hint_ladder": [
+        "HttpOnly, Secure, SameSite, and random IDs all protect cookies.",
+        "Look for anti-patterns in the options.",
+        "Storing plaintext passwords or disabling expiry weaken sessions."
+      ],
+      "recap": "Protect session cookies with HttpOnly, Secure, SameSite, high entropy, and bounded lifetimes.",
+      "concept": {"title": "Cookie Hardening", "one_line": "HttpOnly blocks JS access, Secure enforces HTTPS, SameSite limits CSRF.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-04",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 password-storage methods that are INSECURE in production."},
+      "agent": {"items": ["Argon2id + salt", "bcrypt + salt", "Unsalted SHA-256", "scrypt + salt", "AES reversible store", "PBKDF2-SHA512"]},
+      "hacker": {"sensor_flags": [2, 3, 4]},
+      "answer": [2, 4],
+      "hint_ladder": [
+        "Fast unsalted hashes can be brute-forced at billions per second on GPUs.",
+        "Reversible password storage lets any key-holder read every password.",
+        "Unsalted SHA-256 and reversible AES storage are both unsafe."
+      ],
+      "recap": "Password hashing must use slow, salted key-derivation functions like Argon2id, scrypt, or bcrypt.",
+      "concept": {"title": "Slow KDF Storage", "one_line": "Memory-hard KDFs resist GPU cracking far better than fast SHA digests.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-05",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 TLS practices considered deprecated and insecure today."},
+      "agent": {"items": ["TLS 1.3", "SSLv3", "ECDHE Forward Secrecy", "TLS 1.0", "AES-GCM", "HSTS"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Look for old protocol versions vulnerable to POODLE or BEAST.",
+        "TLS 1.2 and TLS 1.3 remain modern standards.",
+        "SSLv3 and TLS 1.0 are deprecated due to cryptographic flaws."
+      ],
+      "recap": "Disable SSLv3, TLS 1.0, and TLS 1.1; enforce TLS 1.2+ with AEAD ciphers and PFS.",
+      "concept": {"title": "Modern TLS Hygiene", "one_line": "Retire SSLv3/TLS 1.0 and require TLS 1.2/1.3 with ECDHE.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-odd-06",
+      "topic": "Cybersecurity",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 controls that act as DETECTIVE rather than PREVENTIVE controls."},
+      "agent": {"items": ["Firewall block rule", "Audit log SIEM alert", "MFA login prompt", "File integrity monitor alert", "Parameterized SQL", "RBAC permission check"]},
+      "hacker": {"sensor_flags": [0, 1, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Preventive controls stop actions before damage happens; detective controls spot events after.",
+        "Alerts and monitoring detect anomalies.",
+        "SIEM log alerts and file integrity alerts are detective controls."
+      ],
+      "recap": "Defense-in-depth pairs preventive gates (RBAC, MFA) with detective visibility (logs, alerts).",
+      "concept": {"title": "Preventive vs Detective", "one_line": "Block attacks proactively and alert rapidly when boundaries are probed.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-01",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Confidentiality", "Integrity", "Availability", "Least Privilege"]},
+      "agent": {"definitions": [
+        "Secrets stay hidden from unauthorized viewers",
+        "Data cannot be altered undetected",
+        "Authorized users can reach systems reliably",
+        "Grant only minimum permissions needed"
+      ]},
+      "hacker": {"pair_hints": ["Integrity detects tampering", "Least Privilege limits blast radius"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match secrecy, tamper detection, uptime, and minimal access.",
+        "Availability keeps services online.",
+        "1->Confidentiality, 2->Integrity, 3->Availability, 4->Least Privilege."
+      ],
+      "recap": "CIA + Least Privilege define what security policies protect and how rights are scoped.",
+      "concept": {"title": "Core Security Principles", "one_line": "Hide secrets, detect tampering, preserve uptime, minimize privileges.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-02",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Phishing", "Ransomware", "Brute Force", "SQL Injection"]},
+      "agent": {"definitions": [
+        "Deceptive message stealing user credentials",
+        "Encrypts victim files and demands payment",
+        "Repeatedly guesses passwords or PINs",
+        "Alters backend database queries via input"
+      ]},
+      "hacker": {"pair_hints": ["Phishing relies on social engineering", "SQLi targets query syntax"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Connect deception, file-locking, guessing, and query syntax.",
+        "Rate limiting slows Brute Force.",
+        "Phishing->trickery, Ransomware->extortion, Brute Force->guesses, SQLi->DB input."
+      ],
+      "recap": "Recognizing threat categories points directly to their primary defenses.",
+      "concept": {"title": "Threat Taxonomy", "one_line": "Awareness stops phishing; backups stop ransomware; parameterization stops SQLi.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-03",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["XSS", "CSRF", "IDOR", "SSRF"]},
+      "agent": {"definitions": [
+        "Executes attacker JS in victim browser",
+        "Tricks browser into unwanted authenticated POST",
+        "Accesses another record by changing URL ID",
+        "Forces backend server to fetch internal URLs"
+      ]},
+      "hacker": {"pair_hints": ["IDOR abuses broken object ownership", "SSRF abuses server outbound HTTP"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Compare client-browser vs server-side vs ownership flaws.",
+        "XSS runs JS; CSRF forges state-changing requests.",
+        "XSS->JS, CSRF->forged POST, IDOR->ID swap, SSRF->server fetch."
+      ],
+      "recap": "Web OWASP categories separate injection, broken access control, and request forgery.",
+      "concept": {"title": "Web Vulnerability Map", "one_line": "Sanitize output, validate ownership, protect cookies, restrict outbound requests.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-04",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["AES-GCM", "RSA-2048", "Argon2id", "HMAC-SHA256"]},
+      "agent": {"definitions": [
+        "Authenticated symmetric encryption",
+        "Asymmetric public-key signatures/key exchange",
+        "Memory-hard password hashing KDF",
+        "Keyed message authentication tag"
+      ]},
+      "hacker": {"pair_hints": ["AES-GCM provides confidentiality + tag", "HMAC verifies message authenticity with shared key"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Distinguish bulk cipher, public key, password KDF, and MAC.",
+        "Argon2id slows password brute-forcing.",
+        "AES-GCM->symmetric, RSA->asymmetric, Argon2id->passwords, HMAC->MAC."
+      ],
+      "recap": "Choose the right cryptographic primitive for encryption, signatures, passwords, or MACs.",
+      "concept": {"title": "Crypto Primitive Roles", "one_line": "Never use a password KDF where an AEAD cipher or HMAC belongs.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-05",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Hash Chain", "Digital Signature", "X.509 Certificate", "HSTS"]},
+      "agent": {"definitions": [
+        "Links log entries so edits break later hashes",
+        "Proves sender identity with private-key sign",
+        "Binds public key to a domain via CA",
+        "Tells browsers to use HTTPS exclusively"
+      ]},
+      "hacker": {"pair_hints": ["HalfTruth replays rely on hash chains", "HSTS prevents SSL-strip downgrades"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Separate tamper-evident logs from PKI identity and browser HSTS.",
+        "CAs sign X.509 certificates.",
+        "Hash Chain->logs, Signature->private key, Cert->CA domain binding, HSTS->HTTPS-only."
+      ],
+      "recap": "Trust and tamper evidence come from combining asymmetric PKI with append-only hash chains.",
+      "concept": {"title": "Trust & Integrity Tools", "one_line": "Signatures verify provenance; hash chains reveal post-hoc log edits.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-mp-06",
+      "topic": "Cybersecurity",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["TOTP", "FIDO2/WebAuthn", "Session Rotation", "Zero Trust"]},
+      "agent": {"definitions": [
+        "30-second shared-secret one-time code",
+        "Phishing-resistant domain-bound hardware passkey",
+        "Replaces cookie ID upon privilege change",
+        "Authenticate and authorize every request continuously"
+      ]},
+      "hacker": {"pair_hints": ["Session rotation defeats session fixation", "WebAuthn binds to origin"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Compare time-based OTP, origin-bound passkeys, fixation defense, and architecture.",
+        "FIDO2 cannot be phished across domains.",
+        "TOTP->30s code, WebAuthn->origin passkey, Rotation->fixation fix, Zero Trust->verify always."
+      ],
+      "recap": "Origin-bound passkeys and continuous authorization eliminate whole classes of credential theft.",
+      "concept": {"title": "Modern Auth Architecture", "one_line": "Rotate session keys on login and favor origin-bound WebAuthn over SMS.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-01",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order the safe password verification lifecycle at login."},
+      "agent": {"steps": ["Receive username and password over HTTPS", "Look up user's stored salt and KDF parameters", "Compute Argon2id digest and compare in constant time", "Rotate session ID and return HttpOnly cookie"]},
+      "hacker": {"first_step": "Credentials arrive encrypted over TLS.", "last_step": "Grant fresh session cookie only after digest match."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Lookup salt -> hash & compare -> issue rotated cookie.",
+        "Constant-time comparison precedes issuing a new session.",
+        "Receive over HTTPS -> Lookup salt -> Constant-time hash check -> Rotate session."
+      ],
+      "recap": "Never compare plaintext passwords; hash with the stored salt and rotate the session ID.",
+      "concept": {"title": "Safe Auth Flow", "one_line": "TLS transport, slow KDF verification, constant-time compare, session rotation.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-02",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order incident response phases in standard NIST order."},
+      "agent": {"steps": ["Preparation", "Detection & Analysis", "Containment, Eradication & Recovery", "Post-Incident Lessons Learned"]},
+      "hacker": {"first_step": "Build playbooks and logging before any attack happens.", "last_step": "Document root causes after services stabilize."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Prepare -> Detect -> Contain/Recover -> Review.",
+        "Lessons learned always comes at the end.",
+        "Prep -> Detect -> Contain & Recover -> Post-Incident Review."
+      ],
+      "recap": "Preparation before incidents saves critical minutes during containment and recovery.",
+      "concept": {"title": "NIST Incident Loop", "one_line": "Preparation, Detection, Containment/Recovery, and Lessons Learned.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-03",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order how a digital signature proves authenticity of a software update."},
+      "agent": {"steps": ["Compute SHA-256 hash of release binary", "Sign hash digest with vendor private key", "Client verifies signature with trusted public key", "Client compares verified hash against local binary"]},
+      "hacker": {"first_step": "Create a compact digest of the file before signing.", "last_step": "Confirm binary digest matches signed fingerprint."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Hash first -> sign on build host -> verify on client.",
+        "Public key verification checks the signed digest.",
+        "Hash binary -> Sign with private key -> Verify with public key -> Compare hash."
+      ],
+      "recap": "Signing hashes gives fast, tamper-proof provenance checks on large binaries.",
+      "concept": {"title": "Code Signing Pipeline", "one_line": "Private key signs the SHA-256 digest; clients verify using the pinned public key.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-04",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order how HalfTruth prevents unauthorized WebSocket game actions."},
+      "agent": {"steps": ["Validate HTTP origin header on WebSocket upgrade", "Verify session participant owns room role server-side", "Lock GameSession row and enforce action rules + rate limit", "Project role-safe whitelist state after commit"]},
+      "hacker": {"first_step": "Origin validation runs at WebSocket handshake.", "last_step": "Whitelist projection ensures teammates never see secrets."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Upgrade -> Role Auth -> Row Lock & Rules -> Project.",
+        "Projection happens strictly after DB commit.",
+        "Origin check -> Auth -> Lock & validate -> Whitelist project."
+      ],
+      "recap": "Defense-in-depth guards transport origin, session auth, transactional locks, and output projection.",
+      "concept": {"title": "Realtime Server Pipeline", "one_line": "Origin, auth, atomic validation, and whitelist projection guard multiplayer state.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-05",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order how an attacker abuses weak session handling and how defense stops each step."},
+      "agent": {"steps": ["Validate user-supplied string cleanly (NFKC, length, charset)", "Render text via safe DOM APIs (x-text / textContent)", "Attach nonce CSP to block rogue script tags", "Set HttpOnly + SameSite on session cookies"]},
+      "hacker": {"first_step": "Input normalization sanitizes control and bidi characters at entry.", "last_step": "Cookie flags isolate session tokens from any client script."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Input validation -> Safe output -> CSP -> HttpOnly cookies.",
+        "Cookie flags act as the final browser containment layer.",
+        "Validate input -> Safe render -> Nonce CSP -> Cookie flags."
+      ],
+      "recap": "Layered browser defenses catch bugs even if one layer is misconfigured.",
+      "concept": {"title": "Browser Defense-in-Depth", "one_line": "Input checks, safe DOM text, CSP nonces, and HttpOnly cookies stack cleanly.", "illustration": "cybersecurity"}
+    },
+    {
+      "id": "sec-ord-06",
+      "topic": "Cybersecurity",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order the stages of verifying a tamper-evident hash chain log."},
+      "agent": {"steps": ["Start expected_prev_hash at 64 zeros (genesis)", "Serialize record fields in canonical sorted JSON", "Check SHA-256(prev_hash + canonical) equals stored hash", "Advance expected_prev_hash to current record's hash"]},
+      "hacker": {"first_step": "Genesis link starts at all zeros before sequence 1.", "last_step": "Carry forward each verified hash into the next row check."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Genesis -> Canonical JSON -> Verify digest -> Advance chain.",
+        "Every record links deterministically to its predecessor.",
+        "Genesis zeros -> Canonicalize -> Check SHA-256 -> Advance prev_hash."
+      ],
+      "recap": "Recomputing every link detects edits, deletions, or reordering in the event log.",
+      "concept": {"title": "Hash-Chain Auditing", "one_line": "Canonical JSON + SHA-256 chaining gives cryptographic tamper evidence.", "illustration": "cybersecurity"}
+    }
+  ]
+}

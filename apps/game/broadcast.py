@@ -119,6 +119,23 @@ def build_answer_key(
             "led_modifier": led_modifier,
         }
 
+    if "quiz" in puzzles:
+        from apps.game.puzzles.quiz import _card_format, _right_answer_display
+
+        quiz_p = puzzles["quiz"]
+        qs = quiz_p.get("secrets", {}).get("questions", [])
+        idx = int(quiz_p.get("current_round", 0))
+        active_q = qs[idx] if 0 <= idx < len(qs) else None
+        key_summary["quiz"] = {
+            "status": quiz_p.get("status", "pending"),
+            "topic": quiz_p.get("topic", ""),
+            "current_round": idx + 1,
+            "rounds": int(quiz_p.get("rounds", len(qs))),
+            "format": _card_format(active_q),
+            "right_answer": _right_answer_display(active_q) if active_q else None,
+            "knowledge_score": int(quiz_p.get("knowledge_score", 0)),
+        }
+
     if "environment" in state or state.get("meta", {}).get("mode") == "4P":
         secrets_block = state.get("secrets", {})
         thresholds = secrets_block.get("env_thresholds", {})

@@ -8,7 +8,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.game.models import GameSession, PlayerParticipant
+from apps.game.models import PlayerParticipant
 from apps.lobby.services import claim_role, create_room, join_room, set_ready, start_game
 
 VETTED_DEMO_SCENARIOS: dict[str, dict[str, object]] = {
@@ -95,18 +95,18 @@ def demo_create_room(request: HttpRequest) -> JsonResponse:
             difficulty=difficulty,
             mission=mission,
         )
-        claim_role(game_session, host_key, roles[0])
-        set_ready(game_session, host_key, True)
+        claim_role(game_session, host_p, roles[0])
+        set_ready(game_session, host_p, True)
 
         for idx, role in enumerate(roles[1:], start=1):
             bot_key = f"demo-bot-{game_session.room_code}-{idx}"
-            _, _bot_p = join_room(
+            _, bot_p = join_room(
                 room_code=game_session.room_code,
                 session_key=bot_key,
                 nickname=f"BOT {role.title()}",
             )
-            claim_role(game_session, bot_key, role)
-            set_ready(game_session, bot_key, True)
+            claim_role(game_session, bot_p, role)
+            set_ready(game_session, bot_p, True)
 
         started = start_game(game_session, host_key)
         PlayerParticipant.objects.filter(session=started).update(connected=True)

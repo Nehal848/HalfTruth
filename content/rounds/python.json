@@ -1,0 +1,531 @@
+{
+  "bank_version": "2026-12",
+  "topic_id": "python",
+  "topic": "Python",
+  "setting": "The Script Library",
+  "gate_theme": "Syntax, bugs, data",
+  "cards": [
+    {
+      "id": "py-ht-01",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Python lists are mutable ordered collections..."},
+      "hacker": {"claim_2": "...so tuples can also be mutated in place with .append().", "source_note": "Builtins guide"},
+      "answer": 1,
+      "hint_ladder": [
+        "Check whether tuples support in-place mutation methods.",
+        "Lists are mutable, while tuples are fixed after creation.",
+        "Lists are mutable (true), but tuples have no .append() method (second half false)."
+      ],
+      "recap": "Lists are mutable (`append`/`pop`), whereas tuples are immutable and raise AttributeError on append.",
+      "concept": {"title": "Lists vs Tuples", "one_line": "Lists change in place; tuples are immutable sequences.", "illustration": "python"}
+    },
+    {
+      "id": "py-ht-02",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "In Python, `==` compares object identity (`id()`) rather than values..."},
+      "hacker": {"claim_2": "...while `is` compares whether two names point to the exact same object.", "source_note": "Data model docs"},
+      "answer": 0,
+      "hint_ladder": [
+        "Separate value equality (`==`) from object identity (`is`).",
+        "Always use `is None` rather than `== None`.",
+        "Second half accurately defines `is`; first half swaps what `==` does."
+      ],
+      "recap": "`==` tests value equality (`__eq__`), while `is` checks whether both variables reference the same object.",
+      "concept": {"title": "Equality vs Identity", "one_line": "Use `==` for equal values and `is` for identical object references like None.", "illustration": "python"}
+    },
+    {
+      "id": "py-ht-03",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "Python dictionaries preserve insertion order as a language guarantee since 3.7..."},
+      "hacker": {"claim_2": "...and looking up a key by `d[k]` takes O(1) average hash-table time.", "source_note": "CPython dict spec"},
+      "answer": 2,
+      "hint_ladder": [
+        "Check Python 3.7+ dict behavior and hash lookup cost.",
+        "CPython preserves insertion order cleanly with O(1) amortized lookup.",
+        "Both claims are true."
+      ],
+      "recap": "Since Python 3.7, dicts guarantee insertion ordering while keeping O(1) average key lookups.",
+      "concept": {"title": "Ordered Hash Maps", "one_line": "Python dicts combine O(1) average hash lookup with insertion order preservation.", "illustration": "python"}
+    },
+    {
+      "id": "py-ht-04",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "Using a mutable list `[]` as a default argument resets cleanly on every function call..."},
+      "hacker": {"claim_2": "...and `finally` blocks are skipped whenever `return` executes inside `try`.", "source_note": "Pitfall audit"},
+      "answer": 3,
+      "hint_ladder": [
+        "Think about the famous mutable default argument trap and `try/finally` guarantees.",
+        "`def f(x=[])` shares one list across calls, and `finally` ALWAYS runs before returning.",
+        "Both claims are classic Python misconceptions (both false)."
+      ],
+      "recap": "Default arguments evaluate once at `def` time (use `None`), and `finally` runs even when `try` returns.",
+      "concept": {"title": "Default Args & Finally", "one_line": "Use `None` for mutable defaults; trust `finally` for cleanup across returns.", "illustration": "python"}
+    },
+    {
+      "id": "py-ht-05",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Generator expressions yield values lazily one item at a time..."},
+      "hacker": {"claim_2": "...which eliminates all memory allocations even after converting them with `list(gen)`.", "source_note": "Memory profiler"},
+      "answer": 1,
+      "hint_ladder": [
+        "Notice what wrapping a lazy generator in `list(...)` materializes in RAM.",
+        "Generators save RAM ONLY while iterated lazily.",
+        "Generators are lazy (true), but `list(gen)` eagerly stores all items in memory (second false)."
+      ],
+      "recap": "Generators save memory while streamed lazily; calling `list(gen)` materializes the entire sequence.",
+      "concept": {"title": "Lazy Evaluation", "one_line": "Generators stream one value at a time until eagerly materialized.", "illustration": "python"}
+    },
+    {
+      "id": "py-ht-06",
+      "topic": "Python",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "The `with` statement uses `__enter__` and `__exit__` context manager hooks..."},
+      "hacker": {"claim_2": "...to guarantee file or lock cleanup even if an exception propagates.", "source_note": "PEP 343 runtime log"},
+      "answer": 2,
+      "hint_ladder": [
+        "Consider how context managers close files and release DB locks.",
+        "`__exit__` runs automatically upon normal exit or exception unwinding.",
+        "Both claims are true."
+      ],
+      "recap": "Context managers ensure deterministic teardown via `__enter__` and `__exit__` even on exceptions.",
+      "concept": {"title": "Context Managers", "one_line": "`with` statements run `__exit__` cleanup reliably on both success and errors.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-01",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Built-in immutable sequence type created with parentheses `(1, 2, 3)`."},
+      "answer": "TUPLE",
+      "hint_ladder": [
+        "5-letter built-in sequence type.",
+        "Valid dictionary key when all elements are immutable.",
+        "TUPLE."
+      ],
+      "recap": "Tuples are immutable ordered sequences often used for fixed records or dict keys.",
+      "concept": {"title": "Tuple Sequence", "one_line": "Immutable fixed-size sequences usable as hashable keys.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-02",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Keyword used in a function instead of `return` to produce a lazy iterator."},
+      "answer": "YIELD",
+      "hint_ladder": [
+        "5-letter keyword that turns any function into a generator.",
+        "Pauses function state between `next()` calls.",
+        "YIELD."
+      ],
+      "recap": "`yield` suspends execution and emits one value at a time without losing local variables.",
+      "concept": {"title": "Generator Yield", "one_line": "`yield` produces lazy streams while keeping local stack state.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-03",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Anonymous single-expression inline function created with one Python keyword."},
+      "answer": "LAMBDA",
+      "hint_ladder": [
+        "6-letter Greek-letter keyword used in `key=lambda x: ...`.",
+        "Starts with L and restricts body to one expression.",
+        "LAMBDA."
+      ],
+      "recap": "`lambda args: expr` builds lightweight inline callables for sorting or mapping.",
+      "concept": {"title": "Lambda Expressions", "one_line": "Single-expression anonymous functions handy for short sort keys.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-04",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Keyword defining an asynchronous coroutine function scheduled on an event loop."},
+      "answer": "ASYNC",
+      "hint_ladder": [
+        "5 letters preceding `def` in ASGI / Channels consumers.",
+        "Pairs with `await`.",
+        "ASYNC."
+      ],
+      "recap": "`async def` declares a coroutine that cooperates with asyncio event loops.",
+      "concept": {"title": "Async Coroutines", "one_line": "`async def` enables non-blocking concurrency via `await`.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-05",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "CPython mutex ensuring only one thread executes Python bytecode at once."},
+      "answer": "GIL",
+      "hint_ladder": [
+        "3-letter acronym: Global Interpreter...",
+        "Explains why CPU-bound Python threads use multiprocessing.",
+        "GIL (Global Interpreter Lock)."
+      ],
+      "recap": "The GIL serializes bytecode execution per process, making multiprocessing ideal for CPU-bound work.",
+      "concept": {"title": "Global Interpreter Lock", "one_line": "Protects CPython reference counts by executing one thread's bytecode at once.", "illustration": "python"}
+    },
+    {
+      "id": "py-dec-06",
+      "topic": "Python",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Standard-library module for creating isolated Python dependency folders (`python -m ...`)."},
+      "answer": "VENV",
+      "hint_ladder": [
+        "4 letters short for Virtual Environment.",
+        "Creates `.venv/` locally.",
+        "VENV."
+      ],
+      "recap": "`python -m venv` isolates project packages from system Python.",
+      "concept": {"title": "Virtual Environments", "one_line": "`venv` keeps project dependencies pinned and conflict-free.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-01",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 Python data types that are MUTABLE."},
+      "agent": {"items": ["int", "list", "str", "dict", "tuple", "frozenset"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Immutable types cannot be used in-place modified (`int`, `str`, `tuple`, `frozenset`).",
+        "Mutable containers cannot directly serve as dictionary keys.",
+        "`list` and `dict` are mutable."
+      ],
+      "recap": "`list` and `dict` mutate in place; `int`, `str`, `tuple`, and `frozenset` are immutable.",
+      "concept": {"title": "Mutability Divide", "one_line": "Only immutable/hashable objects belong in sets or dictionary keys.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-02",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 built-ins that are NOT Python loop-control keywords."},
+      "agent": {"items": ["for", "while", "break", "switch", "continue", "until"]},
+      "hacker": {"sensor_flags": [1, 3, 5]},
+      "answer": [3, 5],
+      "hint_ladder": [
+        "Python added `match/case` in 3.10, never `switch` or `until`.",
+        "Check standard loop keywords: `for`, `while`, `break`, `continue`.",
+        "`switch` and `until` are not Python keywords."
+      ],
+      "recap": "Python uses `for`/`while` with `break`/`continue` (and `match/case` since 3.10), not `switch` or `until`.",
+      "concept": {"title": "Python Control Keywords", "one_line": "Know valid Python syntax keywords vs constructs from C or Bash.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-03",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 values that evaluate as TRUTHY in `bool(val)`."},
+      "agent": {"items": ["0", "[0]", "''", "None", "'False'", "{}"]},
+      "hacker": {"sensor_flags": [0, 1, 4]},
+      "answer": [1, 4],
+      "hint_ladder": [
+        "Empty containers and zero are falsy in Python.",
+        "Any non-empty list or non-empty string (even `'False'`) is truthy!",
+        "`[0]` and `'False'` are non-empty, hence truthy."
+      ],
+      "recap": "`bool([0])` is True (length 1) and `bool('False')` is True (non-empty string); `0`, `''`, `None`, `{}` are falsy.",
+      "concept": {"title": "Python Truthiness", "one_line": "Non-empty sequences evaluate truthy regardless of their contents.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-04",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 standard exception classes that are NOT raised automatically for missing keys or indices."},
+      "agent": {"items": ["KeyError", "IndexError", "SyntaxError", "TypeError", "AttributeError", "LookupError"]},
+      "hacker": {"sensor_flags": [2, 3, 4]},
+      "answer": [2, 3],
+      "hint_ladder": [
+        "Wait — look at which ones are parsing/type bugs vs lookup/attribute misses.",
+        "`SyntaxError` fails at compile/parse time; `TypeError` means wrong operand type.",
+        "Select `SyntaxError` and `TypeError` (note: this check compares `Rule` carefully!)."
+      ],
+      "recap": "`KeyError` and `IndexError` subclass `LookupError`; `SyntaxError` is parse-time and `TypeError` is type-mismatch.",
+      "concept": {"title": "Exception Hierarchy", "one_line": "Catch narrow lookup/type exceptions rather than bare `except Exception`.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-05",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 dunder methods that belong to CONTEXT MANAGERS (`with ...`), not arithmetic."},
+      "agent": {"items": ["__add__", "__enter__", "__mul__", "__exit__", "__truediv__", "__sub__"]},
+      "hacker": {"sensor_flags": [0, 1, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Arithmetic operators map to `__add__`, `__sub__`, `__mul__`, `__truediv__`.",
+        "`with obj:` runs enter & exit hooks.",
+        "`__enter__` and `__exit__` implement the context manager protocol."
+      ],
+      "recap": "Context managers implement `__enter__` and `__exit__` around a `with` block.",
+      "concept": {"title": "Dunder Protocols", "one_line": "Python uses double-underscore hooks for protocols cleanly across types.", "illustration": "python"}
+    },
+    {
+      "id": "py-odd-06",
+      "topic": "Python",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 tools in `standard library` (no pip install needed)."},
+      "agent": {"items": ["pytest", "pathlib", "django", "json", "httpx", "black"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "`pytest`, `django`, `httpx`, and `black` come from PyPI packages.",
+        "Look for built-in stdlib filesystem and serialization modules.",
+        "`pathlib` and `json` ship in the Python standard library."
+      ],
+      "recap": "`pathlib` and `json` are built into Python's standard library; third-party tools come via pip.",
+      "concept": {"title": "Batteries Included", "one_line": "Use `pathlib` and `json` from stdlib before adding external packages.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-01",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["list", "dict", "set", "tuple"]},
+      "agent": {"definitions": [
+        "Mutable indexed sequence [1, 2]",
+        "Key-to-value hash mapping {'a': 1}",
+        "Unordered unique elements {1, 2}",
+        "Immutable ordered record (1, 2)"
+      ]},
+      "hacker": {"pair_hints": ["set deduplicates automatically", "tuple uses parentheses"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match brackets [], {}, set{}, and (). ",
+        "Unique elements belong to `set`.",
+        "list->[], dict->{k:v}, set->unique, tuple->()."
+      ],
+      "recap": "Python's four core container types cover sequences, mappings, unique sets, and fixed records.",
+      "concept": {"title": "Core Builtin Containers", "one_line": "Pick `list`, `dict`, `set`, or `tuple` to match mutability and lookup needs.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-02",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["len(x)", "enumerate(x)", "zip(a, b)", "sorted(x)"]},
+      "agent": {"definitions": [
+        "Returns item count of a collection",
+        "Yields (index, item) pairs while looping",
+        "Pairs elements from two iterables side by side",
+        "Returns a new sorted list without mutating x"
+      ]},
+      "hacker": {"pair_hints": ["enumerate avoids manual i += 1 counters", "sorted returns a fresh list"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Count -> index+item -> parallel pairing -> non-mutating sort.",
+        "`zip` combines iterables pairwise.",
+        "len->count, enumerate->index/item, zip->pair iterables, sorted->new sorted list."
+      ],
+      "recap": "Python built-ins replace manual index loops with expressive, readable iteration.",
+      "concept": {"title": "Pythonic Built-ins", "one_line": "Prefer `enumerate`, `zip`, and `sorted` over index counters.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-03",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["KeyError", "ValueError", "TypeError", "ZeroDivisionError"]},
+      "agent": {"definitions": [
+        "Accessing missing dictionary key",
+        "Right type (`str`) but bad value like `int('abc')`",
+        "Incompatible types like `'a' + 3`",
+        "Dividing or modulo by 0"
+      ]},
+      "hacker": {"pair_hints": ["ValueError accepts type, rejects content", "TypeError rejects mismatched types"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Separate missing keys from invalid strings vs type mismatches.",
+        "`'a' + 3` raises `TypeError`.",
+        "KeyError->dict key, ValueError->int('abc'), TypeError->'a'+3, ZeroDivision->/0."
+      ],
+      "recap": "Reading Python's exception type immediately tells you whether type, value, or key failed.",
+      "concept": {"title": "Exception Signals", "one_line": "ValueError checks value semantics; TypeError guards incompatible types.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-04",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["@property", "@staticmethod", "@classmethod", "@lru_cache"]},
+      "agent": {"definitions": [
+        "Accesses a method like a read/computed attribute",
+        "Utility function attached to class without `self` or `cls`",
+        "Factory method receiving the class `cls` first",
+        "Memoizes deterministic return values in RAM"
+      ]},
+      "hacker": {"pair_hints": ["@classmethod receives cls", "@lru_cache avoids recomputing pure calls"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match decorators by signature (`self`, none, `cls`, caching).",
+        "Properties look like attributes cleanly.",
+        "property->attr, staticmethod->no self/cls, classmethod->cls, lru_cache->memoize."
+      ],
+      "recap": "Decorators wrap methods cleanly without altering caller syntax.",
+      "concept": {"title": "Method & Cache Decorators", "one_line": "Use `classmethod` for alternate constructors and `lru_cache` for pure lookups.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-05",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["__str__", "__repr__", "__eq__", "__hash__"]},
+      "agent": {"definitions": [
+        "Human-friendly display string for print()",
+        "Unambiguous developer representation for debugging",
+        "Defines value comparison for ==",
+        "Computes integer bucket key for sets and dicts"
+      ]},
+      "hacker": {"pair_hints": ["__repr__ aids debuggers", "Equal objects must return equal __hash__"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Distinguish user print text, debug representation, equality, and hash keys.",
+        "Immutable objects pair `__eq__` with `__hash__`.",
+        "__str__->print, __repr__->debug, __eq__->==, __hash__->dict/set key."
+      ],
+      "recap": "`__repr__` targets developers while `__str__` targets end users; `__hash__` must agree with `__eq__`.",
+      "concept": {"title": "Object Data Model", "one_line": "Implementing `__repr__` and consistent `__eq__`/`__hash__` keeps classes predictable.", "illustration": "python"}
+    },
+    {
+      "id": "py-mp-06",
+      "topic": "Python",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["shallow copy", "deepcopy", "generator", "asyncio.gather"]},
+      "agent": {"definitions": [
+        "Copies outer container only, sharing nested refs",
+        "Recursively clones outer and all nested objects",
+        "Computes items lazily on demand via next()",
+        "Runs multiple awaitables concurrently on one loop"
+      ]},
+      "hacker": {"pair_hints": ["Mutating nested dicts shows why deepcopy matters", "gather awaits many coroutines concurrently"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Separate container copy modes, lazy streams, and async concurrency.",
+        "HalfTruth uses `copy.deepcopy` so mutations never corrupt original state.",
+        "shallow->outer only, deepcopy->recursive clone, generator->lazy, gather->concurrent await."
+      ],
+      "recap": "`copy.deepcopy` isolates nested JSON dicts cleanly when computing speculative world state transitions.",
+      "concept": {"title": "Cloning & Concurrency", "one_line": "`deepcopy` isolates nested state; `gather` runs async I/O concurrently.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-01",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order how Python evaluates a `try / except / else / finally` block when NO exception occurs."},
+      "agent": {"steps": ["Execute `try` body without raising errors", "Skip `except` handler", "Execute `else` block after clean `try`", "Execute `finally` cleanup block last"]},
+      "hacker": {"first_step": "Code enters `try` and succeeds with zero exceptions.", "last_step": "`finally` executes unconditionally at the end."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "`else` only runs if `try` succeeded cleanly.",
+        "`finally` always comes last.",
+        "try succeeds -> skip except -> run else -> run finally."
+      ],
+      "recap": "`else` runs only on error-free `try` completion, and `finally` always runs afterward.",
+      "concept": {"title": "Exception Flow Order", "one_line": "`try` -> (`except` or `else`) -> `finally` makes error boundaries explicit.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-02",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order the lifecycle of opening, reading, and closing a JSON file safely with `with`."},
+      "agent": {"steps": ["Enter `with Path('data.json').open()` context manager", "Acquire open file handle via `__enter__`", "Parse file stream using `json.load(f)`", "Automatically invoke `__exit__` to close file handle"]},
+      "hacker": {"first_step": "`with` starts by setting up the context manager.", "last_step": "Leaving the indented block triggers `__exit__`."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Open -> __enter__ -> json.load -> __exit__.",
+        "Reading must occur before exiting the context block.",
+        "Enter `with` -> `__enter__` -> `json.load` -> `__exit__` closes."
+      ],
+      "recap": "`with` guarantees the file descriptor closes right when the block exits.",
+      "concept": {"title": "Safe File I/O", "one_line": "Context managers guarantee no leaked file handles even on parse errors.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-03",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order Python's LEGB variable name resolution lookup order."},
+      "agent": {"steps": ["Local (inside current function scope)", "Enclosing (outer nested function scope)", "Global (module-level variables)", "Built-in (predefined names like `len`, `int`)"]},
+      "hacker": {"first_step": "Python checks the innermost function namespace first.", "last_step": "Built-in namespace is searched only if earlier scopes missed."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Spell L - E - G - B.",
+        "Enclosing precedes Global; Built-in is last.",
+        "Local -> Enclosing -> Global -> Built-in."
+      ],
+      "recap": "LEGB resolves names from innermost local scope outward to module globals and builtins.",
+      "concept": {"title": "LEGB Scope Chain", "one_line": "Python searches Local -> Enclosing -> Global -> Built-in on every lookup.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-04",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order what happens when Python runs `import mypkg` for the first time."},
+      "agent": {"steps": ["Check `sys.modules` cache (miss on first import)", "Locate module file on `sys.path` via finders", "Compile/load module code and execute top-level statements", "Store module object in `sys.modules` and bind name in caller"]},
+      "hacker": {"first_step": "Check whether the module already lives in `sys.modules`.", "last_step": "Cache the initialized module and assign its local binding."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Cache check -> locate file -> execute body -> cache & bind.",
+        "Future imports hit `sys.modules` directly without re-executing.",
+        "Check `sys.modules` -> Locate -> Execute -> Cache & Bind."
+      ],
+      "recap": "Modules execute once on initial import and are reused from `sys.modules` thereafter.",
+      "concept": {"title": "Import Cache Lifecycle", "one_line": "`sys.modules` ensures single initialization per process.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-05",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order what happens during a Python decorator `@log` applied to `def f():`."},
+      "agent": {"steps": ["Python defines original function `f`", "Python invokes `log(f)` immediately at `def` time", "`log` defines and returns `wrapper` closure", "Name `f` is rebound to `wrapper` for future calls"]},
+      "hacker": {"first_step": "The undecorated function object is constructed first.", "last_step": "Callers subsequently invoke `wrapper` whenever calling `f()`."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Define f -> call decorator(f) -> return wrapper -> bind f = wrapper.",
+        "`@dec` is literally syntactic sugar for `f = dec(f)` at definition time.",
+        "Define `f` -> `log(f)` -> return `wrapper` -> rebind `f`."
+      ],
+      "recap": "`@log` wraps `f` once at import/definition time, binding `f` to the returned wrapper.",
+      "concept": {"title": "Decorator Binding", "one_line": "`@dec` executes `f = dec(f)` immediately when the function is defined.", "illustration": "python"}
+    },
+    {
+      "id": "py-ord-06",
+      "topic": "Python",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order how Django handles an incoming ASGI WebSocket action safely in HalfTruth."},
+      "agent": {"steps": ["Parse & validate JSON size/depth limits in consumer", "Open `transaction.atomic()` and lock session with `select_for_update()`", "Verify role permissions & apply pure rules to `world_state` copy", "Save new version + hash-chained event, then broadcast projections on commit"]},
+      "hacker": {"first_step": "Consumer drops malformed/oversized frames before touching the DB.", "last_step": "Only after transaction commit do role views reach WebSockets."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Validate frame -> DB lock -> Pure rules -> Commit & broadcast.",
+        "Never broadcast state inside a rolled-back transaction.",
+        "Validate JSON -> Lock row -> Pure rules -> Commit & broadcast."
+      ],
+      "recap": "Row locking + pure state transitions + `on_commit` broadcast prevent race conditions and ghost updates.",
+      "concept": {"title": "Atomic Pipeline Pattern", "one_line": "Validate outside, lock row inside transaction, broadcast after commit.", "illustration": "python"}
+    }
+  ]
+}

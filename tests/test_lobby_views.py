@@ -217,3 +217,54 @@ def test_host_kick_mode_switch_and_room_blocked() -> None:
     blocked_active = outsider.get(f"/room/{room_code}/")
     assert blocked_active.status_code == 403
     assert "in progress" in blocked_active.content.decode("utf-8").lower()
+
+
+@pytest.mark.django_db
+def test_separate_public_pages_and_deferred_step_scripts() -> None:
+    """Verify separated pages render with unified HUD nav, back controls, and deferred scripts."""
+    client = Client()
+
+    landing_html = client.get("/").content.decode("utf-8")
+    assert 'href="/how-to-play/"' in landing_html
+    assert 'href="/mission/"' in landing_html
+    assert 'id="role-hacker"' in landing_html
+    assert 'id="role-analyst"' in landing_html
+    assert 'id="role-agent"' in landing_html
+    assert 'id="role-coordinator"' in landing_html
+    assert 'id="role-inspection"' in landing_html
+    assert 'id="px-landing-back"' not in landing_html
+    for shape_cls in (
+        "px-shape-hacker",
+        "px-shape-analyst",
+        "px-shape-agent",
+        "px-shape-coordinator",
+    ):
+        assert shape_cls in landing_html
+    assert landing_html.index("step_nav.js") < landing_html.index("three.min.js")
+    assert landing_html.index("three.min.js") < landing_html.index("landing.js")
+    assert landing_html.index("landing.js") < landing_html.index("alpine.min.js")
+
+    roles_html = client.get("/roles/?role=analyst").content.decode("utf-8")
+    assert "Four Distinct" in roles_html
+    for shape_cls in (
+        "px-shape-hacker",
+        "px-shape-analyst",
+        "px-shape-agent",
+        "px-shape-coordinator",
+    ):
+        assert shape_cls in roles_html
+    assert 'id="roles-back-btn"' in roles_html
+
+    practice_html = client.get("/practice/").content.decode("utf-8")
+    assert "15-SECOND SOLO DEFUSAL" in practice_html
+    assert 'id="practice-back-btn"' in practice_html
+
+    mission_html = client.get("/mission/").content.decode("utf-8")
+    assert 'id="mission-back-btn"' in mission_html
+    assert "<script defer" in mission_html
+    assert "mission.js" in mission_html
+
+    session_html = client.get("/session/").content.decode("utf-8")
+    assert 'id="session-back-btn"' in session_html
+    assert "<script defer" in session_html
+    assert "session_entry.js" in session_html

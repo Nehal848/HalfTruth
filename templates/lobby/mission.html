@@ -2,22 +2,30 @@
 {% load static %}
 
 {% block title %}HalfTruth &middot; Choose your mission{% endblock %}
-{% block navbar %}{% endblock %}
-{% block main_container_class %}px-wrap{% endblock %}
+
+{% block head_scripts %}
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/mission.js' %}?v=2"></script>
+{% endblock %}
+
+{% block main_container_class %}w-full px-4 sm:px-8 lg:px-12 pb-16 px-subpage-main{% endblock %}
 
 {% block content %}
-<div class="px-mission-page">
+<div class="px-mission-page max-w-7xl mx-auto">
     <div aria-hidden="true" class="px-init-scan"></div>
     <div aria-hidden="true" class="px-init-corner-tl"></div>
     <div aria-hidden="true" class="px-init-corner-br"></div>
 
     <div class="relative z-[2] space-y-6">
-        <nav class="flex flex-wrap items-center justify-between gap-4">
-            <a href="{% url 'landing' %}" class="px-logo">HalfTruth</a>
+        <div class="px-sub-back-row justify-between flex-wrap gap-3">
+            <button type="button" id="mission-back-btn" class="px-back-btn" aria-label="Go back one step">
+                <span aria-hidden="true">&larr;</span>
+                <span>Back</span>
+                <span id="mission-back-hint" class="px-back-hint" hidden></span>
+            </button>
             <span class="font-mono text-xs tracking-[0.16em]" style="color: #a8a6b3;">
                 STEP 1 OF 3 &middot; MISSION TYPE
             </span>
-        </nav>
+        </div>
 
         <div>
             <h1 class="px-init-title">Choose your <span style="color:#ff2e88">mission</span></h1>
@@ -50,9 +58,17 @@
                 >
             </div>
 
-            <div class="flex flex-wrap gap-2.5 items-center mt-4">
-                <span class="font-mono text-xs" style="color: #a8a6b3;">QUIZ ROUNDS</span>
+            <div class="flex flex-wrap gap-3 items-center mt-4">
+                <span class="font-mono text-xs" style="color: #a8a6b3;">EXPEDITION GATES</span>
                 <span id="mission-rounds" class="flex flex-wrap gap-2 items-center"></span>
+                <button
+                    type="button"
+                    id="mission-relaxed-btn"
+                    aria-pressed="false"
+                    class="px-3 py-1.5 rounded-lg border border-teal-400/45 bg-teal-950/40 text-teal-200 font-mono text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-teal-300"
+                >
+                    Relaxed Classroom Mode: OFF
+                </button>
             </div>
 
             <div class="font-mono text-xs tracking-[0.22em] mt-6 mb-3" style="color: #ff2e88;">
@@ -83,8 +99,4 @@
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/mission.js' %}?v=1"></script>
 {% endblock %}

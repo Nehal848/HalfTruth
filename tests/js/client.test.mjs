@@ -30,6 +30,7 @@ import {
     summarizeJudgeEvent,
 } from "../../static/js/halftruth/spectate/store.js";
 import { addToastToList, formatTime, removeToastFromList } from "../../static/js/halftruth/ui.js";
+import { createStepHistory, isSafeHistoryReferrer, isSameOriginReferrer } from "../../static/js/halftruth/step_nav.js";
 
 function makeMemoryStorage() {
     const map = new Map();
@@ -672,4 +673,195 @@ test("voice: two roles exchange offer and answer regardless of join order", asyn
     await hackerMgr.handleSignal({ ...answer, sender_role: "analyst" });
     assert.equal(hackerMgr.getPeerCount(), 1);
     assert.equal(analystMgr.getPeerCount(), 1);
+});
+
+test("step_nav: appStepHistory pops one layer at a time across roles and overlays without pushState", () => {
+    const events = [];
+    const replacedUrls = [];
+    let pushStateCalls = 0;
+    let historyBackCalls = 0;
+    const focusCalls = [];
+    const mockElements = {
+        "#role-0": { tagName: "DIV", focused: false, hasAttribute: () => true, focus: () => focusCalls.push("#role-0") },
+        "#role-1": { tagName: "DIV", focused: false, hasAttribute: () => true, focus: () => focusCalls.push("#role-1") },
+        "#role-2": { tagName: "DIV", focused: false, hasAttribute: () => true, focus: () => focusCalls.push("#role-2") },
+    };
+    const fakeWindow = {
+        location: { origin: "https://halftruth.example", pathname: "/", search: "", hash: "" },
+        history: {
+            length: 4,
+            state: null,
+            replaceState(_s, _t, url) {
+                replacedUrls.push(url);
+                fakeWindow.location.hash = url.includes("#") ? url.slice(url.indexOf("#")) : "";
+            },
+            pushState() {
+                pushStateCalls += 1;
+            },
+            back() {
+                historyBackCalls += 1;
+            },
+        },
+        CustomEvent: class MockEvent {
+            constructor(name, init) {
+                this.name = name;
+                this.detail = init?.detail;
+            }
+        },
+        dispatchEvent(ev) {
+            events.push(ev.detail);
+        },
+    };
+    const fakeDoc = {
+        referrer: "https://external.example/",
+        querySelector: (sel) => mockElements[sel] || null,
+    };
+
+    const nav = createStepHistory({ windowObj: fakeWindow, documentObj: fakeDoc });
+    let activeRole = "hacker";
+    let modalOpen = false;
+
+    nav.push({
+        id: "role-inspect",
+        label: "Hacker",
+        dedupeKey: "role:0->1",
+        previousState: { role: "hacker" },
+        hash: "#role-inspection",
+        previousHash: "#role-inspection",
+        focusTarget: "#role-0",
+        restore: (st) => {
+            activeRole = st.role;
+        },
+    });
+    activeRole = "analyst";
+
+    // Duplicate push ignored
+    const dup = nav.push({
+        id: "role-inspect",
+        label: "Hacker",
+        dedupeKey: "role:0->1",
+        previousState: { role: "hacker" },
+        restore: () => {},
+    });
+    assert.equal(dup, false);
+    assert.equal(nav.depth, 1);
+
+    nav.push({
+        id: "role-inspect",
+        label: "Analyst",
+        dedupeKey: "role:1->2",
+        previousState: { role: "analyst" },
+        hash: "#role-inspection",
+        previousHash: "#role-inspection",
+        focusTarget: "#role-1",
+        restore: (st) => {
+            activeRole = st.role;
+        },
+    });
+    activeRole = "agent";
+
+    nav.push({
+        id: "experiment",
+        label: "Agent",
+        dedupeKey: "exp:open",
+        previousState: { modalOpen: false },
+        hash: "#tz",
+        previousHash: "#role-inspection",
+        focusTarget: "#role-2",
+        restore: (st) => {
+            modalOpen = st.modalOpen;
+        },
+    });
+    modalOpen = true;
+
+    assert.equal(nav.depth, 3);
+    assert.equal(nav.appStepHistory.length, 3);
+
+    // Step 1 back: closes only modal, leaves role at agent
+    const b1 = nav.back();
+    assert.equal(b1.source, "stack");
+    assert.equal(modalOpen, false);
+    assert.equal(activeRole, "agent");
+    assert.equal(nav.depth, 2);
+
+    // Step 2 back: steps agent -> analyst
+    const b2 = nav.back();
+    assert.equal(b2.source, "stack");
+    assert.equal(activeRole, "analyst");
+    assert.equal(nav.depth, 1);
+
+    // Step 3 back: steps analyst -> hacker
+    const b3 = nav.back();
+    assert.equal(b3.source, "stack");
+    assert.equal(activeRole, "hacker");
+    assert.equal(nav.depth, 0);
+
+    // Focus restored per step and zero pushState calls emitted
+    assert.deepEqual(focusCalls, ["#role-2", "#role-1", "#role-0"]);
+    assert.equal(pushStateCalls, 0);
+    assert.ok(replacedUrls.includes("/#tz"));
+
+    // Empty stack + external referrer MUST NOT call window.history.back(); triggers fallback instead
+    let fallbackRan = false;
+    const b4 = nav.back({
+        fallback: () => {
+            fallbackRan = true;
+        },
+    });
+    assert.equal(b4.source, "fallback");
+    assert.equal(fallbackRan, true);
+    assert.equal(historyBackCalls, 0);
+    assert.equal(events[events.length - 1].action, "fallback");
+});
+
+test("step_nav: allows history.back only with same-origin referrer and >1 history length", () => {
+    assert.equal(isSameOriginReferrer("", "https://halftruth.example"), false);
+    assert.equal(isSameOriginReferrer("https://other.example/foo", "https://halftruth.example"), false);
+    assert.equal(isSameOriginReferrer("https://halftruth.example/mission/", "https://halftruth.example"), true);
+
+    let backCount = 0;
+    const fakeWindow = {
+        location: { origin: "https://halftruth.example", pathname: "/how-to-play/", search: "", hash: "" },
+        history: { length: 2, state: null, back: () => { backCount += 1; }, replaceState() {} },
+    };
+    const sameOriginDoc = { referrer: "https://halftruth.example/" };
+    const navSame = createStepHistory({ windowObj: fakeWindow, documentObj: sameOriginDoc });
+    const resSame = navSame.back({ fallback: () => { throw new Error("should not fallback"); } });
+    assert.equal(resSame.source, "history");
+    assert.equal(backCount, 1);
+
+    // Length <= 1 blocks history.back even if same-origin
+    fakeWindow.history.length = 1;
+    let fallbackHit = false;
+    const resFresh = navSame.back({ fallback: () => { fallbackHit = true; } });
+    assert.equal(resFresh.source, "fallback");
+    assert.equal(fallbackHit, true);
+    assert.equal(backCount, 1);
+});
+
+test("step_nav: skips history.back on POST referrer and navigates cleanly via fallbackUrl", () => {
+    assert.equal(isSafeHistoryReferrer("https://halftruth.example/room/create/", "https://halftruth.example"), false);
+    assert.equal(isSafeHistoryReferrer("https://halftruth.example/room/join/", "https://halftruth.example"), false);
+    assert.equal(isSafeHistoryReferrer("https://halftruth.example/session/", "https://halftruth.example"), true);
+
+    let backCalls = 0;
+    const assigned = [];
+    const fakeWin = {
+        location: {
+            origin: "https://halftruth.example",
+            pathname: "/room/ABC123/",
+            search: "",
+            hash: "",
+            assign: (url) => { assigned.push(url); },
+        },
+        history: { length: 3, state: null, back: () => { backCalls += 1; }, replaceState() {} },
+    };
+    const navPostRef = createStepHistory({
+        windowObj: fakeWin,
+        documentObj: { referrer: "https://halftruth.example/room/create/" },
+    });
+    const res = navPostRef.back({ fallbackUrl: "/session/" });
+    assert.equal(res.source, "fallback");
+    assert.equal(backCalls, 0);
+    assert.deepEqual(assigned, ["/session/"]);
 });

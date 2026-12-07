@@ -1,96 +1,118 @@
 {% extends "base.html" %}
 
-{% block title %}HalfTruth // How to Play{% endblock %}
+{% block title %}HalfTruth &middot; How to Play{% endblock %}
+{% block main_container_class %}w-full px-4 sm:px-8 lg:px-12 pb-16 px-subpage-main{% endblock %}
 
 {% block content %}
-<div x-data="{ roleTab: 'hacker' }" class="space-y-8">
-    <header class="space-y-2 border-b border-neutral-800 pb-5">
-        <p class="text-xs uppercase tracking-widest text-emerald-400">Field Manual // Briefing</p>
-        <h1 class="text-3xl font-bold text-neutral-100">How to Play HalfTruth</h1>
-        <p class="text-sm text-neutral-300 max-w-3xl">
+<div id="htp-manual-top" x-data="howToPlayNav()" class="max-w-7xl mx-auto space-y-6 pt-2">
+    <div class="px-sub-back-row">
+        <button
+            type="button"
+            id="htp-back-btn"
+            class="px-back-btn"
+            :aria-label="backAriaLabel"
+            @click="stepBack()"
+        >
+            <span aria-hidden="true">&larr;</span>
+            <span>Back</span>
+            <span class="px-back-hint" x-show="backLabel" x-text="backLabel"></span>
+        </button>
+    </div>
+
+    <header class="px-card space-y-3" style="--c:#38e1ff">
+        <p class="font-mono text-xs uppercase tracking-[0.22em]" style="color: #38e1ff;">
+            FIELD MANUAL // BRIEFING
+        </p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight" style="color: #ff5d8f;">
+            How to Play HalfTruth
+        </h1>
+        <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color: #c9c6bd;">
             Every player sees only their own half of the information, and no one can win alone.
-            Talk out loud (or in your own voice call — there is no in-game voice chat) to combine what you see before the server clock hits zero.
+            Talk out loud to combine what you see before the server clock hits zero.
         </p>
     </header>
 
     <!-- Workflow -->
-    <section class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-1.5">
-            <span class="text-emerald-400 font-bold uppercase tracking-wider">1. Enter</span>
-            <p class="text-neutral-300">Pick a guest handle (no account). Your browser session is your seat.</p>
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="px-card space-y-2" style="--c:#34f5a1">
+            <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#34f5a1">01. Choose Mission</span>
+            <p class="leading-relaxed" style="color:#d4d2dc">Pick <strong>Classic</strong> (Wires + OTP) or <strong>Education</strong> (topic quiz rounds + clues).</p>
         </div>
-        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-1.5">
-            <span class="text-sky-400 font-bold uppercase tracking-wider">2. Create or Join</span>
-            <p class="text-neutral-300">Host picks 3P or 4P and Easy, Normal, or Hard, then shares the 6-character code.</p>
+        <div class="px-card space-y-2" style="--c:#7da2ff">
+            <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#7da2ff">02. Create or Join</span>
+            <p class="leading-relaxed" style="color:#d4d2dc">Host picks 3P or 4P and Easy, Normal, or Hard, then shares the 6-character code.</p>
         </div>
-        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-1.5">
-            <span class="text-amber-400 font-bold uppercase tracking-wider">3. Claim &amp; Ready</span>
-            <p class="text-neutral-300">Each player claims one unique role and presses Ready. Host starts once all roles are filled.</p>
+        <div class="px-card space-y-2" style="--c:#ffb547">
+            <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#ffb547">03. Claim &amp; Ready</span>
+            <p class="leading-relaxed" style="color:#d4d2dc">Each player claims one unique role and presses Ready. Host starts once all seats are filled.</p>
         </div>
-        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 space-y-1.5">
-            <span class="text-cyan-400 font-bold uppercase tracking-wider">4. Disarm</span>
-            <p class="text-neutral-300">Solve both modules (Wires + Cipher/OTP) before the timer runs out or strikes hit the limit.</p>
+        <div class="px-card space-y-2" style="--c:#38e1ff">
+            <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#38e1ff">04. Solve Together</span>
+            <p class="leading-relaxed" style="color:#d4d2dc">Share clues aloud to disarm modules or pass quiz rounds before time or strikes run out.</p>
         </div>
     </section>
 
     <!-- Role Cards -->
-    <section class="space-y-4">
+    <section class="px-card space-y-5" style="--c:#ff5d8f">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-sm uppercase tracking-wider text-neutral-400">The Roles</h2>
-            <div role="tablist" aria-label="Role briefings" class="flex flex-wrap gap-1.5">
-                <button type="button" role="tab" :aria-selected="String(roleTab === 'hacker')" @click="roleTab = 'hacker'"
-                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase border transition"
-                    :class="roleTab === 'hacker' ? 'bg-emerald-500 text-neutral-950 border-emerald-300' : 'bg-neutral-900 text-emerald-300 border-neutral-800'">
+            <div>
+                <p class="font-mono text-[11px] uppercase tracking-[0.2em]" style="color: #ff5d8f;">SQUAD PERSPECTIVES</p>
+                <h2 class="text-xl font-bold" style="color: #f5f5f7;">The Roles</h2>
+            </div>
+            <div role="tablist" aria-label="Role briefings" class="flex flex-wrap gap-2">
+                <button type="button" id="htp-tab-hacker" role="tab" :aria-selected="String(roleTab === 'hacker')" @click="setRoleTab('hacker')"
+                    class="min-h-[44px] px-3.5 py-2 rounded-lg font-mono text-xs font-semibold uppercase border transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    :class="roleTab === 'hacker' ? 'bg-[#34f5a1] text-neutral-950 border-[#34f5a1]' : 'bg-white/5 text-[#34f5a1] border-white/15'">
                     Hacker
                 </button>
-                <button type="button" role="tab" :aria-selected="String(roleTab === 'analyst')" @click="roleTab = 'analyst'"
-                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase border transition"
-                    :class="roleTab === 'analyst' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-neutral-900 text-sky-300 border-neutral-800'">
+                <button type="button" id="htp-tab-analyst" role="tab" :aria-selected="String(roleTab === 'analyst')" @click="setRoleTab('analyst')"
+                    class="min-h-[44px] px-3.5 py-2 rounded-lg font-mono text-xs font-semibold uppercase border transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    :class="roleTab === 'analyst' ? 'bg-[#7da2ff] text-neutral-950 border-[#7da2ff]' : 'bg-white/5 text-[#7da2ff] border-white/15'">
                     Analyst
                 </button>
-                <button type="button" role="tab" :aria-selected="String(roleTab === 'agent')" @click="roleTab = 'agent'"
-                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase border transition"
-                    :class="roleTab === 'agent' ? 'bg-amber-500 text-neutral-950 border-amber-300' : 'bg-neutral-900 text-amber-300 border-neutral-800'">
+                <button type="button" id="htp-tab-agent" role="tab" :aria-selected="String(roleTab === 'agent')" @click="setRoleTab('agent')"
+                    class="min-h-[44px] px-3.5 py-2 rounded-lg font-mono text-xs font-semibold uppercase border transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    :class="roleTab === 'agent' ? 'bg-[#ffb547] text-neutral-950 border-[#ffb547]' : 'bg-white/5 text-[#ffb547] border-white/15'">
                     Field Agent
                 </button>
-                <button type="button" role="tab" :aria-selected="String(roleTab === 'coordinator')" @click="roleTab = 'coordinator'"
-                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase border transition"
-                    :class="roleTab === 'coordinator' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-neutral-900 text-cyan-300 border-neutral-800'">
+                <button type="button" id="htp-tab-coordinator" role="tab" :aria-selected="String(roleTab === 'coordinator')" @click="setRoleTab('coordinator')"
+                    class="min-h-[44px] px-3.5 py-2 rounded-lg font-mono text-xs font-semibold uppercase border transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    :class="roleTab === 'coordinator' ? 'bg-[#38e1ff] text-neutral-950 border-[#38e1ff]' : 'bg-white/5 text-[#38e1ff] border-white/15'">
                     Coordinator (4P)
                 </button>
             </div>
         </div>
 
-        <div x-show="roleTab === 'hacker'" class="bg-neutral-900 border border-emerald-700/60 rounded-lg p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block text-emerald-400 font-bold uppercase mb-1">You See</span><p class="text-neutral-300">Encrypted feed and the hardware serial number once unlocked.</p></div>
-            <div><span class="block text-emerald-400 font-bold uppercase mb-1">You Control</span><p class="text-neutral-300">CLI terminal with <code>help</code>, <code>diag</code>, and <code>scan</code>.</p></div>
-            <div><span class="block text-emerald-400 font-bold uppercase mb-1">Teammates Need</span><p class="text-neutral-300">Exact serial number and feed header/digits read aloud clearly.</p></div>
+        <div x-show="roleTab === 'hacker'" class="rounded-xl border border-[#34f5a1]/35 bg-[#34f5a1]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Encrypted feed and hardware serial (Classic), or quiz clues via <code>hint</code> (Education).</p></div>
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">CLI terminal with <code>help</code>, <code>diag</code>, <code>scan</code>, and <code>hint</code>.</p></div>
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact serial number, feed header/digits, or quiz clue read aloud clearly.</p></div>
         </div>
 
-        <div x-show="roleTab === 'analyst'" class="bg-neutral-900 border border-sky-700/60 rounded-lg p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block text-sky-400 font-bold uppercase mb-1">You See</span><p class="text-neutral-300">Wire rulebook, OTP decode tables, and (in 4P) the Operations Manual.</p></div>
-            <div><span class="block text-sky-400 font-bold uppercase mb-1">You Control</span><p class="text-neutral-300">Nothing directly — local rule strikethrough and scratchpad notes only.</p></div>
-            <div><span class="block text-sky-400 font-bold uppercase mb-1">Teammates Need</span><p class="text-neutral-300">The first matching wire rule, decoded OTP digits, and 4P power thresholds.</p></div>
+        <div x-show="roleTab === 'analyst'" class="rounded-xl border border-[#7da2ff]/35 bg-[#7da2ff]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Wire rulebook, OTP decode tables, 4P Ops Manual, and Education quiz question stems + glossary.</p></div>
+            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Advisory only — local rule strikethrough and private scratchpad notes.</p></div>
+            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">The first matching wire rule, decoded OTP digits, 4P thresholds, or quiz question stem.</p></div>
         </div>
 
-        <div x-show="roleTab === 'agent'" class="bg-neutral-900 border border-amber-700/60 rounded-lg p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block text-amber-400 font-bold uppercase mb-1">You See</span><p class="text-neutral-300">4–6 coloured/patterned wires, status LED colour, and numeric keypad.</p></div>
-            <div><span class="block text-amber-400 font-bold uppercase mb-1">You Control</span><p class="text-neutral-300">Cutting wires (with confirm step) and entering 4P auth / OTP codes.</p></div>
-            <div><span class="block text-amber-400 font-bold uppercase mb-1">Teammates Need</span><p class="text-neutral-300">Exact wire colours, patterns, count, and LED colour before acting.</p></div>
+        <div x-show="roleTab === 'agent'" class="rounded-xl border border-[#ffb547]/35 bg-[#ffb547]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">4–6 coloured/patterned wires, status LED, numeric keypad, and quiz answer options (A–D).</p></div>
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Cutting wires (with confirm step), entering 4P auth / OTP codes, and submitting quiz answers.</p></div>
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact wire colours, patterns, count, LED colour, and answer options read aloud.</p></div>
         </div>
 
-        <div x-show="roleTab === 'coordinator'" class="bg-neutral-900 border border-cyan-700/60 rounded-lg p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block text-cyan-400 font-bold uppercase mb-1">You See</span><p class="text-neutral-300">Comms/Vault power split, reactor heat, 3 vents, and 3-digit auth code when Vault is boosted high.</p></div>
-            <div><span class="block text-cyan-400 font-bold uppercase mb-1">You Control</span><p class="text-neutral-300">Power split slider, cooling vents (max 2 open), and one-time Dead-Man Override.</p></div>
-            <div><span class="block text-cyan-400 font-bold uppercase mb-1">Teammates Need</span><p class="text-neutral-300">Comms for Hacker terminal, Vault boost for auth code &amp; OTP, and heat kept under 100.</p></div>
+        <div x-show="roleTab === 'coordinator'" class="rounded-xl border border-[#38e1ff]/35 bg-[#38e1ff]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Comms/Vault power split, reactor heat, 3 vents, and 3-digit auth code when Vault is boosted high.</p></div>
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Power split slider, cooling vents (max 2 open), Dead-Man Override, and Education Review tokens.</p></div>
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Comms for Hacker terminal, Vault boost for auth code &amp; OTP, and heat kept under 100.</p></div>
         </div>
     </section>
 
     <!-- Rules & Worked Example -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-3 text-xs">
-            <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider">Worked Example (3P)</h2>
-            <ol class="space-y-2 text-neutral-300 list-decimal list-inside">
+        <section class="px-card space-y-3 text-xs" style="--c:#34f5a1">
+            <h2 class="font-mono text-sm font-semibold uppercase tracking-wider" style="color:#34f5a1">Worked Example (3P)</h2>
+            <ol class="space-y-2.5 text-neutral-200 list-decimal list-inside leading-relaxed">
                 <li>Hacker runs <code>diag</code> and <code>scan</code>, then reads the serial and feed header aloud.</li>
                 <li>Agent describes the wires (colours &amp; patterns) and the LED colour.</li>
                 <li>Analyst checks rules in order — <strong>first matching rule wins</strong> — and names the wire to cut.</li>
@@ -98,9 +120,9 @@
             </ol>
         </section>
 
-        <section class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-3 text-xs">
-            <h2 class="text-sm font-semibold text-amber-400 uppercase tracking-wider">Strikes, Clock &amp; Tips</h2>
-            <ul class="space-y-2 text-neutral-300 list-disc list-inside">
+        <section class="px-card space-y-3 text-xs" style="--c:#ffb547">
+            <h2 class="font-mono text-sm font-semibold uppercase tracking-wider" style="color:#ffb547">Strikes, Clock &amp; Tips</h2>
+            <ul class="space-y-2.5 text-neutral-200 list-disc list-inside leading-relaxed">
                 <li><strong>Strike limits:</strong> 4 on Easy, 3 on Normal, 2 on Hard. Wrong actions never give hints.</li>
                 <li><strong>Server clock:</strong> Refreshing restores your role and exact remaining time.</li>
                 <li><strong>4P overheat:</strong> Hitting 100 heat adds a strike and locks Hacker &amp; Agent temporarily.</li>
@@ -109,10 +131,24 @@
         </section>
     </div>
 
-    <div class="flex items-center justify-between pt-2">
-        <a href="{% url 'landing' %}" class="px-4 py-2.5 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-xs transition">
-            Back to Home
-        </a>
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button
+            type="button"
+            id="htp-back-btn-bottom"
+            class="px-back-btn"
+            :aria-label="backAriaLabel"
+            @click="stepBack()"
+        >
+            <span aria-hidden="true">&larr;</span>
+            <span>Back</span>
+            <span class="px-back-hint" x-show="backLabel" x-text="backLabel"></span>
+        </button>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{% url 'roles_overview' %}" class="px-btn text-xs">Explore the 4 Roles &rarr;</a>
+            <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri text-xs">
+                Take your seat &rarr;
+            </a>
+        </div>
     </div>
 </div>
 {% endblock %}

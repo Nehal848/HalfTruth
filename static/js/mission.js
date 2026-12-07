@@ -42,15 +42,15 @@
     const MODES = [
         {
             k: "edu",
-            c: "#00e5ff",
-            bg: "#061a20",
-            tag: "MODE A",
+            c: "#2fd3c0",
+            bg: "#0e1330",
+            tag: "ATLAS EXPEDITION",
             name: "Education",
-            desc: "Pick a topic. Clues, puzzles and quiz rounds are built around it, and every role holds a different piece of each question.",
+            desc: "An expedition through locked Knowledge Gates in calm indigo & cream Atlas style. Six interactive puzzle formats rotate across your squad.",
             b: [
-                "Quiz rounds between modules",
-                "Question, clue and answers split across roles",
-                "Score and explanations after the match",
+                "6 interactive formats incl. Half-Truth Detector",
+                "3-level Hint Ladder, Sync Meter & Concept Cards",
+                "Your Atlas end report with collected takeaways",
             ],
             dir: 4,
         },
@@ -70,7 +70,9 @@
         },
     ];
 
-    const S = { mode: "edu", topic: "Networking", custom: "", rounds: 5, pa: -1 };
+    const getNav = () => (window.HalfTruthStepNav ? window.HalfTruthStepNav.controller : null);
+    let navBound = false;
+    const S = { mode: "edu", topic: "Networking", custom: "", rounds: 5, relaxed: false, pa: -1 };
     try {
         const saved = JSON.parse(window.sessionStorage.getItem(STORE_KEY) || "{}").ui;
         if (saved && typeof saved === "object") {
@@ -184,7 +186,18 @@
 
     function renderSummary() {
         $("mission-sum").textContent =
-            S.mode === "classic" ? "Classic mission" : `Education \u00B7 ${topicName()} \u00B7 ${S.rounds} rounds`;
+            S.mode === "classic"
+                ? "Classic mission"
+                : `Education \u00B7 ${topicName()} \u00B7 ${S.rounds} gates${S.relaxed ? " \u00B7 Relaxed" : ""}`;
+        const relaxedBtn = $("mission-relaxed-btn");
+        if (relaxedBtn) {
+            relaxedBtn.setAttribute("aria-pressed", String(Boolean(S.relaxed)));
+            relaxedBtn.textContent = S.relaxed
+                ? "Relaxed Classroom Mode: ON (2x clock, zero hint cost)"
+                : "Relaxed Classroom Mode: OFF";
+            relaxedBtn.style.background = S.relaxed ? "#2fd3c0" : "rgba(19, 78, 74, 0.35)";
+            relaxedBtn.style.color = S.relaxed ? "#0e1330" : "#99f6e4";
+        }
         const go = $("mission-go");
         const ok = canContinue();
         go.style.background = ok ? "#ff2e88" : "#2a2a36";
@@ -198,7 +211,13 @@
         const mission =
             S.mode === "classic"
                 ? { type: "classic" }
-                : { type: "education", topic: topicName(), preset: S.topic !== "Custom", rounds: S.rounds };
+                : {
+                    type: "education",
+                    topic: topicName(),
+                    preset: S.topic !== "Custom",
+                    rounds: S.rounds,
+                    relaxed: Boolean(S.relaxed),
+                };
         try {
             window.sessionStorage.setItem(STORE_KEY, JSON.stringify({ mission, ui: S }));
         } catch (_err) {
@@ -214,41 +233,138 @@
         save();
     }
 
+    function updateBackUi() {
+        const hint = $("mission-back-hint");
+        const btn = $("mission-back-btn");
+        if (!hint || !btn) return;
+        const nav = getNav();
+        const top = nav ? nav.peek() : null;
+        if (top) {
+            hint.textContent = top.label;
+            hint.hidden = false;
+            btn.setAttribute("aria-label", `Go back one step to ${top.label}`);
+        } else if (nav && nav.hasSameOriginHistory()) {
+            hint.textContent = "Previous page";
+            hint.hidden = false;
+            btn.setAttribute("aria-label", "Go back one step to Previous page");
+        } else {
+            hint.textContent = "Home";
+            hint.hidden = false;
+            btn.setAttribute("aria-label", "Go back one step to Home");
+        }
+    }
+
+    function pushStep(id, label, dedupeKey, prevSnap, focusTarget) {
+        const nav = getNav();
+        if (!nav || nav.isRestoring()) return;
+        nav.push({
+            id,
+            label,
+            dedupeKey,
+            previousState: prevSnap,
+            focusTarget,
+            restore: (prev) => {
+                if (!prev) return;
+                Object.assign(S, prev);
+                const ci = $("mission-custom");
+                if (ci) ci.value = S.custom;
+                renderAll();
+            },
+        });
+    }
+
     document.addEventListener("click", (e) => {
+        if (e.target.closest("#mission-relaxed-btn")) {
+            const prev = { ...S };
+            S.relaxed = !S.relaxed;
+            pushStep("mission-relaxed", "Relaxed toggle", `relaxed:${S.relaxed}`, prev, "#mission-relaxed-btn");
+            renderAll();
+            return;
+        }
         const t = e.target.closest("[data-mode],[data-topic],[data-rounds],[data-opt]");
         if (!t) return;
-        if (t.dataset.mode) S.mode = t.dataset.mode;
-        if (t.dataset.topic) {
+        const prev = { ...S };
+        if (t.dataset.mode && t.dataset.mode !== S.mode) {
+            S.mode = t.dataset.mode;
+            pushStep("mission-mode", prev.mode === "classic" ? "Classic" : "Education", `mode:${prev.mode}->${S.mode}`, prev, `[data-mode="${prev.mode}"]`);
+        }
+        if (t.dataset.topic && t.dataset.topic !== S.topic) {
             S.topic = t.dataset.topic;
             S.pa = -1;
+            pushStep("mission-topic", prev.topic, `topic:${prev.topic}->${S.topic}`, prev, `[data-topic="${prev.topic}"]`);
         }
-        if (t.dataset.rounds) S.rounds = Number(t.dataset.rounds);
+        if (t.dataset.rounds) {
+            const nextRounds = Number(t.dataset.rounds);
+            if (nextRounds !== S.rounds) {
+                S.rounds = nextRounds;
+                pushStep("mission-rounds", `${prev.rounds} gates`, `rounds:${prev.rounds}->${S.rounds}`, prev, `[data-rounds="${prev.rounds}"]`);
+            }
+        }
         if (t.dataset.opt) S.pa = Number(t.dataset.opt);
         renderAll();
     });
 
-    const customInput = $("mission-custom");
-    if (customInput) {
-        customInput.value = S.custom;
-        customInput.addEventListener("input", (e) => {
-            S.custom = e.target.value;
-            renderPreview();
-            renderSummary();
-            save();
-        });
+    function bootMission() {
+        const customInput = $("mission-custom");
+        if (customInput) {
+            customInput.value = S.custom;
+            customInput.addEventListener("input", (e) => {
+                S.custom = e.target.value;
+                renderPreview();
+                renderSummary();
+                save();
+            });
+        }
+
+        const goBtn = $("mission-go");
+        if (goBtn) {
+            goBtn.addEventListener("click", (e) => {
+                if (!canContinue()) {
+                    e.preventDefault();
+                    return;
+                }
+                save();
+                goBtn.href = NEXT_URL;
+            });
+        }
+
+        const backBtn = $("mission-back-btn");
+        if (backBtn) {
+            backBtn.addEventListener("click", () => {
+                const nav = getNav();
+                if (!nav) {
+                    window.location.assign("/");
+                    return;
+                }
+                nav.back({
+                    fallbackUrl: "/",
+                });
+                updateBackUi();
+            });
+        }
+
+        function bindNavController() {
+            const nav = getNav();
+            if (!nav || navBound) return;
+            navBound = true;
+            nav.subscribe(updateBackUi);
+            nav.attachKeyboardShortcuts(() => {
+                if (backBtn) backBtn.click();
+            });
+            updateBackUi();
+        }
+
+        bindNavController();
+        window.addEventListener("ht:stepnav-ready", bindNavController);
+        window.addEventListener("pageshow", updateBackUi);
+
+        renderAll();
+        updateBackUi();
     }
 
-    const goBtn = $("mission-go");
-    if (goBtn) {
-        goBtn.addEventListener("click", (e) => {
-            if (!canContinue()) {
-                e.preventDefault();
-                return;
-            }
-            save();
-            goBtn.href = NEXT_URL;
-        });
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootMission);
+    } else {
+        bootMission();
     }
-
-    renderAll();
 })();

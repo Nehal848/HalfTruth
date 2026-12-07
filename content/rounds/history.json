@@ -1,0 +1,531 @@
+{
+  "bank_version": "2026-12",
+  "topic_id": "history",
+  "topic": "History",
+  "setting": "The Lost Archive",
+  "gate_theme": "Events, people, causes",
+  "cards": [
+    {
+      "id": "his-ht-01",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Gutenberg's movable-type printing press appeared in 15th-century Europe..."},
+      "hacker": {"claim_2": "...and was invented inside Rome by Julius Caesar around 45 BCE.", "source_note": "Archive print registry"},
+      "answer": 1,
+      "hint_ladder": [
+        "Check who invented European movable metal type in the 1440s.",
+        "Mainz (1440s) vs Ancient Rome (45 BCE) contradict cleanly.",
+        "15th-century Europe is right (first true), but Caesar didn't invent it (second false)."
+      ],
+      "recap": "Johannes Gutenberg introduced his movable-type press in Mainz around 1440 CE.",
+      "concept": {"title": "Printing Revolution", "one_line": "Gutenberg's 1440s Mainz press transformed European literacy and science.", "illustration": "history"}
+    },
+    {
+      "id": "his-ht-02",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "The Magna Carta of 1215 granted universal suffrage to all English citizens..."},
+      "hacker": {"claim_2": "...while establishing limits on the monarch's arbitrary legal power.", "source_note": "Runnymede charter"},
+      "answer": 0,
+      "hint_ladder": [
+        "Think about who pressured King John at Runnymede in 1215.",
+        "It was negotiated by feudal barons, not universal voters.",
+        "Limiting royal authority is true; universal voting did NOT exist in 1215 (first false)."
+      ],
+      "recap": "Magna Carta (1215) restrained royal abuses mainly for barons/freemen, planting roots for rule of law.",
+      "concept": {"title": "Magna Carta 1215", "one_line": "Constrained arbitrary royal authority and inspired due process principles.", "illustration": "history"}
+    },
+    {
+      "id": "his-ht-03",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "The Silk Road linked East Asia, Central Asia, Persia, and the Mediterranean..."},
+      "hacker": {"claim_2": "...carrying ideas, religions, technologies, and paper alongside silk and spices.", "source_note": "Caravan ledger"},
+      "answer": 2,
+      "hint_ladder": [
+        "Consider both cultural and commercial exchange across Eurasia.",
+        "Paper, printing, Buddhism, spices, and silk all traveled along those routes.",
+        "Both claims are true."
+      ],
+      "recap": "Silk Road trade networks spread silk, paper, crops, art, and beliefs across Eurasia for centuries.",
+      "concept": {"title": "Silk Road Exchange", "one_line": "Overland and maritime routes connected Afro-Eurasian goods and ideas.", "illustration": "history"}
+    },
+    {
+      "id": "his-ht-04",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "World War I concluded with the Treaty of Versailles in 1945..."},
+      "hacker": {"claim_2": "...shortly after the Apollo 11 Moon landing occurred in 1957.", "source_note": "20th-century chronology"},
+      "answer": 3,
+      "hint_ladder": [
+        "Check the dates of WWI's end (1918/1919) and Apollo 11 (1969).",
+        "1945 was WWII; 1957 was Sputnik.",
+        "Both dates in the claims are wrong (both false)."
+      ],
+      "recap": "WWI ended in 1918 (Versailles signed 1919); Apollo 11 landed on the Moon in July 1969.",
+      "concept": {"title": "20th-Century Milestones", "one_line": "Keep WWI (1914-18), WWII (1939-45), Sputnik (1957), and Apollo 11 (1969) distinct.", "illustration": "history"}
+    },
+    {
+      "id": "his-ht-05",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "The Steam Engine's rotary efficiency improved dramatically under James Watt in the 1760s-70s..."},
+      "hacker": {"claim_2": "...and coal-powered textiles remained banned inside Britain until 1890.", "source_note": "Industrial registry"},
+      "answer": 1,
+      "hint_ladder": [
+        "Watt's separate condenser sparked Britain's Industrial Revolution in the late 1700s.",
+        "Coal-powered steam mills boomed right after 1780, NOT banned until 1890.",
+        "Watt improved steam power (true), while coal-powered mills surged a century before 1890 (second false)."
+      ],
+      "recap": "James Watt's separate condenser accelerated factory mechanization across late-18th-century Britain.",
+      "concept": {"title": "Industrial Steam Power", "one_line": "Separate condensers multiplied steam efficiency and powered textile factories.", "illustration": "history"}
+    },
+    {
+      "id": "his-ht-06",
+      "topic": "History",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Codebreakers at Bletchley Park cryptanalyzed German Enigma traffic during World War II..."},
+      "hacker": {"claim_2": "...building directly upon earlier mathematical breakthroughs by Polish cipher bureau analysts.", "source_note": "Declassified signals archive"},
+      "answer": 2,
+      "hint_ladder": [
+        "Remember Marian Rejewski and his Polish colleagues alongside Alan Turing & Gordon Welchman.",
+        "Poland shared Enigma wiring math and early Bomba designs with Britain and France in 1939.",
+        "Both halves are true."
+      ],
+      "recap": "Polish mathematicians laid vital algebraic foundations before Bletchley Park scaled Bombe decryption.",
+      "concept": {"title": "Enigma Cryptanalysis", "one_line": "Allied codebreaking combined Polish algebraic insights with British electromechanical Bombes.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-01",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "European cultural rebirth of art, science, and classical learning from the 14th to 17th century."},
+      "answer": "RENAISSANCE",
+      "hint_ladder": [
+        "11-letter French word meaning 'rebirth'.",
+        "Era of Leonardo da Vinci and Michelangelo.",
+        "RENAISSANCE."
+      ],
+      "recap": "The Renaissance revitalized European art, humanism, perspective, and empirical inquiry.",
+      "concept": {"title": "The Renaissance", "one_line": "Rediscovery of classical scholarship fueled new art and early science.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-02",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Writing wedge-shaped marks pressed into clay tablets in ancient Mesopotamia."},
+      "answer": "CUNEIFORM",
+      "hint_ladder": [
+        "9 letters meaning 'wedge-shaped'.",
+        "Older than alphabetic scripts; used by Sumerians.",
+        "CUNEIFORM."
+      ],
+      "recap": "Sumerian cuneiform stands among humanity's earliest writing systems on clay tablets.",
+      "concept": {"title": "Cuneiform Script", "one_line": "Reed styluses pressed wedges into clay to record laws, grain, and epics.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-03",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "First artificial Earth satellite launched into orbit in October 1957."},
+      "answer": "SPUTNIK",
+      "hint_ladder": [
+        "7 letters; launched by the Soviet Union.",
+        "Triggered the Space Age and orbital tracking.",
+        "SPUTNIK."
+      ],
+      "recap": "Sputnik 1 ushered in the Space Race and orbital satellite communications.",
+      "concept": {"title": "Space Age Dawn", "one_line": "Sputnik 1 orbited Earth every ~96 minutes starting October 1957.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-04",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "19th-century civil rights convention in 1848 launching the US women's suffrage movement."},
+      "answer": "SENECA",
+      "hint_ladder": [
+        "First word of '... Falls Convention' (6 letters).",
+        "Issued the Declaration of Sentiments.",
+        "SENECA (Seneca Falls)."
+      ],
+      "recap": "The 1848 Seneca Falls Convention articulated equal legal and voting rights for women.",
+      "concept": {"title": "Seneca Falls 1848", "one_line": "Formalized the organized women's rights movement in the United States.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-05",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Inscribed Egyptian stele discovered in 1799 with three scripts that unlocked hieroglyphs."},
+      "answer": "ROSETTA",
+      "hint_ladder": [
+        "7-letter name before 'Stone'.",
+        "Carved with Hieroglyphic, Demotic, and Ancient Greek texts.",
+        "ROSETTA (Rosetta Stone)."
+      ],
+      "recap": "Jean-Francois Champollion used the trilingual Rosetta Stone to crack Egyptian hieroglyphs.",
+      "concept": {"title": "Rosetta Stone", "one_line": "Parallel Ancient Greek inscriptions let scholars decode Egyptian hieroglyphs.", "illustration": "history"}
+    },
+    {
+      "id": "his-dec-06",
+      "topic": "History",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Rotor cipher machine used by Germany in WWII and cracked at Bletchley Park."},
+      "answer": "ENIGMA",
+      "hint_ladder": [
+        "6 letters; electro-mechanical scrambler with plugboard.",
+        "Cracked by Polish analysts and Turing's team.",
+        "ENIGMA."
+      ],
+      "recap": "Operational mistakes and mathematical Bombe machines broke Enigma rotor settings daily.",
+      "concept": {"title": "Enigma Machine", "one_line": "Symmetric rotor encryption weakened by predictable message headers and no self-mapping.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-01",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 ancient civilizations located in the AMERICAS rather than Afro-Eurasia."},
+      "agent": {"items": ["Ancient Egypt", "Maya", "Mesopotamia", "Inca", "Indus Valley", "Han Dynasty"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Egypt, Mesopotamia, Indus Valley, and Han China lay in Africa and Asia.",
+        "Look for Mesoamerican and Andean empires.",
+        "Maya and Inca flourished in the Americas."
+      ],
+      "recap": "The Maya (Mesoamerica) and Inca (Andes) developed independently across the Americas.",
+      "concept": {"title": "Hemispheric Civilizations", "one_line": "Compare Afro-Eurasian river valleys with Mesoamerican and Andean centers.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-02",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 inventions that emerged in the 20TH CENTURY rather than earlier centuries."},
+      "agent": {"items": ["Printing Press", "Transistor", "Steam Engine", "World Wide Web", "Magnetic Compass", "Mechanical Telegraph"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Compass, Press, Steam Engine, and Telegraph predate 1900.",
+        "Silicon semiconductors (1947) and Tim Berners-Lee's HTTP/HTML (1989) are modern.",
+        "Transistor and World Wide Web belong to the 20th century."
+      ],
+      "recap": "The 1947 Transistor and 1989 World Wide Web anchored the modern information age.",
+      "concept": {"title": "Information Age Milestones", "one_line": "Print & steam came centuries before semiconductors and hypertext networks.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-03",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 figures associated with the SCIENTIFIC REVOLUTION rather than Renaissance painting."},
+      "agent": {"items": ["Michelangelo", "Galileo Galilei", "Raphael", "Johannes Kepler", "Donatello", "Sandro Botticelli"]},
+      "hacker": {"sensor_flags": [0, 1, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Four choices painted/sculpted in Italy; two formulated astronomy laws.",
+        "Think about telescopes and planetary elliptical orbits.",
+        "Galileo Galilei and Johannes Kepler belong to the Scientific Revolution."
+      ],
+      "recap": "Galileo and Kepler reshaped astronomy empirically, distinct from High Renaissance visual masters.",
+      "concept": {"title": "Renaissance vs Astronomy", "one_line": "Artistic mastery preceded telescopic and mathematical planetary laws.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-04",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 crops originally native to the AMERICAS (brought to Afro-Eurasia via the Columbian Exchange)."},
+      "agent": {"items": ["Wheat", "Potato", "Rice", "Maize (Corn)", "Barley", "Sugar Cane"]},
+      "hacker": {"sensor_flags": [1, 3, 5]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Old World grains include wheat, barley, and Asian rice.",
+        "Andean tubers and Mesoamerican maize transformed global calories after 1492.",
+        "Potato and Maize (Corn) originated in the Americas."
+      ],
+      "recap": "Potatoes and maize spread globally from the Americas after 1492, reshaping world diets and populations.",
+      "concept": {"title": "Columbian Exchange Crops", "one_line": "New World potatoes and maize dramatically boosted Afro-Eurasian harvests.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-05",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 empires that had ALREADY collapsed BEFORE 500 CE."},
+      "agent": {"items": ["Ottoman Empire", "Western Roman Empire", "Mongol Empire", "Maurya Empire", "Mughal Empire", "Ming Dynasty"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Ottoman, Mongol, Mughal, and Ming rose in the medieval/early-modern eras (post-1200 CE).",
+        "Look for ancient South Asian and Mediterranean powers ending before 500 CE.",
+        "Maurya Empire (~185 BCE) and Western Roman Empire (476 CE) fell before 500 CE."
+      ],
+      "recap": "Maurya India (322-185 BCE) and Western Rome (ended 476 CE) predated the post-1200 empires.",
+      "concept": {"title": "Ancient vs Post-Classical", "one_line": "Anchor timelines around 500 CE and 1500 CE to group major empires cleanly.", "illustration": "history"}
+    },
+    {
+      "id": "his-odd-06",
+      "topic": "History",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 treaties signed at the END of WORLD WAR I / II peace settlements, NOT Cold War treaties."},
+      "agent": {"items": ["INF Nuclear Treaty (1987)", "Treaty of Versailles (1919)", "START I Treaty (1991)", "San Francisco Peace Treaty (1951)", "Partial Test Ban Treaty (1963)", "Helsinki Accords (1975)"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Versailles settled WWI with Germany; San Francisco formally settled WWII with Japan.",
+        "Test Ban, Helsinki, INF, and START were Cold War US-Soviet agreements.",
+        "Treaty of Versailles and San Francisco Peace Treaty are post-World-War settlements."
+      ],
+      "recap": "Versailles (1919) and San Francisco (1951) settled WWI and WWII conflicts rather than Cold War arms limits.",
+      "concept": {"title": "20th-Century Treaties", "one_line": "Separate postwar peace treaties from Cold War arms-control agreements.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-01",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["1440s Printing Press", "1776 Steam & Independence", "1957 Sputnik 1", "1989 World Wide Web"]},
+      "agent": {"definitions": [
+        "Expanded book literacy across Renaissance Europe",
+        "Year of Adam Smith's Wealth of Nations & US Independence",
+        "First artificial satellite entering Earth orbit",
+        "Tim Berners-Lee's CERN proposal linking hypertext documents"
+      ]},
+      "hacker": {"pair_hints": ["Sputnik kicked off orbital spaceflight", "CERN launched the Web"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match chronological turning points cleanly by century.",
+        "1440s=Print, 1776=Enlightenment/Economics, 1957=Orbit, 1989=Hypertext.",
+        "Matches align directly in order 1-to-4."
+      ],
+      "recap": "Each milestone accelerated how societies shared knowledge across print, industry, orbit, and hypertext.",
+      "concept": {"title": "Information Thresholds", "one_line": "Print, industrial power, satellites, and the Web reshaped global communication.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-02",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Hammurabi's Code", "Magna Carta", "Declaration of Rights", "Universal Declaration of Human Rights"]},
+      "agent": {"definitions": [
+        "Ancient Babylonian stone stele of written laws",
+        "1215 English charter limiting the monarch",
+        "1689 Bill affirming Parliamentary supremacy",
+        "1948 UN charter outlining global human rights"
+      ]},
+      "hacker": {"pair_hints": ["1215 = Runnymede", "1948 = post-WWII UN"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Walk forward chronologically: ~1750 BCE -> 1215 -> 1689 -> 1948.",
+        "Babylonian laws came thousands of years before 1215.",
+        "Hammurabi->Babylon, Magna Carta->1215, 1689->Parliament, UDHR->1948."
+      ],
+      "recap": "Written codes gradually evolved from royal statutes toward constitutional and universal rights.",
+      "concept": {"title": "Evolution of Rule of Law", "one_line": "Public written laws moved power from personal whim toward accountable rights.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-03",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["Isaac Newton", "Ada Lovelace", "Louis Pasteur", "Alan Turing"]},
+      "agent": {"definitions": [
+        "Formulated laws of motion and universal gravitation",
+        "Published first algorithm intended for Babbage's Analytical Engine",
+        "Demonstrated germ theory and developed pasteurization",
+        "Formalized universal computation and led Hut 8 Enigma work"
+      ]},
+      "hacker": {"pair_hints": ["Ada wrote the first machine algorithm", "Turing led Hut 8 cryptanalysis"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Connect gravity, computing algorithm, microbiology, and Enigma/Turing machine.",
+        "Pasteur pioneered vaccination and heat sterilization.",
+        "Newton->Gravity, Lovelace->Algorithm, Pasteur->Germ Theory, Turing->Computation."
+      ],
+      "recap": "Physics, medicine, and computing each leaped forward through rigorous mathematical and experimental work.",
+      "concept": {"title": "Pioneers of Discovery", "one_line": "Four innovators bridged theory and real-world instruments.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-04",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["Meiji Restoration", "Haitian Revolution", "Congress of Vienna", "Marshall Plan"]},
+      "agent": {"definitions": [
+        "Rapid 1868 Japanese industrialization and modernization",
+        "1791-1804 uprising establishing the first Black republic",
+        "1814-1815 diplomatic concert rebalancing Europe post-Napoleon",
+        "1948 US economic aid rebuilding Western Europe after WWII"
+      ]},
+      "hacker": {"pair_hints": ["Meiji modernized Japan after 1868", "Marshall Plan rebuilt post-WWII Europe"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Distinguish Japan 1868, Haiti 1804, Post-Napoleon 1815, and Post-WWII 1948.",
+        "Marshall Plan = European Recovery Program.",
+        "Meiji->Japan 1868, Haitian->1804 republic, Vienna->1815 balance, Marshall->1948 aid."
+      ],
+      "recap": "Political realignments and economic reforms repeatedly remade regional power balances.",
+      "concept": {"title": "Modern State Transitions", "one_line": "Compare revolutions, diplomatic concerts, and postwar reconstruction.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-05",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Indus Valley", "Mansa Musa's Mali", "Song Dynasty", "Ming Voyages"]},
+      "agent": {"definitions": [
+        "Bronze-Age planned brick cities with urban drainage",
+        "14th-century West African gold & Timbuktu scholarship hub",
+        "Chinese era inventing movable type, paper money & gunpowder weapons",
+        "Early-1400s treasure fleet expeditions led by Zheng He"
+      ]},
+      "hacker": {"pair_hints": ["Indus cities featured grid streets and baths", "Zheng He sailed across the Indian Ocean"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Separate Mohenjo-daro plumbing, Timbuktu gold, Song innovation, and Zheng He's fleets.",
+        "Song Dynasty (960-1279) pioneered paper currency.",
+        "Indus->Drainage, Mali->Timbuktu gold, Song->Paper money, Ming->Zheng He."
+      ],
+      "recap": "Global innovation centers flourished across South Asia, West Africa, and East Asia long before European hegemony.",
+      "concept": {"title": "Global Golden Ages", "one_line": "Urban engineering, commerce, and navigation thrived across multiple continents.", "illustration": "history"}
+    },
+    {
+      "id": "his-mp-06",
+      "topic": "History",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Mercantilism", "Laissez-Faire", "Keynesianism", "Bretton Woods"]},
+      "agent": {"definitions": [
+        "Accumulating bullion via tariffs and positive trade balance",
+        "Minimal state interference in free market pricing",
+        "Counter-cyclical fiscal spending to boost demand in recessions",
+        "1944 system creating IMF, World Bank, and dollar-gold peg"
+      ]},
+      "hacker": {"pair_hints": ["1944 created IMF/World Bank", "Keynes advocated fiscal demand during downturns"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Follow economic thought from colonial bullion -> Adam Smith -> 1930s Depression -> 1944 monetary order.",
+        "Mercantilism prioritized colonies and tariffs.",
+        "Mercantilism->bullion, Laissez-Faire->hands-off, Keynesian->stimulus, Bretton Woods->1944 IMF."
+      ],
+      "recap": "Economic doctrines evolved in response to empire, industrial markets, depression, and postwar reconstruction.",
+      "concept": {"title": "Economic Doctrines", "one_line": "Trade theory shifted from colonial hoarding to fiscal policy and multilateral finance.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-01",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order these four transport & flight milestones chronologically."},
+      "agent": {"steps": ["Wright Brothers powered airplane flight (1903)", "Soviet launch of Sputnik 1 (1957)", "Yuri Gagarin first human orbital flight (1961)", "Apollo 11 Moon landing (1969)"]},
+      "hacker": {"first_step": "Kitty Hawk flight opened powered aviation in 1903.", "last_step": "Neil Armstrong and Buzz Aldrin walked on the Moon in 1969."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "1903 -> 1957 -> 1961 -> 1969.",
+        "Uncrewed Sputnik preceded Gagarin before Apollo.",
+        "Wright 1903 -> Sputnik 1957 -> Gagarin 1961 -> Apollo 11 1969."
+      ],
+      "recap": "Humanity went from Kitty Hawk to the Moon in just 66 years.",
+      "concept": {"title": "Flight to the Moon", "one_line": "1903 powered flight -> 1957 satellite -> 1961 crewed orbit -> 1969 lunar landing.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-02",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order these global historical eras from earliest to most recent."},
+      "agent": {"steps": ["Bronze Age River Valley Civilizations", "Classical Mediterranean & Han Era", "Early Modern Print & Oceanic Voyages", "Industrial & Digital Revolutions"]},
+      "hacker": {"first_step": "Early Bronze Age urbanization in Egypt/Mesopotamia comes first.", "last_step": "Factories, electricity, and computers come last."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Bronze Age -> Classical -> Early Modern -> Industrial/Digital.",
+        "Printing and oceanic voyages precede industrialization.",
+        "River Valleys -> Classical -> Early Modern -> Industrial & Digital."
+      ],
+      "recap": "Tracing broad eras anchors technological and political changes in clear sequence.",
+      "concept": {"title": "World Historical Macro-Eras", "one_line": "River valleys -> Classical empires -> Global voyages -> Industry & computing.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-03",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order these milestones in the history of modern computing chronologically."},
+      "agent": {"steps": ["Ada Lovelace notes on Analytical Engine (1843)", "ENIAC & Bell Labs Transistor (1940s)", "ARPANET packet switching launch (1969)", "Tim Berners-Lee launches World Wide Web (1989-91)"]},
+      "hacker": {"first_step": "19th-century mechanical algorithm vision came a century before vacuum tubes.", "last_step": "Hypertext over HTTP emerged twenty years after ARPANET."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "1843 -> 1940s -> 1969 -> 1989.",
+        "Packet-switched internetworking preceded the World Wide Web.",
+        "Lovelace 1843 -> ENIAC/Transistor 1940s -> ARPANET 1969 -> Web 1989."
+      ],
+      "recap": "Algorithms came first in 1843, electronics in the 1940s, internet packets in 1969, and the Web in 1989.",
+      "concept": {"title": "Computing Timeline", "one_line": "Lovelace -> Transistors -> ARPANET -> HTTP/HTML Web.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-04",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order how the Scientific Revolution reshaped astronomy from 1543 to 1687."},
+      "agent": {"steps": ["Copernicus proposes Sun-centered heliocentric model (1543)", "Kepler discovers elliptical planetary orbits (1609)", "Galileo observes Jupiter's moons by telescope (1610)", "Newton publishes Principia & universal gravitation (1687)"]},
+      "hacker": {"first_step": "Copernicus placed the Sun near the center in 1543.", "last_step": "Newton unified orbital motion with gravity in 1687."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Copernicus (1543) -> Kepler (1609) -> Galileo (1610) -> Newton (1687).",
+        "Kepler's ellipses were published one year before Galileo's Sidereus Nuncius.",
+        "Copernicus -> Kepler -> Galileo -> Newton."
+      ],
+      "recap": "Each astronomer built on observations and math until Newton explained universal gravitation.",
+      "concept": {"title": "Astronomical Revolution", "one_line": "Heliocentrism -> Ellipses -> Telescopic evidence -> Universal gravity.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-05",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order these turning points in Indian and global decolonization after 1945."},
+      "agent": {"steps": ["End of WWII & UN Charter signed (1945)", "Independence of India and Pakistan (1947)", "Bandung Conference of Non-Aligned nations (1955)", "Year of Africa sees 17 nations gain independence (1960)"]},
+      "hacker": {"first_step": "WWII ended and the United Nations formed in 1945.", "last_step": "Seventeen African states achieved independence in 1960."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "1945 -> 1947 -> 1955 -> 1960.",
+        "Bandung brought Asian and African leaders together between 1947 and 1960.",
+        "1945 UN -> 1947 South Asia -> 1955 Bandung -> 1960 Year of Africa."
+      ],
+      "recap": "Post-1945 decolonization unfolded across South Asia, Bandung solidarity, and Africa's 1960 wave.",
+      "concept": {"title": "Postwar Decolonization", "one_line": "1945 UN -> 1947 Independence -> 1955 Bandung -> 1960 African wave.", "illustration": "history"}
+    },
+    {
+      "id": "his-ord-06",
+      "topic": "History",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order the diplomatic chain from the 1919 peace treaty through post-WWII institutions."},
+      "agent": {"steps": ["Treaty of Versailles & League of Nations created (1919)", "Wall Street Crash sparks Great Depression (1929)", "Bretton Woods Conference sets IMF & World Bank (1944)", "United Nations officially founded (1945)"]},
+      "hacker": {"first_step": "1919 established Versailles and the League of Nations.", "last_step": "The United Nations Charter entered force in October 1945."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "1919 -> 1929 -> 1944 -> 1945.",
+        "Bretton Woods occurred during WWII in July 1944 before the UN Charter in 1945.",
+        "1919 Versailles -> 1929 Crash -> 1944 Bretton Woods -> 1945 UN."
+      ],
+      "recap": "Interwar instability led leaders in 1944-45 to build stronger monetary and multilateral UN institutions.",
+      "concept": {"title": "Interwar to Multilateralism", "one_line": "1919 League -> 1929 Crisis -> 1944 Bretton Woods -> 1945 United Nations.", "illustration": "history"}
+    }
+  ]
+}

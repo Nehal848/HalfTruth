@@ -31,11 +31,22 @@
     </p>
 
     <div class="flex flex-wrap gap-3 pt-2">
+        <button
+            type="button"
+            data-ht-back
+            data-fallback-url="{% url 'landing' %}"
+            data-fallback-label="Home"
+            class="px-back-btn"
+        >
+            <span aria-hidden="true">&larr;</span>
+            <span>Back</span>
+            <span class="px-back-hint" data-ht-back-hint>Home</span>
+        </button>
         <a
             href="{% url 'landing' %}"
-            class="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-xs transition"
+            class="px-btn px-btn-pri text-xs"
         >
-            Back to Home
+            Home
         </a>
         {% if can_replay %}
         <a

@@ -16,6 +16,15 @@
         <span class="text-[11px] text-neutral-400" x-text="'Advisory (read-only)'"></span>
     </header>
 
+    <template x-if="{{ s }}.views.analyst?.puzzles?.quiz">
+        <div class="bg-neutral-950/80 border border-sky-800/60 rounded p-2.5 space-y-1 text-xs">
+            <span class="block text-[10px] uppercase text-sky-400 font-bold" x-text="'Archive Desk · ' + ({{ s }}.views.analyst.puzzles.quiz.format_label || 'Gate')"></span>
+            <p class="text-sky-100" x-text="{{ s }}.views.analyst.puzzles.quiz.question || JSON.stringify({{ s }}.views.analyst.puzzles.quiz.analyst_data || {})"></p>
+        </div>
+    </template>
+
+    <template x-if="!{{ s }}.views.analyst?.puzzles?.quiz">
+    <div class="space-y-2.5">
     <div class="space-y-1.5 text-xs">
         <p class="text-[10px] uppercase text-sky-400">Wires Rulebook</p>
         <ol class="bg-neutral-950/80 border border-sky-900/60 rounded p-2 space-y-1 max-h-28 overflow-y-auto text-[11px] text-sky-100">
@@ -35,6 +44,8 @@
             <span class="text-sky-100" x-text="Object.entries({{ s }}.views.analyst?.private?.led_table || {}).map(([k, v]) => k + '→' + v).join(', ')"></span>
         </div>
     </div>
+    </div>
+    </template>
 
     <template x-if="{{ s }}.session?.mode === '4P' && {{ s }}.views.analyst?.ops_manual?.thresholds">
         <div class="bg-neutral-950/80 border border-sky-900/60 rounded p-2 text-[11px] text-sky-200">

@@ -1,0 +1,69 @@
+<template x-if="$store.ht.isEducation && !$store.ht.isFinished">
+    <div class="space-y-3 mb-4">
+        <!-- Beat 4: Reveal Recap Card (shown after a Gate opens or resolves) -->
+        <template x-if="$store.ht.quiz?.last_reveal">
+            <section
+                role="status"
+                aria-live="polite"
+                class="atlas-recap-banner p-4 sm:p-5 space-y-2.5"
+                :class="{ 'missed': !$store.ht.quiz.last_reveal.correct }"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"
+                            :class="$store.ht.quiz.last_reveal.correct ? 'bg-[#2fd3c0] text-[#0e1330]' : 'bg-[#ff6b6b] text-white'"
+                            x-text="$store.ht.quiz.last_reveal.correct ? ('GATE ' + $store.ht.quiz.last_reveal.round + ' UNLOCKED +' + ($store.ht.quiz.last_reveal.points || 100) + ' PTS') : ('GATE ' + $store.ht.quiz.last_reveal.round + ' MISSED')"
+                        ></span>
+                        <span class="font-mono text-xs text-slate-600 uppercase" x-text="$store.ht.quiz.last_reveal.format_label"></span>
+                    </div>
+                    <button
+                        type="button"
+                        @click="$store.ht.dismissReveal()"
+                        class="px-3 py-1 rounded-lg border border-slate-400 bg-white/80 hover:bg-white text-xs font-semibold text-[#1c2033] focus:outline-none focus:ring-2 focus:ring-[#2fd3c0]"
+                    >
+                        Continue &rarr;
+                    </button>
+                </div>
+
+                <h2 class="atlas-serif text-lg sm:text-xl font-bold text-[#1c2033]" x-text="$store.ht.quiz.last_reveal.title"></h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                    Answer: <span class="underline decoration-[#2fd3c0] decoration-2" x-text="$store.ht.quiz.last_reveal.right_answer"></span>
+                </p>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" x-text="$store.ht.quiz.last_reveal.recap"></p>
+            </section>
+        </template>
+
+        <!-- Beat 1: Gate Briefing Card (4s Expedition Briefing + Ready-to-skip) -->
+        <template x-if="$store.ht.quiz && $store.ht.quiz.beat === 'briefing' && $store.ht.quiz.status !== 'solved'">
+            <section
+                aria-label="Gate briefing"
+                class="atlas-briefing-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4"
+            >
+                <div class="space-y-1.5 min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#1c2033] text-[#f2b84b] font-mono text-[11px] font-bold uppercase tracking-wider"
+                            x-text="($store.ht.quiz.is_final_gate ? 'FINAL GATE' : ('GATE ' + ($store.ht.quiz.current_round + 1) + ' OF ' + $store.ht.quiz.rounds))">
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#2fd3c0]/25 border border-[#1c2033]/20 text-[#1c2033] text-[11px] font-bold uppercase"
+                            x-text="$store.ht.quiz.format_label">
+                        </span>
+                        <template x-if="$store.ht.quiz.relaxed">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[10px] font-bold uppercase">Relaxed Mode</span>
+                        </template>
+                    </div>
+                    <h2 class="atlas-serif text-lg sm:text-2xl font-bold text-[#1c2033]" x-text="$store.ht.quiz.format_label + ' · ' + ($store.ht.quiz.atlas?.setting || $store.ht.quiz.topic)"></h2>
+                    <p class="text-xs sm:text-sm font-medium text-[#1c2033]/85" x-text="'Your role: ' + ($store.ht.quiz.briefing_role_line || 'Share what you see aloud with your expedition team.')"></p>
+                </div>
+                <button
+                    type="button"
+                    @click="$store.ht.readyBeat()"
+                    :disabled="$store.ht.controlsDisabled || $store.ht.isBusy('ready_beat')"
+                    class="px-4 py-2.5 rounded-xl bg-[#1c2033] hover:bg-slate-800 text-[#f4efe2] text-xs font-bold uppercase tracking-wider shrink-0 focus:outline-none focus:ring-2 focus:ring-[#2fd3c0]"
+                >
+                    Open Gate &rarr;
+                </button>
+            </section>
+        </template>
+    </div>
+</template>

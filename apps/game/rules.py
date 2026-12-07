@@ -31,10 +31,13 @@ __all__ = [
     "validate_payload",
 ]
 
-COORDINATOR_ACTIONS = frozenset({"set_power", "toggle_vent", "override", "review_token"})
-FOUR_P_ONLY_ACTIONS = frozenset(
-    {"set_power", "toggle_vent", "override", "enter_auth", "review_token"}
+COORDINATOR_ACTIONS = frozenset(
+    {"set_power", "toggle_vent", "override", "review_token", "time_bank"}
 )
+FOUR_P_ONLY_ACTIONS = frozenset(
+    {"set_power", "toggle_vent", "override", "enter_auth", "review_token", "time_bank"}
+)
+SYNC_BONUS_ACTIONS = frozenset({"sync_bonus"})
 
 
 def _resolve_ctx(state: dict[str, Any], ctx: ActionContext | None) -> ActionContext:
@@ -137,6 +140,12 @@ def can_perform(
             return False
         return "environment" in state
 
+    if action in SYNC_BONUS_ACTIONS:
+        if role not in ("agent", "coordinator"):
+            return False
+        quiz_pstate = state.get("puzzles", {}).get("quiz")
+        return bool(quiz_pstate and quiz_pstate.get("status") != "solved")
+
     puzzle = registry.get_for_action(action)
     allowed_roles = puzzle.actions.get(action, ())
     if role not in allowed_roles:
@@ -185,9 +194,14 @@ def validate_payload(
             raise InvalidPayload("'vent' must be 1, 2, or 3.")
         return
 
-    if action in ("override", "review_token"):
+    if action in ("override", "review_token", "time_bank"):
         if not isinstance(payload, dict):
             raise InvalidPayload("Payload must be a JSON object.")
+        return
+
+    if action == "sync_bonus":
+        if not isinstance(payload, dict) or payload.get("choice") not in ("time", "hint"):
+            raise InvalidPayload("Payload must include choice: 'time' or 'hint'.")
         return
 
     puzzle = registry.get_for_action(action)
@@ -221,7 +235,15 @@ def apply(
             return environment.toggle_vent(state, payload["vent"], config, resolved.now_ms)
         if action == "override":
             return environment.override(state, config, resolved.now_ms)
+        if action == "time_bank":
+            return _apply_time_bank(state, resolved)
         return _apply_review_token(state, resolved)
+
+    if action in SYNC_BONUS_ACTIONS:
+        if role not in ("agent", "coordinator"):
+            raise NotAllowed(f"Role '{role}' cannot claim a Sync Bonus.")
+        validate_payload(action, payload, ctx=resolved)
+        return _apply_sync_bonus(state, payload, resolved)
 
     # 2. Player actions via puzzle registry
     puzzle = registry.get_for_action(action)
@@ -257,8 +279,12 @@ def apply(
             raise RuleError("That isn't open yet.", code="module_locked")
         if action in ("enter_otp", "enter_auth") and cur_item != "otp":
             raise RuleError("That isn't open yet.", code="module_locked")
-        if action == "answer_quiz" and not (cur_item and cur_item.startswith("quiz:")):
+        if action in ("answer_quiz", "round_submit") and not (
+            cur_item and cur_item.startswith("quiz:")
+        ):
             raise RuleError("There's no question right now.", code="quiz_not_active")
+        if action == "round_interact" and not (cur_item and cur_item.startswith("quiz:")):
+            raise RuleError("There's no active gate right now.", code="quiz_not_active")
 
     _check_4p_gate(role, action, payload, state, resolved)
 
@@ -288,21 +314,67 @@ def apply(
             if not (0 <= idx < len(qs)):
                 raise RuleError("Nothing to hint right now.", code="hint_not_needed")
 
+            card = qs[idx]
+            ladder = list(card.get("hint_ladder") or [])
+            if not ladder and card.get("c"):
+                ladder = [str(card["c"])]
+            max_lvl = max(1, len(ladder))
+            cur_lvl = int(quiz_pstate.get("hint_level_round", 0))
+
+            req_lvl_raw = payload.get("level")
+            if req_lvl_raw is None:
+                target_lvl = min(max_lvl, cur_lvl + 1)
+            else:
+                if (
+                    isinstance(req_lvl_raw, bool)
+                    or not isinstance(req_lvl_raw, int)
+                    or not (1 <= req_lvl_raw <= 3)
+                ):
+                    raise InvalidPayload("'level' must be 1, 2, or 3.")
+                target_lvl = min(max_lvl, req_lvl_raw)
+
             edu_meta = new_state.setdefault("education_meta", {})
-            already_used = bool(quiz_pstate.get("hint_used_round", False))
+            quiz_pstate["beat"] = "play"
             hint_cost_s = 0
-            if not already_used:
+            if target_lvl > cur_lvl:
+                # Section 8.5 hint ladder costs: Level 1=1 use (1x), Level 2=1 use (1.5x), Level 3=2 uses (2x)
+                use_cost = 2 if target_lvl >= 3 else 1
                 hints_left = int(edu_meta.get("hints_left", 0))
-                if hints_left <= 0:
-                    raise RuleError("No hints left.", code="no_hints_left")
-                edu_meta["hints_left"] = hints_left - 1
+                if hints_left < use_cost:
+                    raise RuleError("Not enough hint charges left.", code="no_hints_left")
+                edu_meta["hints_left"] = hints_left - use_cost
                 quiz_pstate["hint_used_round"] = True
-                hint_cost_s = int(
+                quiz_pstate["hint_level_round"] = target_lvl
+                unlocked = list(ladder[:target_lvl])
+                quiz_pstate["unlocked_hints_round"] = unlocked
+                if target_lvl >= 2:
+                    eliminated = list(quiz_pstate.get("eliminated_options", []))
+                    for ni in card.get("narrow_indices", []):
+                        if ni not in eliminated:
+                            eliminated.append(ni)
+                    quiz_pstate["eliminated_options"] = eliminated
+                if target_lvl >= 3:
+                    quiz_pstate["strong_hints_used"] = int(quiz_pstate.get("strong_hints_used", 0)) + 1
+
+                base_cost = int(
                     edu_meta.get("hint_cost_s", settings.HT_HINT_COST_S.get(resolved.difficulty, 10))
                 )
+                if bool(quiz_pstate.get("relaxed", False)) or bool(edu_meta.get("relaxed", False)):
+                    hint_cost_s = 0
+                elif target_lvl == 2:
+                    hint_cost_s = int(round(base_cost * 1.5))
+                elif target_lvl >= 3:
+                    hint_cost_s = base_cost * 2
+                else:
+                    hint_cost_s = base_cost
+            else:
+                unlocked = list(quiz_pstate.get("unlocked_hints_round") or ladder[:cur_lvl])
+
             feedback = {
                 "cmd": cmd,
-                "clue": qs[idx]["c"],
+                "level": int(quiz_pstate.get("hint_level_round", target_lvl)),
+                "clue": unlocked[-1] if unlocked else str(card.get("c", "")),
+                "unlocked_hints": unlocked,
                 "hints_left": int(edu_meta.get("hints_left", 0)),
                 "hint_cost_s": hint_cost_s,
             }
@@ -332,7 +404,10 @@ def apply(
             item_done = (
                 (action == "cut_wire" and new_pstate.get("status") == "solved")
                 or (action == "enter_otp" and new_pstate.get("status") == "solved")
-                or (action == "answer_quiz" and feedback.get("result") == "correct")
+                or (
+                    action in ("answer_quiz", "round_submit")
+                    and feedback.get("result") == "correct"
+                )
             )
             if item_done:
                 advance_sequence(
@@ -369,14 +444,14 @@ def apply(
 
 
 def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Eliminate one wrong option from the active Education quiz round (4P Coordinator)."""
+    """Eliminate one decoy/wrong option from the active Education Gate (4P Coordinator)."""
     new_state = copy.deepcopy(state)
     cur_item = active_item(new_state)
     quiz_pstate = new_state.get("puzzles", {}).get("quiz")
     if not quiz_pstate or not (cur_item and cur_item.startswith("quiz:")):
-        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+        raise RuleError("A review token can't be used on this gate.", code="review_unavailable")
     if quiz_pstate.get("review_used_round"):
-        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+        raise RuleError("A review token has already been used on this gate.", code="review_unavailable")
 
     edu_meta = new_state.setdefault("education_meta", {})
     tokens_left = int(edu_meta.get("review_tokens_left", 0))
@@ -386,18 +461,30 @@ def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple
     questions = quiz_pstate.get("secrets", {}).get("questions", [])
     idx = int(quiz_pstate.get("current_round", 0))
     if not (0 <= idx < len(questions)):
-        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+        raise RuleError("A review token can't be used on this gate.", code="review_unavailable")
     q_obj = questions[idx]
-    options = list(q_obj.get("o", []))
-    eliminated = list(quiz_pstate.get("eliminated_options", []))
-    remaining_indices = [i for i in range(len(options)) if i not in eliminated]
-    if q_obj.get("type") == "truefalse" or len(remaining_indices) <= 2:
-        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+    fmt = str(q_obj.get("format") or "split_question")
 
-    correct_idx = int(q_obj["a"])
-    target_idx = next((i for i in remaining_indices if i != correct_idx), None)
+    eliminated = list(quiz_pstate.get("eliminated_options", []))
+    target_idx: int | None = None
+    if fmt in ("split_question", "half_truth"):
+        options = list(q_obj.get("o") or q_obj.get("agent", {}).get("options", []))
+        remaining_indices = [i for i in range(len(options)) if i not in eliminated]
+        if q_obj.get("type") == "truefalse" or len(remaining_indices) <= 2:
+            raise RuleError("A review token can't be used on this gate.", code="review_unavailable")
+        correct_idx = int(q_obj.get("a", q_obj.get("answer", 0)))
+        target_idx = next((i for i in remaining_indices if i != correct_idx), None)
+    elif fmt == "odd_one_out":
+        correct_set = {int(x) for x in q_obj.get("answer", [])}
+        remaining_indices = [i for i in range(6) if i not in eliminated]
+        if len(remaining_indices) <= 3:
+            raise RuleError("Not enough decoys remain.", code="review_unavailable")
+        target_idx = next((i for i in remaining_indices if i not in correct_set), None)
+    else:
+        raise RuleError("Review tokens apply to option/decoy gates.", code="review_unavailable")
+
     if target_idx is None:
-        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+        raise RuleError("A review token can't be used on this gate.", code="review_unavailable")
 
     eliminated.append(target_idx)
     quiz_pstate["eliminated_options"] = eliminated
@@ -414,6 +501,60 @@ def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple
         "result": "review_used",
         "eliminated_index": target_idx,
         "review_tokens_left": edu_meta["review_tokens_left"],
+    }
+
+
+def _apply_time_bank(
+    state: dict[str, Any], resolved: ActionContext
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Spend one Coordinator Time Bank charge in 4P Education to add +10s."""
+    new_state = copy.deepcopy(state)
+    quiz_pstate = new_state.get("puzzles", {}).get("quiz")
+    if not quiz_pstate or quiz_pstate.get("status") == "solved":
+        raise RuleError("Time Bank is only available during an active Education expedition.", code="bonus_unavailable")
+    edu_meta = new_state.setdefault("education_meta", {})
+    left = int(edu_meta.get("time_bank_left", 0))
+    if left <= 0:
+        raise RuleError("No Time Bank charges remaining.", code="bonus_unavailable")
+    edu_meta["time_bank_left"] = left - 1
+    seq = new_state.get("sequence")
+    if isinstance(seq, dict) and seq.get("round_expires_at_ms") is not None:
+        seq["round_expires_at_ms"] = int(seq["round_expires_at_ms"]) + 10000
+    return new_state, {
+        "result": "time_bank_used",
+        "bonus_s": 10,
+        "time_bank_left": edu_meta["time_bank_left"],
+    }
+
+
+def _apply_sync_bonus(
+    state: dict[str, Any],
+    payload: dict[str, Any],
+    resolved: ActionContext,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Claim the 3-streak Sync Meter bonus (+10s clock or +1 free hint)."""
+    new_state = copy.deepcopy(state)
+    quiz_pstate = new_state.get("puzzles", {}).get("quiz")
+    if not quiz_pstate or not quiz_pstate.get("sync_bonus_available"):
+        raise RuleError("Sync Meter is not yet full (need 3 streak).", code="bonus_unavailable")
+    choice = str(payload["choice"])
+    quiz_pstate["sync_bonus_available"] = False
+    quiz_pstate["sync_streak"] = 0
+    edu_meta = new_state.setdefault("education_meta", {})
+
+    if choice == "hint":
+        edu_meta["hints_left"] = int(edu_meta.get("hints_left", 0)) + 1
+        return new_state, {
+            "result": "sync_bonus_hint",
+            "hints_left": edu_meta["hints_left"],
+        }
+
+    seq = new_state.get("sequence")
+    if isinstance(seq, dict) and seq.get("round_expires_at_ms") is not None:
+        seq["round_expires_at_ms"] = int(seq["round_expires_at_ms"]) + 10000
+    return new_state, {
+        "result": "sync_bonus_time",
+        "bonus_s": 10,
     }
 
 

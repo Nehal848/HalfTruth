@@ -117,7 +117,13 @@ def _normalize_mission(mission: dict[str, Any] | None) -> dict[str, Any]:
         rounds = 5
     if rounds not in (3, 5, 7):
         rounds = 5
-    return {"type": "education", "topic": clean_topic, "rounds": rounds}
+    relaxed = str(mission.get("relaxed", "")).strip().lower() in ("1", "true", "yes", "on") or bool(
+        mission.get("relaxed") is True
+    )
+    out: dict[str, Any] = {"type": "education", "topic": clean_topic, "rounds": rounds}
+    if relaxed:
+        out["relaxed"] = True
+    return out
 
 
 def create_room(
@@ -137,12 +143,18 @@ def create_room(
         raise InvalidInput(f"Invalid difficulty: {difficulty}")
     clean_mission = _normalize_mission(mission)
 
+    is_edu = clean_mission.get("type") == "education"
     with transaction.atomic():
         room_code = generate_room_code()
         session = GameSession.objects.create(
             room_code=room_code,
             mode=mode,
             difficulty=difficulty,
+            mission_type=(
+                GameSession.MissionType.EDUCATION if is_edu else GameSession.MissionType.CLASSIC
+            ),
+            topic_label=str(clean_mission.get("topic", ""))[:40] if is_edu else "",
+            quiz_rounds=int(clean_mission.get("rounds", 0)) if is_edu else 0,
             host_session_key=host_session_key,
             world_state={"mission": clean_mission},
         )
@@ -315,6 +327,8 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
                 edu_rounds = 5
             budget_s = int(settings.HT_QUIZ_BUDGET.get(locked_session.difficulty, 60))
             duration_seconds = edu_rounds * budget_s
+            if bool(mission_cfg.get("relaxed", False)):
+                duration_seconds *= 2
 
         locked_session.status = GameSession.Status.ACTIVE
         locked_session.started_at = now

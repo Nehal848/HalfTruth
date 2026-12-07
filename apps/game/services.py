@@ -107,8 +107,19 @@ def end_game(
         session.status = result
         session.ended_at = now
         session.env_next_at = None
+        update_fields = ["status", "ended_at", "env_next_at", "version"]
+        if isinstance(session.world_state, dict) and isinstance(
+            session.world_state.get("environment"), dict
+        ):
+            ws = dict(session.world_state)
+            env = dict(ws["environment"])
+            if env.get("next_event_ms") is not None:
+                env["next_event_ms"] = None
+                ws["environment"] = env
+                session.world_state = ws
+                update_fields.append("world_state")
         session.version += 1
-        session.save(update_fields=["status", "ended_at", "env_next_at", "version"])
+        session.save(update_fields=update_fields)
 
         event_row = GameEventLog.append(
             session=session,
@@ -361,6 +372,8 @@ def settle_environment(
         if outcome == GameSession.Status.LOST:
             lost_status = cast(str, GameSession.Status.LOST)
             session.env_next_at = None
+            if isinstance(new_state.get("environment"), dict):
+                new_state["environment"]["next_event_ms"] = None
             session.save(update_fields=["world_state", "env_next_at"])
             end_game(session.id, lost_status, "strikes", broadcast=False)
             session.refresh_from_db()

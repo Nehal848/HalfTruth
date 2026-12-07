@@ -9,6 +9,7 @@ export function registerAnalystRole(Alpine) {
         crossedRules: {},
         selectedHeader: null,
         selectedLed: null,
+        highlightedWords: {},
         notes: "",
 
         init() {
@@ -16,6 +17,9 @@ export function registerAnalystRole(Alpine) {
             if (ht.state?.puzzles?.quiz) {
                 this.activeTab = "quiz";
             }
+            this.$watch("$store.ht.state?.puzzles?.quiz?.current_round", () => {
+                this.highlightedWords = {};
+            });
             const code = ht.roomCode;
             try {
                 this.notes = window.sessionStorage.getItem(`ht_notes_${code}`) || "";
@@ -37,6 +41,18 @@ export function registerAnalystRole(Alpine) {
 
         get puzzles() {
             return Alpine.store("ht").state?.puzzles || {};
+        },
+
+        get analystWords() {
+            const qText = this.puzzles?.quiz?.question || "";
+            return String(qText).split(/\s+/).filter(Boolean);
+        },
+
+        toggleHighlightWord(idx) {
+            this.highlightedWords = {
+                ...this.highlightedWords,
+                [idx]: !this.highlightedWords[idx],
+            };
         },
 
         get opsManual() {

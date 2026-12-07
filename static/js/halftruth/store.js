@@ -17,6 +17,13 @@ const FRIENDLY_ERROR_MESSAGES = {
     override_unsafe: "Thermal load too high for Dead-Man Override.",
     auth_required: "Submit the 3-digit Coordinator authorization code first.",
     system_locked: "SYSTEM LOCKED — thermal overheat lockout active.",
+    bonus_unavailable: "Bonus is not available right now.",
+    interact_invalid: "That interaction is not valid for the active gate.",
+    tries_exhausted: "Pair matching tries exhausted — commit your best full pairs.",
+    step_locked: "That pair is already locked in.",
+    no_hints_left: "Not enough hint charges remaining.",
+    review_limit: "No review tokens left.",
+    review_unavailable: "Review token cannot be used on this gate.",
     internal: "Internal server error. Please try again.",
 };
 
@@ -84,6 +91,9 @@ export function friendlyErrorMessage(code, fallbackMsg = "Action failed.", feedb
 export function createHalfTruthStore(bootstrap, { sound = null, socket = null } = {}) {
     const soundMgr = sound || new SoundManager();
     const initialState = bootstrap.initialState || {};
+    if (initialState?.puzzles?.quiz && typeof soundMgr.setEducationMode === "function") {
+        soundMgr.setEducationMode(true);
+    }
     const initialDurationMs =
         initialState.timing?.duration_ms ?? bootstrap.durationMs ?? 600000;
     const initialStatus = initialState.status || "ACTIVE";
@@ -172,6 +182,58 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
         },
         get endReasonText() {
             return formatEndReason(this.endReason, this.result);
+        },
+        get quiz() {
+            return this.state?.puzzles?.quiz || null;
+        },
+        get isEducation() {
+            return Boolean(this.quiz);
+        },
+        get roleLabel() {
+            if (!this.quiz) {
+                return this.role;
+            }
+            const atlasRoles = {
+                hacker: "Decoder Bench",
+                analyst: "Archive Desk",
+                agent: "Gate Console",
+                coordinator: "Warden's Ledger",
+            };
+            return atlasRoles[this.role] || this.role;
+        },
+        get syncBonusAvailable() {
+            return Boolean(this.quiz?.sync_bonus_available);
+        },
+
+        async readyBeat() {
+            try {
+                await this.act("round_interact", { kind: "ready_beat" }, "ready_beat");
+            } catch (_err) {
+                // Handled in store toast
+            }
+        },
+
+        async dismissReveal() {
+            try {
+                await this.act("round_interact", { kind: "dismiss_reveal" }, "dismiss_reveal");
+            } catch (_err) {
+                // Handled in store toast
+            }
+        },
+
+        async claimSyncBonus(choice) {
+            try {
+                const fb = await this.act("sync_bonus", { choice }, "sync_bonus");
+                if (fb?.result) {
+                    this.playSuccess();
+                    this.pushToast(
+                        choice === "time" ? "Sync Bonus: +10s added!" : "Sync Bonus: +1 free hint unlocked!",
+                        "success"
+                    );
+                }
+            } catch (_err) {
+                // Handled in store toast
+            }
         },
 
         init() {
@@ -448,6 +510,34 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
 
         dismissToast(id) {
             this.toasts = removeToastFromList(this.toasts, id);
+        },
+
+        openHelp() {
+            this.helpOpen = true;
+            if (typeof window !== "undefined" && window.HalfTruthStepNav?.controller) {
+                window.HalfTruthStepNav.controller.push({
+                    id: "help-drawer",
+                    label: "Mission Console",
+                    dedupeKey: "game:help-drawer",
+                    previousState: { helpOpen: false },
+                    focusTarget: "#ht-help-trigger",
+                    restore: () => {
+                        this.helpOpen = false;
+                    },
+                });
+            }
+        },
+
+        closeHelp() {
+            if (typeof window !== "undefined" && window.HalfTruthStepNav?.controller) {
+                const nav = window.HalfTruthStepNav.controller;
+                const top = nav.peek();
+                if (top && top.id === "help-drawer") {
+                    nav.pop();
+                    return;
+                }
+            }
+            this.helpOpen = false;
         },
 
         isBusy(key) {

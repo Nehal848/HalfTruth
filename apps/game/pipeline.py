@@ -3,7 +3,6 @@
 import logging
 import time
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Any, cast
 
 from django.conf import settings
@@ -117,15 +116,52 @@ def _team_event_payload(
             "summary": "Agent submitted an OTP code",
             "feedback": feedback,
         }
-    if action == "answer_quiz":
+    if action in ("answer_quiz", "round_submit"):
         rnd = feedback.get("round", "?")
         tot = feedback.get("total_rounds", "?")
-        res = "correct" if feedback.get("result") == "correct" else "wrong"
+        res = "unlocked" if feedback.get("result") == "correct" else (
+            "retry" if feedback.get("result") == "retry" else "locked"
+        )
         return {
             "type": "event",
             "kind": action,
             "by": role,
-            "summary": f"Agent answered quiz round {rnd}/{tot} ({res})",
+            "summary": f"Gate Console committed Gate {rnd}/{tot} ({res})",
+            "feedback": feedback,
+        }
+    if action == "round_interact":
+        kind = feedback.get("result", "")
+        if kind == "pair_locked":
+            summary = f"Gate Console locked pair ({feedback.get('locked_count', 0)}/4)"
+        elif kind == "pair_wrong":
+            summary = "Pair link mismatch"
+        elif kind == "order_checked":
+            summary = f"Order check: {feedback.get('right_count', 0)}/4 in right spot"
+        elif kind == "double_down_toggled":
+            summary = "Double Down " + ("ENGAGED" if feedback.get("double_down") else "disengaged")
+        else:
+            summary = "Squad ready for Gate"
+        return {
+            "type": "event",
+            "kind": action,
+            "by": role,
+            "summary": summary,
+            "feedback": feedback,
+        }
+    if action == "sync_bonus":
+        return {
+            "type": "event",
+            "kind": action,
+            "by": role,
+            "summary": "Sync Bonus claimed!",
+            "feedback": feedback,
+        }
+    if action == "time_bank":
+        return {
+            "type": "event",
+            "kind": action,
+            "by": role,
+            "summary": "Warden added +10s from Time Bank",
             "feedback": feedback,
         }
     if action == "set_power":
@@ -408,11 +444,35 @@ def process_action(
                                 world_state=new_state,
                                 bump_version=False,
                             )
+                        elif (
+                            action in ("time_bank", "sync_bonus")
+                            and int(feedback.get("bonus_s") or 0) > 0
+                            and session.expires_at is not None
+                        ):
+                            max_cap = int(settings.GAME_MAX_TOTAL_EXTENSION_SECONDS)
+                            already_ext = int(new_state.get("meta", {}).get("extended_seconds", 0))
+                            allow_s = min(int(feedback["bonus_s"]), max(0, max_cap - already_ext))
+                            if allow_s > 0:
+                                _, ext_event = apply_deadline_extension(
+                                    session,
+                                    allow_s,
+                                    action,
+                                    now=now,
+                                    world_state=new_state,
+                                    bump_version=False,
+                                )
 
-                        hint_cost_s = int(feedback.get("hint_cost_s") or 0)
+                        penalized = False
+                        hint_short_event: GameEventLog | None = None
+                        hint_cost_s = int(feedback.get("hint_cost_s") or feedback.get("penalty_s") or 0)
                         if hint_cost_s > 0 and session.expires_at is not None:
-                            session.expires_at = session.expires_at - timedelta(seconds=hint_cost_s)
-                            session.save(update_fields=["expires_at"])
+                            cost_reason = "hint" if feedback.get("hint_cost_s") else "penalty"
+                            _, hint_short_event = apply_deadline_shortening(
+                                session,
+                                hint_cost_s,
+                                reason=cost_reason,
+                                now=now,
+                            )
                             penalized = True
 
                         post_rows, post_team_events = _append_env_events(
@@ -423,7 +483,6 @@ def process_action(
 
                         prev_strikes = prepared_state.get("strikes", 0)
                         new_strikes = new_state.get("strikes", 0)
-                        penalized = False
                         short_event: GameEventLog | None = None
                         penalty_seconds = int(getattr(settings, "STRIKE_TIME_PENALTY_SECONDS", 0))
                         if new_strikes > prev_strikes and penalty_seconds > 0:
@@ -442,6 +501,8 @@ def process_action(
                         end_reason: str | None = None
                         if outcome is not None:
                             session.env_next_at = None
+                            if isinstance(new_state.get("environment"), dict):
+                                new_state["environment"]["next_event_ms"] = None
                         elif session.mode == "4P" and "environment" in new_state:
                             session.env_next_at = environment.ms_to_dt(
                                 new_state["environment"].get("next_event_ms")
@@ -454,6 +515,8 @@ def process_action(
                         if ext_event is not None:
                             judge_events.append(ext_event)
                         judge_events.extend(post_rows)
+                        if hint_short_event is not None:
+                            judge_events.append(hint_short_event)
                         if short_event is not None:
                             judge_events.append(short_event)
 
@@ -479,7 +542,7 @@ def process_action(
                         ]
                         rem_ms: int | None = (
                             (0 if end_reason == "timeout" else remaining_ms(session, now=now))
-                            if (penalized or outcome is not None or action == "override")
+                            if (penalized or outcome is not None or ext_event is not None)
                             else None
                         )
                         transaction.on_commit(

@@ -2,10 +2,27 @@
 {% load static %}
 
 {% block title %}HalfTruth // Lobby {{ game_session.room_code }}{% endblock %}
-{% block main_container_class %}px-wrap px-lobby-wrap{% endblock %}
+{% block main_container_class %}px-wrap px-lobby-wrap px-subpage-main{% endblock %}
 
 {% block content %}
 {{ snapshot|json_script:"lobby-snapshot-data" }}
+<div class="px-sub-back-row mb-3 justify-between flex-wrap gap-3">
+    <button
+        type="button"
+        id="room-back-btn"
+        data-ht-back
+        data-fallback-url="{% url 'session_entry' %}"
+        data-fallback-label="Initialize session"
+        class="px-back-btn"
+    >
+        <span aria-hidden="true">&larr;</span>
+        <span>Back</span>
+        <span class="px-back-hint" data-ht-back-hint>Initialize session</span>
+    </button>
+    <span class="font-mono text-xs tracking-[0.16em]" style="color: #a8a6b3;">
+        STEP 3 OF 3 &middot; SQUAD LOBBY
+    </span>
+</div>
 <div
     x-data="lobbyRoom({
         roomCode: '{{ game_session.room_code|escapejs }}',

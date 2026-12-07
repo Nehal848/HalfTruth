@@ -237,6 +237,25 @@ export function registerCoordinatorRole(Alpine) {
                 // Store handles review_limit / review_unavailable toast
             }
         },
+
+        async useTimeBank() {
+            const ht = Alpine.store("ht");
+            if (ht.controlsDisabled || ht.isBusy("time_bank")) {
+                return;
+            }
+            try {
+                const fb = await ht.act("time_bank", {}, "time_bank");
+                if (fb?.result === "time_bank_used") {
+                    ht.playSuccess();
+                    ht.pushToast(
+                        `Time Bank: +10s added (${fb.time_bank_left} left)`,
+                        "success"
+                    );
+                }
+            } catch (_err) {
+                // Toast handled in store
+            }
+        },
     }));
 }
 

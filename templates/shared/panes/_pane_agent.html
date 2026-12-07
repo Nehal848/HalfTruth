@@ -23,6 +23,18 @@
         </div>
     </template>
 
+    <template x-if="{{ s }}.views.agent?.puzzles?.quiz">
+        <div class="bg-neutral-950 border border-amber-800/60 rounded p-2.5 space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase text-amber-300 font-bold" x-text="'Gate Console · ' + ({{ s }}.views.agent.puzzles.quiz.format_label || 'Gate')"></span>
+                <span class="text-[10px] text-teal-300" x-text="({{ s }}.views.agent.puzzles.quiz.knowledge_score || 0) + ' pts'"></span>
+            </div>
+            <p class="text-[11px] text-amber-100 break-words" x-text="({{ s }}.views.agent.puzzles.quiz.options || []).length ? {{ s }}.views.agent.puzzles.quiz.options.join(' | ') : JSON.stringify({{ s }}.views.agent.puzzles.quiz.agent_data || {})"></p>
+        </div>
+    </template>
+
+    <template x-if="!{{ s }}.views.agent?.puzzles?.quiz">
+    <div class="space-y-2.5">
     <div class="space-y-1">
         <div class="flex items-center justify-between text-[10px] uppercase text-amber-300">
             <span>Wires</span>
@@ -45,5 +57,7 @@
         <span class="uppercase font-bold text-amber-300" x-text="'Keypad LED: ' + ({{ s }}.views.agent?.private?.led || '—')"></span>
         <span class="text-neutral-400" x-text="'OTP: ' + ({{ s }}.views.agent?.puzzles?.otp?.status || 'pending') + ' (' + ({{ s }}.views.agent?.private?.otp_attempts ?? 0) + ' wrong)'"></span>
     </div>
+    </div>
+    </template>
 </article>
 {% endwith %}

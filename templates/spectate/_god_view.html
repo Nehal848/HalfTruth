@@ -9,25 +9,40 @@
 
     <!-- Answer Key -->
     <div class="space-y-2.5 text-xs">
-        <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
-            <div class="flex items-center justify-between">
-                <span class="uppercase text-[10px] text-amber-400 font-bold">Wires Solution</span>
-                <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.wires?.status || 'pending'"></span>
+        <template x-if="$store.judge.answerKey.quiz">
+            <div class="bg-neutral-950 border border-teal-700/70 rounded p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="uppercase text-[10px] text-teal-400 font-bold" x-text="'Expedition · ' + ($store.judge.answerKey.quiz.format || 'quiz')"></span>
+                    <span class="uppercase text-[10px] text-amber-300" x-text="'Gate ' + ($store.judge.answerKey.quiz.current_round || 1) + '/' + ($store.judge.answerKey.quiz.rounds || 1)"></span>
+                </div>
+                <p class="text-sm font-bold text-teal-300" x-text="$store.judge.answerKey.quiz.right_answer || '—'"></p>
+                <p class="text-[11px] text-neutral-300" x-text="'Knowledge Score: ' + ($store.judge.answerKey.quiz.knowledge_score || 0) + ' pts'"></p>
             </div>
-            <p class="text-sm font-bold text-emerald-300" x-text="$store.judge.answerKey.wires?.wire ? ('Cut Wire #' + $store.judge.answerKey.wires.solution_id + ' (' + $store.judge.answerKey.wires.wire.colour + ' / ' + $store.judge.answerKey.wires.wire.pattern + ')') : '—'"></p>
-            <p class="text-[11px] text-neutral-400" x-text="'Serial: ' + ($store.judge.answerKey.wires?.serial || '—')"></p>
-            <p class="text-[11px] text-sky-300" x-text="'Fired Rule #' + ($store.judge.answerKey.wires?.fired_rule_index || '—') + ': ' + ($store.judge.answerKey.wires?.fired_rule_text || '')"></p>
-        </div>
+        </template>
 
-        <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
-            <div class="flex items-center justify-between">
-                <span class="uppercase text-[10px] text-sky-400 font-bold">OTP Solution</span>
-                <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.otp?.status || 'pending'"></span>
+        <template x-if="!$store.judge.answerKey.quiz">
+            <div class="space-y-2.5">
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="uppercase text-[10px] text-amber-400 font-bold">Wires Solution</span>
+                        <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.wires?.status || 'pending'"></span>
+                    </div>
+                    <p class="text-sm font-bold text-emerald-300" x-text="$store.judge.answerKey.wires?.wire ? ('Cut Wire #' + $store.judge.answerKey.wires.solution_id + ' (' + $store.judge.answerKey.wires.wire.colour + ' / ' + $store.judge.answerKey.wires.wire.pattern + ')') : '—'"></p>
+                    <p class="text-[11px] text-neutral-400" x-text="'Serial: ' + ($store.judge.answerKey.wires?.serial || '—')"></p>
+                    <p class="text-[11px] text-sky-300" x-text="'Fired Rule #' + ($store.judge.answerKey.wires?.fired_rule_index || '—') + ': ' + ($store.judge.answerKey.wires?.fired_rule_text || '')"></p>
+                </div>
+
+                <div class="bg-neutral-950 border border-neutral-800 rounded p-2.5 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="uppercase text-[10px] text-sky-400 font-bold">OTP Solution</span>
+                        <span class="uppercase text-[10px]" x-text="$store.judge.answerKey.otp?.status || 'pending'"></span>
+                    </div>
+                    <p class="text-lg font-bold tracking-widest text-emerald-300" x-text="$store.judge.answerKey.otp?.answer || '—'"></p>
+                    <p class="text-[11px] text-neutral-400" x-text="'Header: ' + ($store.judge.answerKey.otp?.header || '—') + ' | Cipher: ' + ($store.judge.answerKey.otp?.cipher || '—')"></p>
+                    <p class="text-[11px] text-sky-300" x-text="$store.judge.answerKey.otp?.shift_pattern ? ('Shift: ' + $store.judge.answerKey.otp.shift_pattern.mode + ' ' + $store.judge.answerKey.otp.shift_pattern.shift + ' | LED (' + $store.judge.answerKey.otp.led + '): ' + $store.judge.answerKey.otp.led_modifier) : ''"></p>
+                </div>
             </div>
-            <p class="text-lg font-bold tracking-widest text-emerald-300" x-text="$store.judge.answerKey.otp?.answer || '—'"></p>
-            <p class="text-[11px] text-neutral-400" x-text="'Header: ' + ($store.judge.answerKey.otp?.header || '—') + ' | Cipher: ' + ($store.judge.answerKey.otp?.cipher || '—')"></p>
-            <p class="text-[11px] text-sky-300" x-text="$store.judge.answerKey.otp?.shift_pattern ? ('Shift: ' + $store.judge.answerKey.otp.shift_pattern.mode + ' ' + $store.judge.answerKey.otp.shift_pattern.shift + ' | LED (' + $store.judge.answerKey.otp.led + '): ' + $store.judge.answerKey.otp.led_modifier) : ''"></p>
-        </div>
+        </template>
 
         <template x-if="$store.judge.answerKey.coordinator">
             <div class="bg-neutral-950 border border-cyan-800/70 rounded p-2.5 space-y-1.5">

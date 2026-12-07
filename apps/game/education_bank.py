@@ -12,6 +12,12 @@ from typing import Any
 
 from django.conf import settings
 
+from apps.game.education_rounds import (
+    build_expedition_rounds,
+    get_atlas_meta,
+    upgrade_split_question_card,
+)
+
 BANKS_DIR = Path(settings.BASE_DIR) / "content" / "banks"
 PRESET_TOPIC_IDS = ("networking", "cybersecurity", "python", "biology", "history")
 
@@ -385,31 +391,53 @@ def build_quiz_pstate(
         rounds = 5
     if rounds not in (3, 5, 7):
         rounds = 5
+    relaxed = bool(mission.get("relaxed", False))
 
     custom_questions = mission.get("questions")
     if isinstance(custom_questions, list) and len(custom_questions) >= rounds:
         rng = random.Random(seed)  # noqa: S311
         questions = [
-            _shuffle_question_options(_to_internal_question(q), rng)
+            upgrade_split_question_card(
+                _shuffle_question_options(_to_internal_question(q), rng), topic
+            )
             for q in custom_questions[:rounds]
         ]
+        for idx, card in enumerate(questions):
+            card["is_final_gate"] = idx == rounds - 1
     else:
-        questions = generate_questions(topic, rounds, seed, difficulty=difficulty)
+        split_questions = generate_questions(topic, rounds, seed, difficulty=difficulty)
+        questions = build_expedition_rounds(topic, rounds, seed, difficulty, split_questions)
 
     return {
         "status": "pending",
         "topic": topic,
         "rounds": rounds,
+        "relaxed": relaxed,
+        "atlas": get_atlas_meta(topic),
         "current_round": 0,
         "correct_count": 0,
         "wrong_in_round": 0,
-        "eliminated_options": [],
+        "beat": "briefing",
+        "sync_streak": 0,
+        "sync_bonus_available": False,
+        "knowledge_score": 0,
+        "double_down_round": False,
+        "strong_hints_used": 0,
         "hint_used_round": False,
+        "hint_level_round": 0,
+        "unlocked_hints_round": [],
+        "eliminated_options": [],
+        "locked_pairs": {},
+        "pair_tries_left": 3,
+        "chain_right_count": None,
         "review_used_round": False,
+        "last_reveal": None,
+        "concept_cards": [],
         "history": [],
         "public": {
             "topic": topic,
             "rounds": rounds,
+            "relaxed": relaxed,
         },
         "secrets": {
             "questions": questions,

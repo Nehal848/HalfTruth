@@ -169,10 +169,27 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
             difficulty=session.difficulty,
         )
         rounds = int(quiz_state["rounds"])
+        relaxed = bool(quiz_state.get("relaxed", False))
         preview = (session.initial_state or {}).get("quiz_preview")
         if isinstance(preview, list) and len(preview) >= rounds:
-            quiz_state["secrets"]["questions"] = preview[:rounds]
-        seq_state = build_sequence_state(rounds, difficulty=session.difficulty)
+            from apps.game.education_bank import _to_internal_question
+            from apps.game.education_rounds import upgrade_split_question_card
+
+            quiz_state["secrets"]["questions"] = [
+                upgrade_split_question_card(_to_internal_question(q), topic)
+                for q in preview[:rounds]
+            ]
+            for idx, card in enumerate(quiz_state["secrets"]["questions"]):
+                card["is_final_gate"] = idx == rounds - 1
+
+        cards = quiz_state["secrets"]["questions"]
+        seq_state = build_sequence_state(
+            rounds,
+            difficulty=session.difficulty,
+            cards=cards,
+            relaxed=relaxed,
+        )
+        hint_cost_s = 0 if relaxed else int(settings.HT_HINT_COST_S.get(session.difficulty, 10))
         state: dict[str, Any] = {
             "meta": {
                 "seed": session.seed,
@@ -192,8 +209,14 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
                     if session.mode == "4P"
                     else 0
                 ),
-                "hint_cost_s": int(settings.HT_HINT_COST_S.get(session.difficulty, 10)),
+                "time_bank_left": (
+                    int(settings.HT_HINTS.get(session.difficulty, 2))
+                    if session.mode == "4P"
+                    else 0
+                ),
+                "hint_cost_s": hint_cost_s,
                 "pass_mark": float(settings.HT_PASS_MARK),
+                "relaxed": relaxed,
             },
             "revealed": {"hacker": {}},
             "strikes": 0,

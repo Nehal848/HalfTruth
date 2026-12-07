@@ -99,16 +99,31 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
     started.refresh_from_db()
     assert started.world_state["strikes"] == 1
 
-    # Solve all 3 quiz rounds -> WON
-    for q in questions:
-        res_ok = process_action(started.id, p3.id, "answer_quiz", {"choice": q["a"]})
+    # Solve all 3 expedition gate rounds dynamically across formats -> WON
+    from apps.game.puzzles.quiz import QuizPuzzle
+
+    quiz_plugin = QuizPuzzle()
+    role_map = {"hacker": host.id, "analyst": p2.id, "agent": p3.id}
+    for action_step in quiz_plugin.solve(started.world_state["puzzles"]["quiz"]):
+        res_ok = process_action(
+            started.id,
+            role_map[action_step["role"]],
+            action_step["action"],
+            action_step["payload"],
+        )
         assert res_ok.feedback["result"] == "correct"
 
     started.refresh_from_db()
     assert started.world_state["puzzles"]["quiz"]["status"] == "solved"
     assert started.status == GameSession.Status.WON
+    assert started.world_state["puzzles"]["quiz"]["knowledge_score"] >= 400
+    assert len(started.world_state["puzzles"]["quiz"]["concept_cards"]) == 3
+
     bundle = get_replay_bundle(started)
     assert bundle["integrity"]["head_hash"]
+    assert bundle["integrity"]["chain"] == "verified"
+    assert bundle["integrity"]["replay"] == "verified"
+    assert bundle["integrity"]["final_state"] == "match"
 
 
 @pytest.mark.django_db
@@ -282,3 +297,183 @@ def test_education_4p_review_token_and_easy_free_retry() -> None:
     assert res_retry.feedback["result"] == "retry"
     started.refresh_from_db()
     assert started.world_state["strikes"] == 0
+
+
+@pytest.mark.django_db
+def test_round_banks_all_topics_formats_and_anti_leak() -> None:
+    """All 5 preset round banks pass schema validation across formats 2..6 and tiers 1..3."""
+    from apps.game.education_bank import PRESET_TOPIC_IDS
+    from apps.game.education_rounds import ROUND_FORMATS, load_round_bank, validate_round_card
+
+    for tid in PRESET_TOPIC_IDS:
+        bank = load_round_bank(tid)
+        cards = bank.get("cards", [])
+        assert len(cards) == 30, f"{tid} expected 30 multi-format cards, got {len(cards)}"
+        by_fmt = {}
+        for c in cards:
+            ok, reason = validate_round_card(c)
+            assert ok, f"{tid}/{c.get('id')}: {reason}"
+            by_fmt[c["format"]] = by_fmt.get(c["format"], 0) + 1
+        for fmt in ROUND_FORMATS[1:]:
+            assert by_fmt.get(fmt) == 6, f"{tid} format {fmt} count: {by_fmt.get(fmt)}"
+
+
+@pytest.mark.django_db
+def test_atlas_seven_round_multi_format_mechanics_and_replay() -> None:
+    """Exercise 7-round 4P Expedition: all 6 formats, hint ladder, sync bonus, time bank, and replay."""
+    from apps.game.puzzles.quiz import QuizPuzzle
+
+    sess, host = create_room(
+        "host-atlas-7",
+        "Alice",
+        mode="4P",
+        difficulty="easy",
+        mission={"type": "education", "topic": "Cybersecurity", "rounds": 7},
+    )
+    _, p2 = join_room(sess.room_code, "p2-atlas-7", "Bob")
+    _, p3 = join_room(sess.room_code, "p3-atlas-7", "Carol")
+    _, p4 = join_room(sess.room_code, "p4-atlas-7", "Dave")
+    for p, r in ((host, "hacker"), (p2, "analyst"), (p3, "agent"), (p4, "coordinator")):
+        claim_role(sess, p, r)
+        set_ready(sess, p, True)
+
+    started = start_game(sess, "host-atlas-7")
+    qs = started.world_state["puzzles"]["quiz"]["secrets"]["questions"]
+    fmts = [c["format"] for c in qs]
+    assert fmts[0] == "split_question"
+    assert fmts[1] == "half_truth"
+    assert len(set(fmts)) == 6
+    for i in range(len(fmts) - 1):
+        assert fmts[i] != fmts[i + 1]
+
+    # Strict role projection separation for every single round format
+    for r_idx, card in enumerate(qs):
+        started.world_state["puzzles"]["quiz"]["current_round"] = r_idx
+        a_view = projector.project(started.world_state, "analyst")["puzzles"]["quiz"]
+        h_view = projector.project(started.world_state, "hacker")["puzzles"]["quiz"]
+        ag_view = projector.project(started.world_state, "agent")["puzzles"]["quiz"]
+        co_view = projector.project(started.world_state, "coordinator")["puzzles"]["quiz"]
+
+        assert "answer" not in a_view and "answer_index" not in a_view
+        assert "answer" not in h_view and "answer_index" not in h_view
+        assert "answer" not in ag_view and "answer_index" not in ag_view
+        assert "question" not in co_view and "options" not in co_view and "hacker_data" not in co_view
+
+        if card["format"] == "half_truth":
+            assert a_view["analyst_data"]["claim_1"] == card["analyst"]["claim_1"]
+            assert h_view["hacker_data"]["claim_2"] == card["hacker"]["claim_2"]
+            assert "claim_2" not in a_view["analyst_data"]
+            assert "claim_1" not in h_view["hacker_data"]
+            assert "claim_1" not in ag_view["agent_data"]
+        elif card["format"] == "decode_term":
+            assert a_view["analyst_data"]["definition"] == card["analyst"]["definition"]
+            assert "ciphertext" in h_view["hacker_data"] and "shift" in h_view["hacker_data"]
+            assert "ciphertext" not in ag_view["agent_data"]
+        elif card["format"] == "order_chain":
+            assert "first_step" in h_view["hacker_data"] and "last_step" in h_view["hacker_data"]
+            assert len(ag_view["agent_data"]["steps"]) == 4
+
+    started.refresh_from_db()
+
+    # Beat ready + Hint Ladder L1 & L2 on round 0
+    res_beat = process_action(started.id, p3.id, "round_interact", {"kind": "ready_beat"})
+    assert res_beat.feedback["beat"] == "play"
+    res_h1 = process_action(started.id, host.id, "terminal_cmd", {"cmd": "hint", "level": 1})
+    assert res_h1.feedback["level"] == 1
+    res_h2 = process_action(started.id, host.id, "terminal_cmd", {"cmd": "hint", "level": 2})
+    assert res_h2.feedback["level"] == 2
+    started.refresh_from_db()
+    assert len(started.world_state["puzzles"]["quiz"]["eliminated_options"]) >= 1
+
+    # Coordinator Time Bank (+10s)
+    res_tb = process_action(started.id, p4.id, "time_bank", {})
+    assert res_tb.feedback["bonus_s"] == 10
+
+    # Double Down on Gate 0 -> 200 pts
+    res_dd = process_action(started.id, p3.id, "round_interact", {"kind": "double_down"})
+    assert res_dd.feedback["double_down"] is True
+
+    # Play through all 7 gates, exercising order_chain check_order, match_pairs link_pair & sync_bonus
+    quiz_plugin = QuizPuzzle()
+    sync_claimed = False
+    for step_idx, action_step in enumerate(quiz_plugin.solve(started.world_state["puzzles"]["quiz"])):
+        started.refresh_from_db()
+        cur_card = started.world_state["puzzles"]["quiz"]["secrets"]["questions"][step_idx]
+        if cur_card["format"] == "order_chain":
+            chk = process_action(
+                started.id, p3.id, "round_interact", {"kind": "check_order", "order": cur_card["answer"]}
+            )
+            assert chk.feedback["right_count"] == 4
+        elif cur_card["format"] == "match_pairs":
+            lp = process_action(
+                started.id,
+                p3.id,
+                "round_interact",
+                {"kind": "link_pair", "def_idx": 0, "term_idx": int(cur_card["answer"][0])},
+            )
+            assert lp.feedback["result"] == "pair_locked"
+
+        res = process_action(started.id, p3.id, action_step["action"], action_step["payload"])
+        assert res.feedback["result"] == "correct"
+        if res.feedback.get("sync_bonus_available") and not sync_claimed:
+            sb = process_action(started.id, p3.id, "sync_bonus", {"choice": "time"})
+            assert sb.feedback["bonus_s"] == 10
+            sync_claimed = True
+
+    assert sync_claimed is True
+    started.refresh_from_db()
+    assert started.status == GameSession.Status.WON
+    quiz_done = started.world_state["puzzles"]["quiz"]
+    assert quiz_done["knowledge_score"] >= 900
+    assert len(quiz_done["concept_cards"]) == 7
+    assert quiz_done["last_reveal"] is not None
+
+    bundle = get_replay_bundle(started)
+    assert bundle["integrity"]["chain"] == "verified"
+    assert bundle["integrity"]["replay"] == "verified"
+    assert bundle["integrity"]["final_state"] == "match"
+
+
+@pytest.mark.django_db
+def test_relaxed_classroom_mode_and_custom_topic_expedition() -> None:
+    """Relaxed mode doubles expedition time, removes hint penalty, and plays custom topics cleanly."""
+    from apps.game.puzzles.quiz import QuizPuzzle
+
+    sess, host = create_room(
+        "host-relaxed",
+        "Teacher",
+        mode="3P",
+        difficulty="normal",
+        mission={
+            "type": "education",
+            "topic": "Quantum Mechanics",
+            "rounds": 3,
+            "relaxed": True,
+        },
+    )
+    _, p2 = join_room(sess.room_code, "p2-relax", "Maya")
+    _, p3 = join_room(sess.room_code, "p3-relax", "Leo")
+    for p, r in ((host, "hacker"), (p2, "analyst"), (p3, "agent")):
+        claim_role(sess, p, r)
+        set_ready(sess, p, True)
+
+    started = start_game(sess, "host-relaxed")
+    assert started.world_state["puzzles"]["quiz"]["relaxed"] is True
+    assert started.world_state["education_meta"]["hint_cost_s"] == 0
+    total_s = int((started.expires_at - started.started_at).total_seconds())
+    assert total_s == 360  # 3 rounds * 60s * 2x relaxed multiplier
+
+    res_h = process_action(started.id, host.id, "terminal_cmd", {"cmd": "hint", "level": 1})
+    assert res_h.feedback["hint_cost_s"] == 0
+
+    quiz_plugin = QuizPuzzle()
+    for step in quiz_plugin.solve(started.world_state["puzzles"]["quiz"]):
+        res = process_action(started.id, p3.id, step["action"], step["payload"])
+        assert res.feedback["result"] == "correct"
+
+    started.refresh_from_db()
+    assert started.status == GameSession.Status.WON
+    bundle = get_replay_bundle(started)
+    assert bundle["integrity"]["chain"] == "verified"
+    assert bundle["integrity"]["replay"] == "verified"
+    assert bundle["integrity"]["final_state"] == "match"

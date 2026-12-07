@@ -1,0 +1,531 @@
+{
+  "bank_version": "2026-12",
+  "topic_id": "networking",
+  "topic": "Networking",
+  "setting": "The Packet City",
+  "gate_theme": "Routers, ports, protocols",
+  "cards": [
+    {
+      "id": "net-ht-01",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "TCP is a connection-oriented transport protocol..."},
+      "hacker": {"claim_2": "...and it never retransmits lost packets.", "source_note": "RFC 9293 reliability telemetry"},
+      "answer": 1,
+      "hint_ladder": [
+        "Focus on how transport guarantees delivery after packet loss.",
+        "Think about whether the second half fits reliable ordered streams.",
+        "TCP is connection-oriented, so it DOES retransmit lost segments."
+      ],
+      "recap": "TCP uses sequence numbers and acknowledgments to retransmit lost segments reliably.",
+      "concept": {"title": "TCP Reliability", "one_line": "Connection-oriented delivery detects and resends missing segments.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ht-02",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "HTTP runs over UDP by default on port 80..."},
+      "hacker": {"claim_2": "...and DNS commonly resolves domain names on port 53.", "source_note": "Well-known port registry"},
+      "answer": 0,
+      "hint_ladder": [
+        "Verify the underlying transport protocol used by standard web requests.",
+        "Check whether port 80 relies on UDP or TCP.",
+        "DNS uses port 53 (true), while classic HTTP/1.1 runs over TCP (first half false)."
+      ],
+      "recap": "Classic HTTP runs over TCP port 80; DNS queries listen on port 53.",
+      "concept": {"title": "HTTP vs DNS Ports", "one_line": "Web requests use TCP/80 while name lookup uses UDP/TCP 53.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ht-03",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "ARP maps a local IPv4 address to its hardware MAC address..."},
+      "hacker": {"claim_2": "...by sending a broadcast request inside the LAN segment.", "source_note": "Layer-2 frame trace"},
+      "answer": 2,
+      "hint_ladder": [
+        "Examine how a host learns a neighbor's link-layer address on an Ethernet LAN.",
+        "Neither claim mentions crossing routers.",
+        "Both parts describe standard IPv4 Address Resolution Protocol behavior."
+      ],
+      "recap": "ARP broadcasts 'who has IP X' inside the local broadcast domain and receives the MAC address.",
+      "concept": {"title": "ARP Resolution", "one_line": "LAN nodes broadcast IPv4 queries to discover link-layer MAC addresses.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ht-04",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "A /24 IPv4 subnet mask leaves 16 bits for host IDs..."},
+      "hacker": {"claim_2": "...and every IPv4 packet traverses routers using its MAC destination.", "source_note": "Router forwarding log"},
+      "answer": 3,
+      "hint_ladder": [
+        "Remember an IPv4 address has 32 total bits, and routers inspect Layer 3 headers.",
+        "32 minus 24 is 8, and MAC frames are rewritten hop-by-hop.",
+        "Both halves contain errors: /24 leaves 8 host bits and routers forward by IP."
+      ],
+      "recap": "A /24 subnet leaves 8 host bits (254 usable hosts), and routers forward packets using IP headers.",
+      "concept": {"title": "CIDR & L3 Routing", "one_line": "/24 leaves 8 host bits while routers inspect Layer-3 IP destinations.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ht-05",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "TLS handshake encryption keys stay plaintext on the wire..."},
+      "hacker": {"claim_2": "...because BGP uses autonomous system paths to prevent loops.", "source_note": "Core peering archive"},
+      "answer": 0,
+      "hint_ladder": [
+        "Compare cryptographic key agreement with inter-domain routing.",
+        "TLS uses asymmetric / ephemeral Diffie-Hellman exchange so shared keys aren't sent raw.",
+        "First half is false; BGP really tracks AS paths for loop avoidance."
+      ],
+      "recap": "TLS never sends session symmetric keys in plaintext; BGP tracks AS_PATH to detect loops.",
+      "concept": {"title": "TLS & BGP Fundamentals", "one_line": "Key exchange protects secrets while AS_PATH prevents inter-AS routing loops.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ht-06",
+      "topic": "Networking",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "NAT translates private LAN addresses to public IPs at a gateway..."},
+      "hacker": {"claim_2": "...allowing two hosts behind one router to bypass TCP sequence numbers.", "source_note": "Gateway state table"},
+      "answer": 1,
+      "hint_ladder": [
+        "Check whether address translation removes transport-layer sequence tracking.",
+        "Gateways rewrite IPs/ports, not TCP's byte-stream ordering.",
+        "NAT maps addresses/ports (true), but TCP sequence numbers still remain intact (second false)."
+      ],
+      "recap": "NAT rewrites IP addresses and port numbers at gateways without replacing TCP sequence tracking.",
+      "concept": {"title": "NAT Boundaries", "one_line": "NAT translates IP/port tuples at Network/Transport layers without dropping TCP ordering.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-01",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Connection-oriented transport protocol using SYN, SYN-ACK, ACK."},
+      "answer": "TCP",
+      "hint_ladder": [
+        "It's a 3-letter Layer-4 transport acronym.",
+        "Starts with T and guarantees reliable ordered delivery.",
+        "Decode Transmission Control Protocol's standard 3-letter abbreviation."
+      ],
+      "recap": "TCP (Transmission Control Protocol) establishes connections with a three-way handshake.",
+      "concept": {"title": "TCP Handshake", "one_line": "SYN, SYN-ACK, ACK synchronizes sequence state before data flows.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-02",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Protocol that leases IP addresses, subnet masks, and gateway settings automatically."},
+      "answer": "DHCP",
+      "hint_ladder": [
+        "Remember the DORA exchange (Discover, Offer, Request, Acknowledge).",
+        "4 letters starting with D for Dynamic Host...",
+        "Dynamic Host Configuration Protocol."
+      ],
+      "recap": "DHCP automates IP configuration using Discover, Offer, Request, and Acknowledge.",
+      "concept": {"title": "DHCP Leasing", "one_line": "Automates host IP, subnet mask, gateway, and DNS assignment via DORA.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-03",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Layer-2 switch feature grouping ports logically to isolate broadcast domains."},
+      "answer": "VLAN",
+      "hint_ladder": [
+        "Uses IEEE 802.1Q tags on trunk links.",
+        "4 letters: Virtual Local Area...",
+        "Virtual LAN (VLAN)."
+      ],
+      "recap": "VLANs partition a physical switch fabric into isolated broadcast domains.",
+      "concept": {"title": "VLAN Segmentation", "one_line": "Logically separates LAN broadcast domains using 802.1Q frame tags.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-04",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Diagnostic protocol carrying echo request and reply messages for ping."},
+      "answer": "ICMP",
+      "hint_ladder": [
+        "Operates right alongside IP at the Network layer.",
+        "Internet Control Message...",
+        "Internet Control Message Protocol (ICMP)."
+      ],
+      "recap": "ICMP powers ping and traceroute error/reachability diagnostics.",
+      "concept": {"title": "ICMP Diagnostics", "one_line": "Carries Echo Request/Reply and Time Exceeded signals for path testing.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-05",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Routing protocol exchanging autonomous system paths across the internet backbone."},
+      "answer": "BGP",
+      "hint_ladder": [
+        "The single exterior gateway protocol of the global internet.",
+        "3 letters: Border Gateway...",
+        "Border Gateway Protocol (BGP)."
+      ],
+      "recap": "BGP advertises reachability prefixes between Autonomous Systems.",
+      "concept": {"title": "BGP Peering", "one_line": "Path-vector protocol connecting Autonomous Systems worldwide.", "illustration": "networking"}
+    },
+    {
+      "id": "net-dec-06",
+      "topic": "Networking",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Encrypted transport protocol built over UDP used as the foundation of HTTP/3."},
+      "answer": "QUIC",
+      "hint_ladder": [
+        "Replaces TCP+TLS separation with built-in multiplexed UDP streams.",
+        "4-letter name originally coined as Quick UDP Internet Connections.",
+        "QUIC runs over UDP/443 for HTTP/3."
+      ],
+      "recap": "QUIC combines UDP multiplexing and TLS 1.3 encryption to eliminate TCP head-of-line blocking.",
+      "concept": {"title": "QUIC Transport", "one_line": "Encrypted multiplexed transport over UDP that powers HTTP/3.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-01",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 items that are NOT OSI Layer-7 application protocols."},
+      "agent": {"items": ["HTTP", "DNS", "ARP", "SMTP", "ICMP", "FTP"]},
+      "hacker": {"sensor_flags": [1, 2, 4]},
+      "answer": [2, 4],
+      "hint_ladder": [
+        "Look for low-level address resolution or network control items.",
+        "One operates at Layer 2/3 boundary for MAC lookup, the other carries ping messages.",
+        "ARP and ICMP are not Application-layer user protocols."
+      ],
+      "recap": "HTTP, DNS, SMTP, and FTP sit at Layer 7; ARP and ICMP operate at lower link/network layers.",
+      "concept": {"title": "Layer-7 Separation", "one_line": "Distinguish user application protocols from link and control messaging.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-02",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 items that are NOT valid private RFC 1918 IPv4 ranges."},
+      "agent": {"items": ["10.0.0.5", "172.16.4.1", "8.8.8.8", "192.168.1.10", "172.31.255.1", "11.0.0.1"]},
+      "hacker": {"sensor_flags": [1, 2, 5]},
+      "answer": [2, 5],
+      "hint_ladder": [
+        "RFC 1918 defines 10/8, 172.16/12 (up to 172.31.x.x), and 192.168/16.",
+        "Check addresses outside those three private blocks.",
+        "8.8.8.8 and 11.0.0.1 are publicly routable IPv4 addresses."
+      ],
+      "recap": "Private IPv4 ranges are 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16; 8.8.8.8 and 11.0.0.1 are public.",
+      "concept": {"title": "RFC 1918 Private Blocks", "one_line": "10/8, 172.16/12, and 192.168/16 stay inside private LANs unless NATted.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-03",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 fields that belong inside a TCP header, NOT a UDP header."},
+      "agent": {"items": ["Source Port", "Sequence Number", "Destination Port", "Window Size", "Length", "Checksum"]},
+      "hacker": {"sensor_flags": [0, 1, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "UDP has only 4 tiny 16-bit header fields (ports, length, checksum).",
+        "Reliable ordering and flow control fields live only in TCP.",
+        "Sequence Number and Window Size exist only in TCP, not UDP."
+      ],
+      "recap": "UDP only tracks Source Port, Destination Port, Length, and Checksum; TCP adds Sequence and Window Size.",
+      "concept": {"title": "TCP vs UDP Headers", "one_line": "TCP adds sequence tracking and receive window flow control to its 20-byte header.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-04",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 protocols that send credentials UNENCRYPTED by default."},
+      "agent": {"items": ["HTTPS", "Telnet", "SSH", "FTP", "SFTP", "TLS 1.3"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Look for legacy 1970s/1980s remote shell and file transfer protocols.",
+        "Both lacked built-in TLS or SSH encryption layers.",
+        "Telnet and classic FTP send usernames and passwords in cleartext."
+      ],
+      "recap": "Telnet and standard FTP transmit plaintext traffic, unlike SSH, SFTP, and HTTPS.",
+      "concept": {"title": "Cleartext Legacy Protocols", "one_line": "Replace Telnet and FTP with SSH and SFTP/HTTPS to prevent sniffing.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-05",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 routing protocols that use Distance-Vector rather than Link-State algorithms."},
+      "agent": {"items": ["OSPF", "RIP", "IS-IS", "BGP-4", "RIPv2", "OSPFv3"]},
+      "hacker": {"sensor_flags": [0, 1, 4]},
+      "answer": [1, 4],
+      "hint_ladder": [
+        "OSPF and IS-IS both compute Dijkstra shortest-path trees from link-state databases.",
+        "Hop-count rumor-by-neighbor protocols use Bellman-Ford.",
+        "RIP and RIPv2 rely on hop-count distance vectors (max 15 hops)."
+      ],
+      "recap": "RIP and RIPv2 are Bellman-Ford distance-vector protocols; OSPF and IS-IS are link-state.",
+      "concept": {"title": "Distance-Vector vs Link-State", "one_line": "Distance-vector exchanges neighbor tables while link-state builds a full map.", "illustration": "networking"}
+    },
+    {
+      "id": "net-odd-06",
+      "topic": "Networking",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 DNS record types that are NOT used directly to return host IP addresses."},
+      "agent": {"items": ["A", "MX", "AAAA", "TXT", "A6", "IPv4-A (A)"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "One directs mail servers and one stores arbitrary verification strings.",
+        "A / AAAA resolve IPv4 and IPv6 host addresses.",
+        "MX (mail exchanger) and TXT (metadata text) do not return direct host IPs."
+      ],
+      "recap": "MX identifies mail servers and TXT carries metadata/SPF strings rather than direct IP addresses.",
+      "concept": {"title": "DNS Record Roles", "one_line": "A/AAAA store host IPs; MX points to mail handlers and TXT holds domain metadata.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-01",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["DNS", "DHCP", "ARP", "HTTP"]},
+      "agent": {"definitions": [
+        "Translates domain names to IPs",
+        "Leases IPv4 settings automatically",
+        "Finds MAC address for a local IP",
+        "Transfers web documents over TCP"
+      ]},
+      "hacker": {"pair_hints": ["DNS listens on port 53", "ARP operates inside Layer-2 LANs"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match name resolution, IP leasing, MAC discovery, and web transport.",
+        "HTTP handles web documents; DHCP handles dynamic IPs.",
+        "Terms align 1-to-1 with: name lookup, IP lease, MAC lookup, web transfer."
+      ],
+      "recap": "DNS maps names, DHCP assigns IPs, ARP finds local MACs, and HTTP serves web content.",
+      "concept": {"title": "Core LAN/Web Protocols", "one_line": "Four foundational protocols keep every browser request moving end to end.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-02",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Port 22", "Port 53", "Port 80", "Port 443"]},
+      "agent": {"definitions": [
+        "Encrypted remote shell (SSH)",
+        "Domain Name System (DNS)",
+        "Unencrypted web traffic (HTTP)",
+        "TLS-encrypted web traffic (HTTPS)"
+      ]},
+      "hacker": {"pair_hints": ["22 secures terminal logins", "443 carries padlock web TLS"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Sort from secure shell up to HTTPS.",
+        "80 is plain web, 443 adds TLS encryption.",
+        "Match 22->SSH, 53->DNS, 80->HTTP, 443->HTTPS."
+      ],
+      "recap": "Standard port assignments let servers multiplex distinct services on one IP address.",
+      "concept": {"title": "Well-Known TCP/UDP Ports", "one_line": "Standard ports direct packets to the right listening daemon.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-03",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["Layer 1 (Physical)", "Layer 2 (Data Link)", "Layer 3 (Network)", "Layer 4 (Transport)"]},
+      "agent": {"definitions": [
+        "Bits, cables, and radio pulses",
+        "Ethernet frames and MAC switches",
+        "IP packets and subnet routing",
+        "End-to-end segments and ports"
+      ]},
+      "hacker": {"pair_hints": ["Layer 2 forwards by MAC", "Layer 4 tracks TCP/UDP ports"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Walk up from wires -> frames -> packets -> segments.",
+        "Switches live at Layer 2; routers live at Layer 3.",
+        "L1=Bits, L2=Frames/MAC, L3=IP/Routing, L4=Segments/Ports."
+      ],
+      "recap": "Each OSI layer encapsulates the payload from the layer above it.",
+      "concept": {"title": "OSI Layers 1 to 4", "one_line": "Bits -> Frames -> Packets -> Segments carry data from hardware to sockets.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-04",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["/24 Mask", "/16 Mask", "/30 Mask", "/32 Mask"]},
+      "agent": {"definitions": [
+        "255.255.255.0 (254 hosts)",
+        "255.255.0.0 (65,534 hosts)",
+        "255.255.255.252 (2 point-to-point hosts)",
+        "255.255.255.255 (Single host route)"
+      ]},
+      "hacker": {"pair_hints": ["/30 fits point-to-point router links", "/32 identifies one exact IP"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Larger prefix numbers leave fewer host bits.",
+        "32 prefix bits means zero host bits remain.",
+        "/24=254, /16=65534, /30=2 hosts, /32=single host."
+      ],
+      "recap": "CIDR prefix length counts the network bits out of 32 total IPv4 bits.",
+      "concept": {"title": "CIDR Host Sizing", "one_line": "Usable IPv4 host addresses equal 2^(32 - prefix) minus network and broadcast.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-05",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["SYN Flood", "ARP Spoofing", "DNS Poisoning", "BGP Hijack"]},
+      "agent": {"definitions": [
+        "Exhausts half-open TCP connection queues",
+        "Replies with fake MAC address on LAN",
+        "Injects forged IP mappings into resolver cache",
+        "Advertises unauthorized IP prefixes between ASes"
+      ]},
+      "hacker": {"pair_hints": ["ARP attacks target local Ethernet", "BGP attacks divert global routes"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match each layer-specific mechanism to its vulnerability.",
+        "SYN targets TCP queues; DNS targets resolver caches.",
+        "SYN->TCP queue, ARP->fake MAC, DNS->forged cache, BGP->fake prefix."
+      ],
+      "recap": "Every protocol layer carries distinct availability or trust attack surfaces.",
+      "concept": {"title": "Protocol Attack Vectors", "one_line": "Securing networks requires integrity checks across L2, L3, L4, and DNS.", "illustration": "networking"}
+    },
+    {
+      "id": "net-mp-06",
+      "topic": "Networking",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Anycast", "Multicast", "Unicast", "Broadcast"]},
+      "agent": {"definitions": [
+        "Routes traffic to the nearest node sharing one IP",
+        "Delivers one stream to subscribed group receivers",
+        "One-to-one delivery to a single destination host",
+        "Reaches every host inside the local L2 domain"
+      ]},
+      "hacker": {"pair_hints": ["Anycast speeds up global DNS roots", "Broadcast stops at Layer-3 routers"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Distinguish nearest-of-many from group, 1-to-1, and all-LAN.",
+        "Anycast shares an IP across global PoPs.",
+        "Anycast=nearest, Multicast=group, Unicast=single, Broadcast=all LAN."
+      ],
+      "recap": "Anycast uses BGP routing so clients hit the topologically closest server sharing an IP.",
+      "concept": {"title": "Traffic Delivery Modes", "one_line": "Unicast, Broadcast, Multicast, and Anycast optimize fan-out differently.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-01",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order the 4 messages of a DHCPv4 address lease (DORA)."},
+      "agent": {"steps": ["Client sends DHCP Discover", "Server sends DHCP Offer", "Client sends DHCP Request", "Server sends DHCP Ack"]},
+      "hacker": {"first_step": "Client broadcasts a request looking for any DHCP server.", "last_step": "Server confirms the lease assignment."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Spell D-O-R-A in sequence.",
+        "Discover precedes Offer, then Request, then Ack.",
+        "Order is: Discover -> Offer -> Request -> Ack."
+      ],
+      "recap": "DHCP follows Discover -> Offer -> Request -> Acknowledge to grant a lease safely.",
+      "concept": {"title": "DHCP DORA Cycle", "one_line": "Four-step lease handshake avoids conflicting IP assignments.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-02",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order the 4 steps when opening a URL for the first time on a client."},
+      "agent": {"steps": ["Resolve hostname via DNS", "Complete TCP 3-way handshake", "Send HTTP GET request", "Render HTTP 200 response"]},
+      "hacker": {"first_step": "Turn domain text into a numeric IP address.", "last_step": "Display returned HTML bytes in the browser."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "You must know the IP before opening a TCP socket.",
+        "DNS -> TCP -> HTTP request -> response.",
+        "Resolve DNS first, connect TCP next, then send GET and render 200."
+      ],
+      "recap": "Browsers resolve DNS first, establish TCP, send GET, and process the response.",
+      "concept": {"title": "Web Request Waterfall", "one_line": "Name lookup precedes transport handshake before application HTTP flows.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-03",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order data encapsulation down the TCP/IP stack before transmission."},
+      "agent": {"steps": ["Application generates payload", "TCP wraps payload into a segment", "IP attaches source/destination addresses into a packet", "Ethernet adds MAC header & FCS trailer into a frame"]},
+      "hacker": {"first_step": "User data starts inside the application buffer.", "last_step": "Link-layer frame with MAC addresses hits the wire."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Work top-down from Application -> Transport -> Network -> Data Link.",
+        "Segments come before IP packets, which sit inside Ethernet frames.",
+        "Application -> TCP Segment -> IP Packet -> Ethernet Frame."
+      ],
+      "recap": "Encapsulation adds headers layer by layer moving down the stack toward physical bits.",
+      "concept": {"title": "Stack Encapsulation", "one_line": "Data -> Segment -> Packet -> Frame wraps headers top to bottom.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-04",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order the TCP three-way handshake followed by first data exchange."},
+      "agent": {"steps": ["Client transmits SYN", "Server responds with SYN-ACK", "Client replies with ACK", "Client sends HTTP payload segment"]},
+      "hacker": {"first_step": "Initiator proposes an initial sequence number with SYN.", "last_step": "Established socket finally sends application bytes."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "SYN opens, SYN-ACK answers, ACK finishes setup.",
+        "Payload waits until the final ACK completes the handshake.",
+        "SYN -> SYN-ACK -> ACK -> Data Payload."
+      ],
+      "recap": "Both peers synchronize sequence numbers before payload transmission begins.",
+      "concept": {"title": "3-Way Handshake Sequence", "one_line": "SYN, SYN-ACK, ACK establishes full-duplex sequence state.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-05",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order how a packet crosses two routers from Client A on LAN1 to Server B on LAN2."},
+      "agent": {"steps": ["Client A wraps IP packet in frame addressed to Gateway MAC", "Router 1 strips frame, decrements TTL, looks up route", "Router 1 builds new frame toward Router 2 MAC", "Final router ARPs Server B MAC and delivers frame"]},
+      "hacker": {"first_step": "Client addresses the first L2 frame to its local default gateway.", "last_step": "Destination subnet router resolves Server B's physical MAC."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Every router hop replaces the Layer-2 MAC header while keeping the IP header.",
+        "TTL is decremented before forwarding toward the next hop.",
+        "Gateway frame -> R1 TTL lookup -> R2 hop frame -> Final LAN ARP delivery."
+      ],
+      "recap": "MAC headers change on every link hop while IP source/destination remain end-to-end.",
+      "concept": {"title": "Hop-by-Hop Forwarding", "one_line": "Routers strip and rebuild L2 frames at each hop while preserving L3 IP addresses.", "illustration": "networking"}
+    },
+    {
+      "id": "net-ord-06",
+      "topic": "Networking",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order a TLS 1.3 HTTPS connection setup from socket connect to encrypted data."},
+      "agent": {"steps": ["Complete TCP 3-way handshake", "ClientHello offers TLS 1.3 ciphers and key share", "ServerHello sends key share, certificate, and Finished", "Client verifies certificate and streams encrypted HTTP"]},
+      "hacker": {"first_step": "Transport TCP socket must connect before TLS records flow.", "last_step": "Browser validates server trust chain and sends encrypted requests."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "TCP always comes before TLS 1.3 ClientHello.",
+        "ClientHello precedes ServerHello; verification enables app traffic.",
+        "TCP Connect -> ClientHello -> ServerHello/Cert -> Verify & Stream."
+      ],
+      "recap": "TLS 1.3 cuts handshake latency to 1-RTT after the initial TCP connection.",
+      "concept": {"title": "TLS 1.3 1-RTT Setup", "one_line": "TCP connects first, then ClientHello and ServerHello derive session keys in one round trip.", "illustration": "networking"}
+    }
+  ]
+}

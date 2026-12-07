@@ -1,0 +1,531 @@
+{
+  "bank_version": "2026-12",
+  "topic_id": "biology",
+  "topic": "Biology",
+  "setting": "The Living Lab",
+  "gate_theme": "Cells, vessels, organs",
+  "cards": [
+    {
+      "id": "bio-ht-01",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Mitochondria generate most cellular ATP via aerobic respiration..."},
+      "hacker": {"claim_2": "...while chloroplasts use sunlight inside animal muscle cells.", "source_note": "Cell organelle atlas"},
+      "answer": 1,
+      "hint_ladder": [
+        "Check which kingdom carries chloroplasts.",
+        "Mitochondria power eukaryotes, but animals lack chloroplasts.",
+        "First half true; animal cells do not contain chloroplasts (second false)."
+      ],
+      "recap": "Mitochondria generate ATP in plants and animals; chloroplasts exist in plants and algae, not animal cells.",
+      "concept": {"title": "Cell Powerhouses", "one_line": "Mitochondria respire glucose; chloroplasts photosynthesize in plant/algal cells.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ht-02",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 1,
+      "analyst": {"claim_1": "Arteries always carry oxygenated blood away from every organ back to the heart..."},
+      "hacker": {"claim_2": "...and human red blood cells bind oxygen using hemoglobin iron.", "source_note": "Circulatory log"},
+      "answer": 0,
+      "hint_ladder": [
+        "Watch 'away from the heart' vs 'back to the heart' — plus pulmonary vessels!",
+        "Veins carry blood back to the heart; arteries carry blood AWAY from the heart.",
+        "Hemoglobin binds oxygen (true), while arteries pump blood AWAY from the heart (first false)."
+      ],
+      "recap": "Arteries carry blood away from the heart (including deoxygenated blood to lungs), while hemoglobin carries O2.",
+      "concept": {"title": "Blood Vessel Direction", "one_line": "Arteries leave the heart; veins return to the heart.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ht-03",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "DNA uses complementary base pairing between Adenine-Thymine and Cytosine-Guanine..."},
+      "hacker": {"claim_2": "...allowing each strand to act as a template during semi-conservative replication.", "source_note": "Molecular genetics bench"},
+      "answer": 2,
+      "hint_ladder": [
+        "Verify Chargaff pairing rules (A-T, C-G) and Meselson-Stahl replication.",
+        "Both DNA helices consist of one original template strand plus one new strand.",
+        "Both claims are true."
+      ],
+      "recap": "A-T and C-G complementarity lets DNA polymerases copy both strands semi-conservatively.",
+      "concept": {"title": "DNA Complementarity", "one_line": "A-T and C-G pairing preserves genetic fidelity across every division.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ht-04",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 2,
+      "analyst": {"claim_1": "Antibiotics directly destroy viral envelopes such as influenza..."},
+      "hacker": {"claim_2": "...and enzymes are consumed permanently in every chemical reaction they catalyze.", "source_note": "Pathology desk"},
+      "answer": 3,
+      "hint_ladder": [
+        "Antibiotics target bacterial walls/ribosomes, NOT viruses; catalysts aren't consumed.",
+        "Re-read both halves critically.",
+        "Both halves are false."
+      ],
+      "recap": "Antibiotics target bacteria (not viruses), and enzymes speed up reactions without being consumed.",
+      "concept": {"title": "Antibiotics & Catalysts", "one_line": "Antibiotics fight bacteria only; biological enzymes act catalytically and reuse.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ht-05",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Osmosis moves water across a selectively permeable membrane toward higher solute concentration..."},
+      "hacker": {"claim_2": "...requiring direct ATP hydrolysis for every passive water molecule crossing.", "source_note": "Membrane transport chart"},
+      "answer": 1,
+      "hint_ladder": [
+        "Is osmosis active transport or passive diffusion of water?",
+        "Water follows solute concentration down its water potential gradient passively.",
+        "Direction is right (first true), but osmosis is passive and requires zero ATP (second false)."
+      ],
+      "recap": "Osmosis is passive net diffusion of water down its water-potential gradient without ATP expenditure.",
+      "concept": {"title": "Passive Osmosis", "one_line": "Water flows passively across semi-permeable membranes toward higher solute levels.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ht-06",
+      "topic": "Biology",
+      "format": "half_truth",
+      "difficulty": 3,
+      "analyst": {"claim_1": "Ribosomes synthesize polypeptide chains by translating mRNA codons..."},
+      "hacker": {"claim_2": "...using tRNA anticodons that deliver specific amino acids inside prokaryotes and eukaryotes.", "source_note": "Translation scan"},
+      "answer": 2,
+      "hint_ladder": [
+        "Think about the central dogma step: mRNA -> Protein.",
+        "Both bacteria and eukaryotes translate mRNA at ribosomes using tRNA.",
+        "Both halves are true."
+      ],
+      "recap": "Ribosomes exist across all domains of life, matching mRNA codons with amino-acid-carrying tRNAs.",
+      "concept": {"title": "Universal Translation", "one_line": "Ribosomes and tRNA convert mRNA codons into proteins across all life.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-01",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Energy-carrying nucleotide molecule powering cellular processes."},
+      "answer": "ATP",
+      "hint_ladder": [
+        "3-letter abbreviation: Adenosine Triphosphate.",
+        "Starts with A and ends with P.",
+        "ATP."
+      ],
+      "recap": "ATP stores chemical energy in high-energy phosphate bonds used across cellular reactions.",
+      "concept": {"title": "Cellular Energy Currency", "one_line": "ATP transfers phosphate energy from respiration to cellular work.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-02",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 1,
+      "analyst": {"definition": "Double-stranded molecule storing hereditary genetic instructions in cells."},
+      "answer": "DNA",
+      "hint_ladder": [
+        "3-letter abbreviation for Deoxyribonucleic Acid.",
+        "Uses A, T, C, and G bases.",
+        "DNA."
+      ],
+      "recap": "DNA carries genetic code across generations using four nucleotide bases.",
+      "concept": {"title": "Genetic Blueprint", "one_line": "DNA encodes proteins and regulatory RNAs via nucleotide sequences.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-03",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Protein catalyst that lowers activation energy to speed biochemical reactions."},
+      "answer": "ENZYME",
+      "hint_ladder": [
+        "6 letters starting with E; often ends in '-ase'.",
+        "Binds substrates at an active site without being consumed.",
+        "ENZYME."
+      ],
+      "recap": "Enzymes lower transition-state energy selectively through specific active-site binding.",
+      "concept": {"title": "Enzyme Catalysis", "one_line": "Specific active sites accelerate cellular reactions at body temperature.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-04",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 2,
+      "analyst": {"definition": "Nuclear division producing two genetically identical diploid daughter cells."},
+      "answer": "MITOSIS",
+      "hint_ladder": [
+        "7 letters: Prophase, Metaphase, Anaphase, Telophase.",
+        "Different from meiosis (which halves chromosome number for gametes).",
+        "MITOSIS."
+      ],
+      "recap": "Mitosis clones somatic cells cleanly with equal chromosome sets.",
+      "concept": {"title": "Somatic Division", "one_line": "Mitosis preserves diploid chromosome count across growth and repair.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-05",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Microscopic lung air sacs where oxygen diffuses into capillaries and CO2 leaves."},
+      "answer": "ALVEOLI",
+      "hint_ladder": [
+        "7 letters starting with A.",
+        "Grape-like thin-walled sacs at the end of bronchioles.",
+        "ALVEOLI."
+      ],
+      "recap": "Millions of alveoli give human lungs huge surface area for rapid gas diffusion.",
+      "concept": {"title": "Pulmonary Gas Exchange", "one_line": "Thin-walled alveoli maximize O2/CO2 diffusion area.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-dec-06",
+      "topic": "Biology",
+      "format": "decode_term",
+      "difficulty": 3,
+      "analyst": {"definition": "Process maintaining stable internal body temperature, pH, and glucose levels."},
+      "answer": "HOMEOSTASIS",
+      "hint_ladder": [
+        "11 letters starting with HOMEO-.",
+        "Uses negative feedback loops like insulin/glucagon.",
+        "HOMEOSTASIS."
+      ],
+      "recap": "Homeostasis uses negative feedback sensors and effectors to keep internal conditions steady.",
+      "concept": {"title": "Internal Balance", "one_line": "Feedback loops preserve steady temperature, fluid, and chemistry.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-01",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 organelles found ONLY in plant/algal cells, NOT animal cells."},
+      "agent": {"items": ["Nucleus", "Chloroplast", "Mitochondrion", "Cell Wall", "Ribosome", "Golgi Body"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Both animal and plant eukaryotes have nuclei, mitochondria, ribosomes, and Golgi.",
+        "Look for sunlight capture and rigid outer cellulose armor.",
+        "Chloroplast and Cell Wall are absent in animal cells."
+      ],
+      "recap": "Animal cells share eukaryotic core organelles but lack chloroplasts and rigid cellulose cell walls.",
+      "concept": {"title": "Plant vs Animal Cells", "one_line": "Chloroplasts and cell walls distinguish plants from animal cells.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-02",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 1,
+      "analyst": {"rule": "Select the 2 nitrogenous bases NOT found in standard DNA helices."},
+      "agent": {"items": ["Adenine", "Uracil", "Thymine", "Cytosine", "Guanine", "Inosine"]},
+      "hacker": {"sensor_flags": [1, 2, 5]},
+      "answer": [1, 5],
+      "hint_ladder": [
+        "DNA's alphabet is A, T, C, G.",
+        "Uracil belongs to RNA (replaces Thymine); Inosine appears in tRNA wobble.",
+        "Uracil and Inosine are not standard DNA bases."
+      ],
+      "recap": "DNA pairs A-T and C-G; Uracil replaces Thymine in RNA.",
+      "concept": {"title": "Nucleic Acid Bases", "one_line": "DNA uses A/T/C/G while RNA uses A/U/C/G.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-03",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 organs belonging to the DIGESTIVE tract rather than the RESPIRATORY tract."},
+      "agent": {"items": ["Trachea", "Esophagus", "Bronchi", "Stomach", "Alveoli", "Larynx"]},
+      "hacker": {"sensor_flags": [1, 3, 4]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Air travels through larynx -> trachea -> bronchi -> alveoli.",
+        "Food travels past the epiglottis down toward acid digestion.",
+        "Esophagus and Stomach belong to the digestive system."
+      ],
+      "recap": "Airway organs (larynx, trachea, bronchi, alveoli) stay separate from the esophagus and stomach.",
+      "concept": {"title": "Airway vs Digestive Tract", "one_line": "Larynx/trachea/bronchi route air; esophagus/stomach process food.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-04",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 2,
+      "analyst": {"rule": "Select the 2 processes that require DIRECT ATP energy (Active Transport), NOT passive diffusion."},
+      "agent": {"items": ["Simple diffusion of O2", "Sodium-Potassium pump", "Osmosis of water", "Proton H+ pump", "CO2 exhalation diffusion", "Facilitated GLUT glucose entry"]},
+      "hacker": {"sensor_flags": [1, 3, 5]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Moving ions UP their concentration gradient via pumps requires ATP.",
+        "Diffusion and osmosis move passively down gradients.",
+        "Sodium-Potassium pump and Proton H+ pump are ATP-driven active transport."
+      ],
+      "recap": "Ion pumps use ATP to push solutes against gradients, whereas diffusion/osmosis flow passively.",
+      "concept": {"title": "Active vs Passive Transport", "one_line": "Ion pumps spend ATP to move uphill; diffusion moves downhill passively.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-05",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 organisms that are PROKARYOTES (lacking membrane-bound nuclei)."},
+      "agent": {"items": ["Yeast (Fungus)", "E. coli", "Amoeba", "Cyanobacteria", "Oak Tree Cell", "Human Neuron"]},
+      "hacker": {"sensor_flags": [1, 2, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Fungi, protozoa, plants, and animals are all eukaryotes with nuclei.",
+        "Bacteria and archaea are single-celled prokaryotes.",
+        "E. coli and Cyanobacteria are prokaryotes."
+      ],
+      "recap": "E. coli and Cyanobacteria lack nuclei; yeast, amoebae, plants, and animals are eukaryotic.",
+      "concept": {"title": "Prokaryote vs Eukaryote", "one_line": "Bacteria lack membrane nuclei, unlike fungi, protists, plants, and animals.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-odd-06",
+      "topic": "Biology",
+      "format": "odd_one_out",
+      "difficulty": 3,
+      "analyst": {"rule": "Select the 2 stages of Cellular Respiration that occur OUTSIDE the mitochondrion or exclusively in chloroplast photosynthesis."},
+      "agent": {"items": ["Citric Acid (Krebs) Cycle", "Glycolysis (Cytosol)", "Electron Transport Chain (Mitochondrial cristae)", "Calvin Cycle (Stroma)", "Pyruvate Oxidation (Matrix)", "Oxidative Phosphorylation"]},
+      "hacker": {"sensor_flags": [0, 1, 3]},
+      "answer": [1, 3],
+      "hint_ladder": [
+        "Krebs, pyruvate oxidation, and oxidative ETC happen inside mitochondria.",
+        "Glucose splitting starts in the cytosol, and Calvin builds sugar in chloroplasts.",
+        "Glycolysis (cytosol) and Calvin Cycle (chloroplast photosynthesis) don't run inside mitochondria."
+      ],
+      "recap": "Glycolysis splits glucose in the cytosol, and the Calvin Cycle fixes CO2 inside plant chloroplasts.",
+      "concept": {"title": "Metabolic Compartments", "one_line": "Glycolysis is cytosolic; Krebs & ETC are mitochondrial; Calvin is chloroplast-based.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-01",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Nucleus", "Mitochondrion", "Ribosome", "Cell Membrane"]},
+      "agent": {"definitions": [
+        "Houses DNA chromosomes in eukaryotes",
+        "Generates ATP through aerobic respiration",
+        "Assembles proteins from mRNA instructions",
+        "Selectively permeable phospholipid boundary"
+      ]},
+      "hacker": {"pair_hints": ["Ribosomes build proteins", "Nucleus stores eukaryotic DNA"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match control center, energy generator, protein factory, and barrier.",
+        "Cell membrane controls entry and exit.",
+        "Nucleus->DNA, Mitochondrion->ATP, Ribosome->Proteins, Membrane->Boundary."
+      ],
+      "recap": "Each cellular organelle handles DNA storage, ATP generation, synthesis, or boundary transport.",
+      "concept": {"title": "Organelle Division of Labor", "one_line": "DNA storage, ATP synthesis, translation, and boundary control cooperate inside cells.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-02",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 1,
+      "analyst": {"terms": ["Red Blood Cell", "White Blood Cell", "Platelet", "Plasma"]},
+      "agent": {"definitions": [
+        "Carries O2 with hemoglobin",
+        "Defends against pathogens and infection",
+        "Triggers blood clotting at vessel injury",
+        "Straw-colored liquid transporting nutrients and hormones"
+      ]},
+      "hacker": {"pair_hints": ["Platelets seal vessel leaks", "Plasma is the fluid medium"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Connect oxygen, immunity, clotting, and fluid matrix.",
+        "White blood cells are leukocytes.",
+        "RBC->O2, WBC->Immunity, Platelet->Clot, Plasma->Liquid."
+      ],
+      "recap": "Whole blood pairs oxygen carriers, immune cells, clotting fragments, and liquid plasma.",
+      "concept": {"title": "Blood Components", "one_line": "Gas transport, defense, clotting, and fluid circulation divide blood's jobs.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-03",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["Transcription", "Translation", "Replication", "Mutation"]},
+      "agent": {"definitions": [
+        "Synthesizes mRNA from a DNA gene template",
+        "Decodes mRNA codons into an amino acid chain",
+        "Copies complete DNA prior to cell division",
+        "Permanent change in nucleotide sequence"
+      ]},
+      "hacker": {"pair_hints": ["Transcription produces RNA", "Translation builds protein at ribosomes"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "DNA->DNA is replication; DNA->RNA is transcription; RNA->Protein is translation.",
+        "Sequence alterations are mutations.",
+        "Transcription->mRNA, Translation->Protein, Replication->DNA copy, Mutation->Change."
+      ],
+      "recap": "The Central Dogma moves genetic info from DNA -> mRNA (transcription) -> Protein (translation).",
+      "concept": {"title": "Central Dogma Verbs", "one_line": "Replicate DNA, transcribe to mRNA, translate into proteins.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-04",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 2,
+      "analyst": {"terms": ["Insulin", "Adrenaline", "Amylase", "Antibody"]},
+      "agent": {"definitions": [
+        "Hormone signaling cells to absorb blood glucose",
+        "Fight-or-flight hormone raising heart rate",
+        "Digestive enzyme breaking down starch",
+        "Y-shaped immune protein binding specific antigens"
+      ]},
+      "hacker": {"pair_hints": ["Amylase begins starch breakdown in saliva", "Antibodies lock onto antigens"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match blood-sugar hormone, stress hormone, digestive enzyme, and immune protein.",
+        "Pancreas beta cells release insulin.",
+        "Insulin->Glucose, Adrenaline->Fight-or-flight, Amylase->Starch, Antibody->Antigen."
+      ],
+      "recap": "Hormones carry signals, enzymes catalyze digestion, and antibodies tag pathogens.",
+      "concept": {"title": "Specialized Proteins", "one_line": "Hormones, enzymes, and antibodies perform distinct biochemical tasks.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-05",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Xylem", "Phloem", "Stomata", "Chlorophyll"]},
+      "agent": {"definitions": [
+        "Transports water & minerals upward from roots",
+        "Transports dissolved sugars from leaves throughout plant",
+        "Adjustable leaf pores exchanging CO2 and water vapor",
+        "Green pigment absorbing red/blue light for photosynthesis"
+      ]},
+      "hacker": {"pair_hints": ["Xylem carries water upward", "Phloem distributes sugars"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Match vascular tubes, pores, and light-absorbing pigment.",
+        "Stomata open via guard cells for gas exchange.",
+        "Xylem->Water up, Phloem->Sugars, Stomata->Pores, Chlorophyll->Pigment."
+      ],
+      "recap": "Vascular plants route water via xylem, sugars via phloem, and gases via stomata.",
+      "concept": {"title": "Plant Physiology", "one_line": "Xylem pulls water up; phloem distributes photosynthetic sugars.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-mp-06",
+      "topic": "Biology",
+      "format": "match_pairs",
+      "difficulty": 3,
+      "analyst": {"terms": ["Sensory Neuron", "Motor Neuron", "Myelin Sheath", "Synapse"]},
+      "agent": {"definitions": [
+        "Carries receptor signals into brain/spinal cord",
+        "Carries commands out to muscles and glands",
+        "Fatty insulation speeding action-potential conduction",
+        "Junction where neurotransmitters cross between neurons"
+      ]},
+      "hacker": {"pair_hints": ["Myelin speeds saltatory conduction", "Synapses release neurotransmitters"]},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Separate input neurons, output neurons, insulation, and chemical junction.",
+        "Action potentials jump across nodes of Ranvier.",
+        "Sensory->In, Motor->Out, Myelin->Insulation, Synapse->Junction."
+      ],
+      "recap": "Electrical pulses race down myelinated axons and convert to chemical signals at synapses.",
+      "concept": {"title": "Neural Signaling", "one_line": "Sensory in, CNS integrates, motor out across insulated axons and synapses.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-01",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order biological organization from simplest unit to full organism."},
+      "agent": {"steps": ["Cell", "Tissue", "Organ", "Organ System"]},
+      "hacker": {"first_step": "Cells form the basic living structural unit.", "last_step": "Cooperating organs form a full Organ System."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Climb up the structural hierarchy.",
+        "Similar cells group into tissues, tissues form organs.",
+        "Cell -> Tissue -> Organ -> Organ System."
+      ],
+      "recap": "Multicellular life builds from Cells -> Tissues -> Organs -> Organ Systems.",
+      "concept": {"title": "Levels of Organization", "one_line": "Complex physiology emerges cleanly as specialized cells organize upward.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-02",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 1,
+      "analyst": {"process_rule": "Order the path of air from nostrils down to gas exchange in the lungs."},
+      "agent": {"steps": ["Pharynx & Larynx", "Trachea (Windpipe)", "Bronchi & Bronchioles", "Alveoli"]},
+      "hacker": {"first_step": "Air passes the throat and voice box first.", "last_step": "Oxygen diffuses across thin Alveoli walls into blood."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Work inward from throat -> windpipe -> branching tubes -> air sacs.",
+        "Bronchi divide inside the lungs before alveoli.",
+        "Larynx -> Trachea -> Bronchi -> Alveoli."
+      ],
+      "recap": "Air travels through pharynx/larynx, trachea, branching bronchi, and into alveoli.",
+      "concept": {"title": "Respiratory Pathway", "one_line": "Conducting airways warm and filter air before reaching alveolar gas sacs.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-03",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order the 4 phases of Mitosis after Interphase finishes."},
+      "agent": {"steps": ["Prophase (Chromosomes condense)", "Metaphase (Line up at equator)", "Anaphase (Sister chromatids separate)", "Telophase (Two nuclei reform)"]},
+      "hacker": {"first_step": "Prophase prepares condensed chromosomes and breaks down nuclear envelope.", "last_step": "Telophase reforms two daughter nuclei before cytokinesis."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Remember the mnemonic P-M-A-T.",
+        "Metaphase = Middle; Anaphase = Apart.",
+        "Prophase -> Metaphase -> Anaphase -> Telophase."
+      ],
+      "recap": "PMAT (Prophase, Metaphase, Anaphase, Telophase) ensures equal chromatid separation.",
+      "concept": {"title": "Mitosis PMAT", "one_line": "Condense -> Align -> Separate -> Reform two daughter nuclei.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-04",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 2,
+      "analyst": {"process_rule": "Order the Central Dogma workflow from DNA gene to folded protein."},
+      "agent": {"steps": ["RNA Polymerase transcribes DNA gene into mRNA", "mRNA exits nucleus to ribosome", "tRNA pairs amino acids to mRNA codons", "Polypeptide chain folds into functional 3D protein"]},
+      "hacker": {"first_step": "Gene transcription copies DNA info into mobile mRNA.", "last_step": "Completed amino-acid chain folds into its active 3D shape."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Transcribe in nucleus -> travel -> translate -> fold.",
+        "Ribosomes read mRNA after it leaves the nucleus.",
+        "Transcribe -> Exit to ribosome -> Translate codons -> Fold protein."
+      ],
+      "recap": "Genes become active proteins via transcription, mRNA export, ribosomal translation, and folding.",
+      "concept": {"title": "Gene Expression Flow", "one_line": "DNA -> mRNA -> Polypeptide -> Functional 3D Protein.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-05",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order the reflex arc triggered when a hand touches a hot surface."},
+      "agent": {"steps": ["Thermal receptor activates sensory neuron", "Sensory signal enters spinal cord interneuron", "Motor neuron sends impulse back to arm muscle", "Biceps contracts to pull hand away before conscious pain"]},
+      "hacker": {"first_step": "Skin pain/heat receptors trigger a sensory afferent pulse.", "last_step": "Effector muscle contracts rapidly to remove the hand."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Receptor/Sensory -> Spinal Cord Interneuron -> Motor -> Effector Muscle.",
+        "Reflexes bypass the brain first to protect tissue faster.",
+        "Sensory -> Spinal Interneuron -> Motor Neuron -> Muscle Contraction."
+      ],
+      "recap": "Spinal reflex arcs connect sensory -> interneuron -> motor -> muscle before conscious awareness.",
+      "concept": {"title": "Spinal Reflex Arc", "one_line": "Short spinal circuits trigger protective withdrawal milliseconds faster.", "illustration": "biology"}
+    },
+    {
+      "id": "bio-ord-06",
+      "topic": "Biology",
+      "format": "order_chain",
+      "difficulty": 3,
+      "analyst": {"process_rule": "Order the stages of full aerobic cellular respiration from glucose to ~30-32 ATP."},
+      "agent": {"steps": ["Glycolysis splits 6C glucose into two pyruvates (cytosol)", "Pyruvate oxidizes into Acetyl-CoA entering mitochondrial matrix", "Citric Acid Cycle reduces NAD+ and FAD to NADH / FADH2", "Electron Transport Chain & ATP Synthase generate bulk ATP"]},
+      "hacker": {"first_step": "Cytosolic glycolysis kicks off energy extraction anaerobically.", "last_step": "Inner-membrane chemiosmosis produces most of the cell's ATP."},
+      "answer": [0, 1, 2, 3],
+      "hint_ladder": [
+        "Glycolysis -> Pyruvate to Acetyl-CoA -> Krebs Cycle -> ETC/Chemiosmosis.",
+        "NADH/FADH2 feed electrons into the final ETC.",
+        "Glycolysis -> Acetyl-CoA -> Citric Acid Cycle -> Electron Transport Chain."
+      ],
+      "recap": "Glycolysis, Acetyl-CoA link, Citric Acid Cycle, and Oxidative Phosphorylation maximize ATP yield.",
+      "concept": {"title": "Aerobic Respiration Stages", "one_line": "Four linked pathways convert glucose + O2 into CO2, water, and ATP.", "illustration": "biology"}
+    }
+  ]
+}

@@ -70,6 +70,16 @@ def event_summary(
         return "thermal lockout cleared"
     if action_type == "terminal_cmd":
         return f"cmd '{p.get('cmd')}'"
+    if action_type in ("answer_quiz", "round_submit"):
+        return f"gate {r.get('round', '?')}/{r.get('total_rounds', '?')} -> {r.get('result', '')}".strip()
+    if action_type == "round_interact":
+        return f"interact ({p.get('kind', '')}) -> {r.get('result', '')}".strip()
+    if action_type == "review_token":
+        return "used review token"
+    if action_type == "time_bank":
+        return "time bank (+10s)"
+    if action_type == "sync_bonus":
+        return f"sync bonus ({p.get('choice', '')})"
     if action_type == "game_started":
         return f"game started ({p.get('mode', '?')}/{p.get('difficulty', '?')})"
     if action_type == "game_ended":

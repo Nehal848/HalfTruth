@@ -1,22 +1,33 @@
 /**
- * Landing page Alpine component: HalfTruth hero device, solo wire experiment,
- * 3D role carousel, Take-a-Seat gate, nickname persistence, and room-code formatting.
+ * Landing page Alpine component (/): HalfTruth 3D Command Table & scroll showcase,
+ * solo wire experiment, 3D role carousel, one-step Back navigation, and room helpers.
  */
 
 const ROOM_CODE_ALLOWED_RE = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
+const INTRO_SEEN_KEY = "halftruth_intro_seen";
 
 const ROLE_CARDS = [
-    { name: "Hacker", num: "01", c: "#3dff9a", bg: "#06140d", word: "TRUST" },
-    { name: "Analyst", num: "02", c: "#7fa6ee", bg: "#0b1a33", word: "NO" },
-    { name: "Field Agent", num: "03", c: "#ffb020", bg: "#1a1208", word: "SINGLE" },
-    { name: "Coordinator", num: "04", c: "#00d4ff", bg: "#061a20", word: "SCREEN" },
+    { name: "Hacker", num: "01", c: "#3dff9a", bg: "#06140d", word: "TRUST", shape: "px-shape-hacker" },
+    { name: "Analyst", num: "02", c: "#7fa6ee", bg: "#0b1a33", word: "NO", shape: "px-shape-analyst" },
+    { name: "Field Agent", num: "03", c: "#ffb020", bg: "#1a1208", word: "SINGLE", shape: "px-shape-agent" },
+    { name: "Coordinator", num: "04", c: "#00d4ff", bg: "#061a20", word: "SCREEN", shape: "px-shape-coordinator" },
 ];
 
 const PANEL_TRANSFORMS = {
     0: { tf: "translateX(0px) translateZ(0px) rotateY(0deg)", op: 1, z: 10 },
-    1: { tf: "translateX(360px) translateZ(-200px) rotateY(-42deg)", op: 0.6, z: 5 },
-    "-1": { tf: "translateX(-360px) translateZ(-200px) rotateY(42deg)", op: 0.6, z: 5 },
-    2: { tf: "translateX(0px) translateZ(-540px) scale(0.85)", op: 0.22, z: 1 },
+    1: { tf: "translateX(430px) translateZ(-210px) rotateY(-40deg)", op: 0.65, z: 5 },
+    "-1": { tf: "translateX(-430px) translateZ(-210px) rotateY(40deg)", op: 0.65, z: 5 },
+    2: { tf: "translateX(0px) translateZ(-590px) scale(0.84)", op: 0.22, z: 1 },
+};
+
+const SECTION_LABELS = {
+    "hero": "Hero",
+    "role-hacker": "The Hacker",
+    "role-analyst": "The Analyst",
+    "role-agent": "The Field Agent",
+    "role-coordinator": "The Coordinator",
+    "role-inspection": "Role Inspection",
+    "how-to-play": "How a Match Plays",
 };
 
 const EXPERIMENT_SEEDS = [
@@ -99,6 +110,7 @@ document.addEventListener("alpine:init", () => {
         _glitchTimer: null,
         _glitchRaf: null,
         activeAct: 0,
+        _apt: 0,
         bombFade: 1,
         lensMode: 0,
         devSeconds: 599,
@@ -124,9 +136,66 @@ document.addEventListener("alpine:init", () => {
         _devInterval: null,
         _tzInterval: null,
         _carouselInterval: null,
+        _manualInspect: false,
         _introTimers: [],
+        _stepNav: null,
+        _stepUnsub: null,
+        _detachKeys: null,
+        _readyHandler: null,
+        _pageshowHandler: null,
+        _scrollHandler: null,
+        _sectionTimer: null,
+        _restoringScroll: false,
+        _scrollSettleRaf: null,
+        stepDepth: 0,
+        backLabel: "",
+        currentSection: "hero",
+        hasSameOriginBack: false,
+
+        get appStepHistory() {
+            return this._stepNav ? this._stepNav.appStepHistory : [];
+        },
+
+        get canStepBack() {
+            return Boolean(
+                this.stepDepth > 0 ||
+                    this.tzOpen ||
+                    this.currentSection !== "hero" ||
+                    this.hasSameOriginBack
+            );
+        },
+
+        get canShowBack() {
+            return Boolean(
+                this.stepDepth > 0 ||
+                    this.tzOpen ||
+                    this.currentSection !== "hero" ||
+                    this.hasSameOriginBack
+            );
+        },
+
+        get backAriaLabel() {
+            return this.backLabel ? `Go back one step to ${this.backLabel}` : "Go back one step";
+        },
+
+        _bindStepNav() {
+            if (this._stepNav || !window.HalfTruthStepNav || !window.HalfTruthStepNav.controller) {
+                this._syncStepState();
+                return;
+            }
+            this._stepNav = window.HalfTruthStepNav.controller;
+            this._stepUnsub = this._stepNav.subscribe(() => this._syncStepState());
+            this._detachKeys = this._stepNav.attachKeyboardShortcuts(() => this.stepBack());
+            this._syncStepState();
+        },
 
         init() {
+            this._bindStepNav();
+            this._readyHandler = () => this._bindStepNav();
+            window.addEventListener("ht:stepnav-ready", this._readyHandler);
+            this._pageshowHandler = () => this._syncStepState();
+            window.addEventListener("pageshow", this._pageshowHandler);
+
             try {
                 const saved = window.localStorage.getItem("halftruth.nickname");
                 if (saved) {
@@ -146,24 +215,47 @@ document.addEventListener("alpine:init", () => {
                 // Ignore storage errors
             }
             this.roomCode = this.sanitizeCode(initialCode || "");
-            if (hasFormFocus || this.roomCode) {
-                this.seatOpen = true;
-                this.$nextTick(() => {
-                    const el = document.getElementById("take-a-seat");
-                    if (el) {
-                        el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
-                });
+
+            let introSeen = false;
+            try {
+                introSeen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+            } catch (_err) {
+                introSeen = false;
+            }
+            if (hasFormFocus || this.roomCode || introSeen) {
+                this.introOpen = false;
+                this.glitchSplashOpen = false;
+                this.revealedWord = true;
             } else {
                 this._runIntroOnce();
             }
+
             this._devInterval = setInterval(() => {
                 this.devSeconds = this.devSeconds <= 0 ? 599 : this.devSeconds - 1;
             }, 1000);
             this._carouselInterval = setInterval(() => {
-                this.next();
+                if (!this._manualInspect) {
+                    this.next({ trackHistory: false });
+                }
             }, 4000);
-            window.addEventListener("scroll", () => this.onScroll(), { passive: true });
+            this._scrollHandler = () => this.onScroll();
+            window.addEventListener("scroll", this._scrollHandler, { passive: true });
+            this._onEscapeKey = (event) => {
+                if (event.key !== "Escape") {
+                    return;
+                }
+                if (this.tzOpen) {
+                    event.preventDefault();
+                    this.stepBack();
+                } else if (this.glitchSplashOpen) {
+                    event.preventDefault();
+                    this.dismissGlitchSplash();
+                } else if (this.introOpen) {
+                    event.preventDefault();
+                    this.skipIntro();
+                }
+            };
+            window.addEventListener("keydown", this._onEscapeKey);
             this.$nextTick(() => {
                 this.onScroll();
                 this.setupScrollReveal();
@@ -192,15 +284,23 @@ document.addEventListener("alpine:init", () => {
             });
         },
 
+        _markIntroSeen() {
+            try {
+                window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+            } catch (_err) {
+                // Ignore storage errors
+            }
+        },
+
         _runIntroOnce() {
             this.introOpen = true;
             this.revealedWord = false;
             const lines = [
                 "> INCOMING TRANSMISSION…",
-                "> A bomb is armed. 10:00 on the clock.",
-                "> You are holding one third of the truth.",
-                "> The other two thirds belong to people you cannot see.",
-                "> Find them.",
+                "> A bomb is armed. One shared clock is running.",
+                "> Across 3–4 operators, everyone sees a different screen.",
+                "> Hacker, Analyst, Field Agent, Coordinator — zero screen sharing.",
+                "> Talk to survive.",
             ];
             lines.forEach((line, i) => {
                 const t = setTimeout(() => {
@@ -215,6 +315,7 @@ document.addEventListener("alpine:init", () => {
         },
 
         skipIntro() {
+            this._markIntroSeen();
             const wasOpen = this.introOpen;
             if (wasOpen) {
                 this.glitchFading = false;
@@ -386,33 +487,63 @@ document.addEventListener("alpine:init", () => {
             }, 550);
         },
 
+        _waitForScrollSettle(callback) {
+            if (this._scrollSettleRaf) {
+                cancelAnimationFrame(this._scrollSettleRaf);
+                this._scrollSettleRaf = null;
+            }
+            let lastY = window.scrollY;
+            let sameFrames = 0;
+            const started = performance.now();
+            const tick = () => {
+                const nowY = window.scrollY;
+                if (Math.abs(nowY - lastY) < 1) {
+                    sameFrames += 1;
+                } else {
+                    sameFrames = 0;
+                }
+                lastY = nowY;
+                if (sameFrames >= 4 || performance.now() - started > 1200) {
+                    this._scrollSettleRaf = null;
+                    callback();
+                    return;
+                }
+                this._scrollSettleRaf = requestAnimationFrame(tick);
+            };
+            this._scrollSettleRaf = requestAnimationFrame(tick);
+        },
+
         onScroll() {
             const acts = Array.from(document.querySelectorAll("[data-px-act]"));
             if (acts.length < 5) {
                 return;
             }
             const mid = window.scrollY + window.innerHeight * 0.5;
-            const tops = acts.map((el) => el.getBoundingClientRect().top + window.scrollY);
+            const centers = acts.map((el) => {
+                const r = el.getBoundingClientRect();
+                return r.top + window.scrollY + r.height * 0.5;
+            });
             let current = 0;
             for (let k = 0; k < 4; k++) {
-                if (mid >= tops[k + 1]) {
+                if (mid >= centers[k + 1]) {
                     current = k + 1;
                 }
             }
             this.activeAct = current;
-            this._apt = Math.max(
-                0,
-                Math.min(
-                    4,
-                    current < 4 ? current + (mid - tops[current]) / Math.max(1, tops[current + 1] - tops[current]) : 4
-                )
-            );
+            if (mid <= centers[0]) {
+                this._apt = 0;
+            } else if (mid >= centers[4]) {
+                this._apt = 4;
+            } else {
+                const span = Math.max(1, centers[current + 1] - centers[current]);
+                this._apt = Math.max(0, Math.min(4, current + (mid - centers[current]) / span));
+            }
             const lastBottom = acts[4].getBoundingClientRect().bottom + window.scrollY;
             const dist = lastBottom - window.scrollY - window.innerHeight * 0.15;
             this.bombFade = Math.max(0, Math.min(1, dist / (window.innerHeight * 0.6)));
 
             const stage = document.querySelector(".px-stage");
-            if (stage) {
+            if (stage && !this._manualInspect) {
                 const rect = stage.getBoundingClientRect();
                 const vh = window.innerHeight;
                 if (rect.top < vh * 0.85 && rect.bottom > vh * 0.15) {
@@ -420,10 +551,141 @@ document.addEventListener("alpine:init", () => {
                     const targetIdx = Math.floor(progress * 4);
                     if (targetIdx !== this._lastScrollIdx) {
                         this._lastScrollIdx = targetIdx;
-                        this.pick(targetIdx);
+                        this.go(targetIdx, { trackHistory: false });
                     }
                 }
             }
+            this._scheduleSectionStepCheck();
+        },
+
+        _syncStepState() {
+            if (!this._stepNav) {
+                this.stepDepth = 0;
+                this.backLabel = "";
+                this.hasSameOriginBack = false;
+                return;
+            }
+            this.stepDepth = this._stepNav.depth;
+            this.hasSameOriginBack = this._stepNav.hasSameOriginHistory();
+            const top = this._stepNav.peek();
+            if (top) {
+                this.backLabel = top.label;
+            } else if (this.currentSection !== "hero") {
+                this.backLabel = "Hero";
+            } else if (this.hasSameOriginBack) {
+                this.backLabel = "Previous page";
+            } else {
+                this.backLabel = "";
+            }
+        },
+
+        _detectVisibleSection() {
+            if (this.tzOpen) {
+                return "tz";
+            }
+            const mid = window.scrollY + window.innerHeight * 0.45;
+            const howEl = document.getElementById("how-to-play");
+            if (howEl && mid >= howEl.getBoundingClientRect().top + window.scrollY) {
+                return "how-to-play";
+            }
+            const inspectEl = document.getElementById("role-inspection");
+            if (inspectEl && mid >= inspectEl.getBoundingClientRect().top + window.scrollY) {
+                return "role-inspection";
+            }
+            const secNames = ["hero", "role-hacker", "role-analyst", "role-agent", "role-coordinator"];
+            return secNames[Math.max(0, Math.min(4, this.activeAct))] || "hero";
+        },
+
+        _scheduleSectionStepCheck() {
+            if (this._restoringScroll || (this._stepNav && this._stepNav.isRestoring())) {
+                return;
+            }
+            if (this._sectionTimer) {
+                clearTimeout(this._sectionTimer);
+            }
+            this._sectionTimer = setTimeout(() => {
+                if (this._restoringScroll || (this._stepNav && this._stepNav.isRestoring())) {
+                    this._syncStepState();
+                    return;
+                }
+                const nextSec = this._detectVisibleSection();
+                const prevSec = this.currentSection;
+                if (!nextSec || nextSec === prevSec || nextSec === "tz") {
+                    this._syncStepState();
+                    return;
+                }
+                if (this._stepNav) {
+                    const trimmed = this._stepNav.popIf(
+                        (top) => top && top.id === "section" && top.previousState && top.previousState.sectionId === nextSec
+                    );
+                    if (!trimmed) {
+                        this._stepNav.push({
+                            id: "section",
+                            label: SECTION_LABELS[prevSec] || "Previous section",
+                            dedupeKey: `section:${prevSec}->${nextSec}`,
+                            previousState: { sectionId: prevSec },
+                            hash: nextSec === "hero" ? "" : `#${nextSec}`,
+                            previousHash: prevSec === "hero" ? "" : `#${prevSec}`,
+                            focusTarget: `#${prevSec}`,
+                            restore: (prev) => this._scrollToSection(prev && prev.sectionId ? prev.sectionId : "hero"),
+                        });
+                    }
+                }
+                this.currentSection = nextSec;
+                this._syncStepState();
+            }, 160);
+        },
+
+        _scrollToSection(sectionId) {
+            if (this._sectionTimer) {
+                clearTimeout(this._sectionTimer);
+                this._sectionTimer = null;
+            }
+            const targetId = sectionId || "hero";
+            this._restoringScroll = true;
+            this.currentSection = targetId;
+            if (targetId === "hero") {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+                const el = document.getElementById(targetId);
+                if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            }
+            this._waitForScrollSettle(() => {
+                this._restoringScroll = false;
+                this.currentSection = this._detectVisibleSection();
+                this._syncStepState();
+            });
+        },
+
+        stepBack() {
+            if (this._sectionTimer) {
+                clearTimeout(this._sectionTimer);
+                this._sectionTimer = null;
+            }
+            if (!this._stepNav) {
+                if (this.tzOpen) {
+                    this.closeExperiment();
+                } else {
+                    this._scrollToSection("hero");
+                }
+                return;
+            }
+            this._stepNav.back({
+                fallback: () => {
+                    if (this.tzOpen) {
+                        this.closeExperiment();
+                        return;
+                    }
+                    if (this.currentSection !== "hero") {
+                        this._scrollToSection("hero");
+                        return;
+                    }
+                    this._scrollToSection("how-to-play");
+                },
+            });
+            this._syncStepState();
         },
 
         showOrbToast(msg) {
@@ -1124,13 +1386,13 @@ document.addEventListener("alpine:init", () => {
             );
             modelRoot.add(dust);
 
-            // 5-Act Scroll Poses: Overview -> Hacker -> Analyst -> Agent -> Talk Together
+            // 5-Act Scroll Poses: Overview -> Hacker -> Analyst -> Agent -> Coordinator
             const POSE = [
-                [10.2, 0.3, 1.05, -0.52, 0.38, 10.2],
-                [-3.2, 0.2, 1.15, 0.15, 0.32, 9.2],
-                [3.2, 0.2, 1.15, -1.57, 0.32, 9.2],
-                [-3.2, 0.2, 1.15, -3.14, 0.32, 9.2],
-                [0, 1.6, 1.05, -6.283, 0.52, 11.0],
+                [2.1, 0.25, 0.98, -0.52, 0.36, 11.8],
+                [-1.85, 0.32, 0.96, 0.15, 0.32, 12.2],
+                [2.15, 0.42, 0.92, -1.57, 0.32, 12.4],
+                [-1.9, 0.32, 0.94, -3.14, 0.32, 12.2],
+                [2.15, 0.40, 0.94, -4.712, 0.34, 12.2],
             ];
 
             let drag = 0;
@@ -1157,7 +1419,7 @@ document.addEventListener("alpine:init", () => {
             const ui = (e) =>
                 e.target &&
                 e.target.closest &&
-                e.target.closest(".px-actin, .px-top, button, input, select, a, .px-tab, .px-prog, .px-intro, .px-orb-toast");
+                e.target.closest(".px-actin, .px-top, .px-hud-nav-wrap, .px-hud-cta, button, input, select, a, .px-tab, .px-prog, .px-intro, .px-orb-toast");
 
             const onDown = (e) => {
                 if (e.pointerType === "touch" || ui(e) || (this.bombFade ?? 1) < 0.15) {
@@ -1242,10 +1504,15 @@ document.addEventListener("alpine:init", () => {
                 const e = f * f * (3 - 2 * f);
                 const Lp = (k) => POSE[i0][k] + (POSE[i0 + 1][k] - POSE[i0][k]) * e;
 
-                const isMobile = W < 768;
-                const xs = isMobile ? 0 : Math.min(1, W / H / 1.5);
-                const yOff = isMobile ? -0.55 : 0;
-                const sMul = isMobile ? 0.44 : 0.62;
+                const isStacked = W < 860;
+                const aspect = W / Math.max(1, H);
+                const xs = isStacked ? 0 : Math.min(1.12, aspect / 1.6);
+                const yOff = isStacked ? -0.55 : 0;
+                const sMul = isStacked
+                    ? 0.43
+                    : W < 1024
+                      ? 0.46
+                      : Math.min(0.56, 0.46 + (W - 1024) * 0.00024);
                 world.position.set(Lp(0) * xs, Lp(1) + yOff + Math.sin(t * 1.1) * 0.06, 0);
                 world.scale.setScalar(Lp(2) * sMul);
 
@@ -1265,7 +1532,7 @@ document.addEventListener("alpine:init", () => {
                 smy += (this.my - smy) * 0.08;
                 world.rotation.y = Lp(3) + smx * 0.45 + UX + t * 0.08;
                 world.rotation.x = Lp(4) + smy * 0.25 + UY;
-                cam.position.z = Lp(5) + (isMobile ? 2.2 : 0);
+                cam.position.z = Lp(5) + (isStacked ? 2.2 : 0);
 
                 // Animate Split-Prism Core, Rings & Dust
                 core.rotation.y = t * 0.7;
@@ -1279,7 +1546,7 @@ document.addEventListener("alpine:init", () => {
 
                 // Animate Realistic Articulated Human Players & Role Props
                 const speakerIdx = Math.floor(t / 3.0) % 4;
-                const focusRoleIdx = this.activeAct === 1 ? 0 : this.activeAct === 2 ? 1 : this.activeAct === 3 ? 2 : -1;
+                const focusRoleIdx = this.activeAct >= 1 && this.activeAct <= 4 ? this.activeAct - 1 : -1;
 
                 animPlayers.forEach((pl, i) => {
                     const h = pl.human;
@@ -1343,7 +1610,7 @@ document.addEventListener("alpine:init", () => {
                     pk.orb.position.copy(pk.curve.getPoint(u));
                 });
 
-                el.style.opacity = String((this.bombFade ?? 1) * (W / H < 0.9 ? 0.45 : 1));
+                el.style.opacity = String((this.bombFade ?? 1) * (isStacked || W / Math.max(1, H) < 0.9 ? 0.45 : 1));
                 r.render(sc, cam);
             };
             loop();
@@ -1355,6 +1622,33 @@ document.addEventListener("alpine:init", () => {
             }
             if (this._tzInterval) {
                 clearInterval(this._tzInterval);
+            }
+            if (this._carouselInterval) {
+                clearInterval(this._carouselInterval);
+            }
+            if (this._sectionTimer) {
+                clearTimeout(this._sectionTimer);
+            }
+            if (this._scrollSettleRaf) {
+                cancelAnimationFrame(this._scrollSettleRaf);
+            }
+            if (this._stepUnsub) {
+                this._stepUnsub();
+            }
+            if (this._detachKeys) {
+                this._detachKeys();
+            }
+            if (this._readyHandler) {
+                window.removeEventListener("ht:stepnav-ready", this._readyHandler);
+            }
+            if (this._pageshowHandler) {
+                window.removeEventListener("pageshow", this._pageshowHandler);
+            }
+            if (this._scrollHandler) {
+                window.removeEventListener("scroll", this._scrollHandler);
+            }
+            if (this._onEscapeKey) {
+                window.removeEventListener("keydown", this._onEscapeKey);
             }
         },
 
@@ -1386,10 +1680,25 @@ document.addEventListener("alpine:init", () => {
         },
 
         runExperimentDiag() {
+            const wasDiag = this.tzDiagDone;
             if (this.tzState === "idle") {
                 this.startExperiment();
             }
             this.tzDiagDone = true;
+            if (!wasDiag && this._stepNav) {
+                this._stepNav.push({
+                    id: "experiment-diag",
+                    label: "Experiment Setup",
+                    dedupeKey: "experiment:diag",
+                    previousState: { tzDiagDone: false },
+                    hash: "#tz",
+                    previousHash: "#tz",
+                    focusTarget: "#px-tz-diag-btn",
+                    restore: () => {
+                        this.tzDiagDone = false;
+                    },
+                });
+            }
         },
 
         startExperiment() {
@@ -1462,6 +1771,35 @@ document.addEventListener("alpine:init", () => {
         },
 
         scrollToExperiment() {
+            if (this._sectionTimer) {
+                clearTimeout(this._sectionTimer);
+                this._sectionTimer = null;
+            }
+            const prevScrollY = window.scrollY;
+            const prevSection = this.currentSection || "hero";
+            if (!this.tzOpen && this._stepNav) {
+                this._stepNav.push({
+                    id: "experiment",
+                    label: SECTION_LABELS[prevSection] || "Back",
+                    dedupeKey: "experiment:open",
+                    previousState: { scrollY: prevScrollY, sectionId: prevSection },
+                    hash: "#tz",
+                    previousHash: prevSection === "hero" ? "" : `#${prevSection}`,
+                    focusTarget: "#px-try-alone-btn",
+                    restore: (prev) => {
+                        this.closeExperiment();
+                        this._restoringScroll = true;
+                        this.currentSection = (prev && prev.sectionId) || "hero";
+                        window.scrollTo({ top: prev && Number.isFinite(prev.scrollY) ? prev.scrollY : 0, behavior: "smooth" });
+                        this._waitForScrollSettle(() => {
+                            this._restoringScroll = false;
+                            this.currentSection = this._detectVisibleSection();
+                            this._syncStepState();
+                        });
+                    },
+                });
+            }
+            this._restoringScroll = true;
             this.tzOpen = true;
             this.resetExperiment();
             this.$nextTick(() => {
@@ -1469,6 +1807,10 @@ document.addEventListener("alpine:init", () => {
                 if (el) {
                     el.scrollIntoView({ behavior: "smooth", block: "center" });
                 }
+                this._waitForScrollSettle(() => {
+                    this._restoringScroll = false;
+                    this._syncStepState();
+                });
             });
         },
 
@@ -1518,20 +1860,45 @@ document.addEventListener("alpine:init", () => {
             }));
         },
 
-        go(n) {
+        go(n, opts = {}) {
             const k = ((n % 4) + 4) % 4;
+            const prevIdx = this.idx;
+            const trackHistory = opts.trackHistory !== undefined ? Boolean(opts.trackHistory) : true;
+            if (trackHistory && k !== prevIdx) {
+                this._manualInspect = true;
+                if (this._carouselInterval) {
+                    clearInterval(this._carouselInterval);
+                    this._carouselInterval = null;
+                }
+                if (this._stepNav) {
+                    this._stepNav.push({
+                        id: "role-inspect",
+                        label: `${ROLE_CARDS[prevIdx].name} Card`,
+                        dedupeKey: `role-inspect:${prevIdx}->${k}`,
+                        previousState: { idx: prevIdx },
+                        hash: "#role-inspection",
+                        previousHash: "#role-inspection",
+                        focusTarget: opts.focusTarget || `[data-role-card="${prevIdx}"]`,
+                        restore: (prev) => {
+                            if (prev && Number.isInteger(prev.idx)) {
+                                this.idx = prev.idx;
+                            }
+                        },
+                    });
+                }
+            }
             this.idx = k;
             if (!this.seen.includes(k)) {
                 this.seen = [...this.seen, k];
             }
         },
 
-        prev() {
-            this.go(this.idx - 1);
+        prev(opts = {}) {
+            this.go(this.idx - 1, opts);
         },
 
-        next() {
-            this.go(this.idx + 1);
+        next(opts = {}) {
+            this.go(this.idx + 1, opts);
         },
 
         onMouseMove(event) {

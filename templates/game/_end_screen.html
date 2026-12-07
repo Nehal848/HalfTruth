@@ -6,91 +6,129 @@
         class="fixed inset-0 z-50 bg-neutral-950/85 backdrop-blur-sm flex items-center justify-center p-4"
     >
         <div
-            class="w-full max-w-xl px-card space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
-            :style="$store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f'"
+            class="w-full max-w-2xl px-card space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto"
+            :class="$store.ht.isEducation ? 'atlas-paper' : ''"
+            :style="$store.ht.isEducation ? '' : ($store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f')"
         >
-            <div class="space-y-2 text-center">
-                <p class="text-xs uppercase tracking-widest text-neutral-400">
-                    Room {{ game_session.room_code }} // <span x-text="$store.ht.state?.puzzles?.quiz ? ($store.ht.state.puzzles.quiz.topic + ' Quiz Complete') : 'Mission Complete'"></span>
-                </p>
-                <h2
-                    id="ht-end-title"
-                    class="text-4xl font-extrabold tracking-widest"
-                    :class="$store.ht.result === 'WON' ? 'text-emerald-400' : 'text-rose-400'"
-                    x-text="$store.ht.result"
-                ></h2>
-                <p
-                    class="text-sm text-neutral-300"
-                    x-text="$store.ht.endReasonText"
-                ></p>
-            </div>
+            <!-- Classic End Header -->
+            <template x-if="!$store.ht.isEducation">
+                <div class="space-y-2 text-center">
+                    <p class="text-xs uppercase tracking-widest text-neutral-400">
+                        Room {{ game_session.room_code }} // Mission Complete
+                    </p>
+                    <h2
+                        id="ht-end-title"
+                        class="text-4xl font-extrabold tracking-widest"
+                        :class="$store.ht.result === 'WON' ? 'text-emerald-400' : 'text-rose-400'"
+                        x-text="$store.ht.result"
+                    ></h2>
+                    <p class="text-sm text-neutral-300" x-text="$store.ht.endReasonText"></p>
+                </div>
+            </template>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs">
-                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
-                    <span class="block text-neutral-500 uppercase mb-1">Time Taken</span>
+            <!-- Education "Your Atlas" Header -->
+            <template x-if="$store.ht.isEducation">
+                <div class="space-y-2 text-center border-b border-slate-300 pb-4">
+                    <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
+                        YOUR ATLAS &middot; <span x-text="($store.ht.quiz?.atlas?.setting || $store.ht.quiz?.topic)"></span> &middot; Room {{ game_session.room_code }}
+                    </p>
+                    <h2
+                        id="ht-end-title"
+                        class="atlas-serif text-3xl sm:text-4xl font-extrabold"
+                        :class="$store.ht.result === 'WON' ? 'text-teal-800' : 'text-rose-700'"
+                        x-text="$store.ht.result === 'WON' ? 'Expedition Complete' : 'Archive Gate Locked'"
+                    ></h2>
+                    <p class="text-sm text-slate-700" x-text="$store.ht.endReasonText"></p>
+                </div>
+            </template>
+
+            <!-- Summary Metrics -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-[#1c2033]' : 'bg-neutral-950 border-neutral-800 text-neutral-100'">
+                    <span class="block text-[10px] uppercase mb-1 opacity-70">Time Used</span>
                     <span
-                        class="text-base font-bold text-neutral-100"
+                        class="text-base font-bold"
                         x-text="$htFormatTime(Math.max(0, $store.ht.durationMs - $store.ht.remainingMs))"
                     ></span>
                 </div>
-                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
-                    <span class="block text-neutral-500 uppercase mb-1">Strikes</span>
+                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-[#1c2033]' : 'bg-neutral-950 border-neutral-800 text-amber-300'">
+                    <span class="block text-[10px] uppercase mb-1 opacity-70" x-text="$store.ht.isEducation ? 'Slips' : 'Strikes'"></span>
                     <span
-                        class="text-base font-bold text-amber-300"
+                        class="text-base font-bold"
                         x-text="$store.ht.strikes + ' / ' + $store.ht.maxStrikes"
                     ></span>
                 </div>
-                <div class="bg-neutral-950 border border-neutral-800 rounded p-3">
-                    <span class="block text-neutral-500 uppercase mb-1" x-text="$store.ht.state?.puzzles?.quiz ? 'Quiz Rounds' : 'Modules'">Modules</span>
+                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-teal-800' : 'bg-neutral-950 border-neutral-800 text-emerald-300'">
+                    <span class="block text-[10px] uppercase mb-1 opacity-70" x-text="$store.ht.isEducation ? 'Gates' : 'Modules'"></span>
                     <span
-                        class="text-base font-bold text-emerald-300"
+                        class="text-base font-bold"
                         x-text="$store.ht.progress.solved + ' / ' + $store.ht.progress.required"
                     ></span>
                 </div>
+                <template x-if="$store.ht.isEducation">
+                    <div class="rounded-xl border border-amber-400/60 bg-amber-100/75 text-[#1c2033] p-3">
+                        <span class="block text-[10px] uppercase mb-1 opacity-75">Knowledge Score</span>
+                        <span class="text-base font-extrabold" x-text="($store.ht.quiz?.knowledge_score || 0) + ' pts'"></span>
+                    </div>
+                </template>
             </div>
 
-            <template x-if="$store.ht.state?.puzzles?.quiz">
+            <!-- Your Atlas: Concept Cards Grid (Education Mode) -->
+            <template x-if="$store.ht.isEducation">
                 <div class="space-y-3 text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-cyan-950/35 border border-cyan-500/40 rounded-lg px-3 py-2">
-                        <span class="font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                            Quiz Score:
-                            <span class="text-white" x-text="Math.round((($store.ht.state.puzzles.quiz.correct_count || 0) / Math.max(1, $store.ht.state.puzzles.quiz.rounds || 1)) * 100) + '% (' + ($store.ht.state.puzzles.quiz.correct_count || 0) + '/' + ($store.ht.state.puzzles.quiz.rounds || 1) + ')'"></span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-600/35 bg-teal-50 px-3.5 py-2.5 text-[#1c2033]">
+                        <span class="font-mono uppercase tracking-wider font-bold text-teal-900">
+                            Pass Mark Score:
+                            <span x-text="Math.round((($store.ht.quiz.correct_count || 0) / Math.max(1, $store.ht.quiz.rounds || 1)) * 100) + '% (' + ($store.ht.quiz.correct_count || 0) + '/' + ($store.ht.quiz.rounds || 1) + ')'"></span>
                         </span>
-                        <template x-if="($store.ht.state?.theme_pack?.concept_tags || []).length > 0">
-                            <span class="text-[11px] text-cyan-200/80" x-text="'Concepts: ' + $store.ht.state.theme_pack.concept_tags.join(' · ')"></span>
+                        <template x-if="($store.ht.quiz.strong_hints_used || 0) > 0">
+                            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-200 text-amber-950 font-semibold" x-text="'Strong hints used: ' + $store.ht.quiz.strong_hints_used"></span>
                         </template>
                     </div>
-                    <template x-if="($store.ht.state.puzzles.quiz.history || []).length > 0">
-                        <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
-                            <template x-for="(item, idx) in $store.ht.state.puzzles.quiz.history" :key="idx">
-                                <div class="rounded border p-2.5 space-y-1" :class="item.correct ? 'border-emerald-700/60 bg-emerald-950/25' : 'border-rose-700/60 bg-rose-950/25'">
-                                    <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
-                                        <span class="font-bold" :class="item.correct ? 'text-emerald-300' : 'text-rose-300'" x-text="'Q' + item.round + ' · ' + (item.correct ? 'CORRECT' : 'WRONG')"></span>
-                                        <span class="text-neutral-300 truncate" x-text="'Chosen: ' + item.chosen"></span>
+
+                    <template x-if="($store.ht.quiz.concept_cards || []).length > 0">
+                        <div class="space-y-2">
+                            <h3 class="atlas-serif text-base font-bold text-[#1c2033]">Concept Cards Collected</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                                <template x-for="(card, idx) in $store.ht.quiz.concept_cards" :key="idx">
+                                    <div
+                                        class="p-3 space-y-1.5"
+                                        :class="card.collected ? 'atlas-concept-collected' : 'atlas-concept-missed'"
+                                    >
+                                        <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase">
+                                            <span class="font-bold" :class="card.collected ? 'text-teal-800' : 'text-rose-300'" x-text="'Gate ' + card.round + ' · ' + (card.collected ? 'Collected' : 'Missed')"></span>
+                                            <span class="opacity-70" x-text="card.format"></span>
+                                        </div>
+                                        <h4 class="atlas-serif text-sm font-bold" x-text="card.title"></h4>
+                                        <p class="text-[11px] font-semibold" x-text="'Answer: ' + card.right_answer"></p>
+                                        <p class="text-[11px] leading-snug opacity-85" x-text="card.recap || card.one_line"></p>
                                     </div>
-                                    <p class="text-neutral-200 font-medium" x-text="item.q"></p>
-                                    <template x-if="item.exp">
-                                        <p class="text-neutral-400 leading-snug" x-text="item.exp"></p>
-                                    </template>
-                                </div>
-                            </template>
+                                </template>
+                            </div>
                         </div>
+                    </template>
+
+                    <template x-if="$store.ht.quiz?.atlas?.topic_id === 'custom'">
+                        <p class="text-[11px] italic text-slate-600 text-center">
+                            Custom topic cards may be AI-generated &mdash; double-check facts before using as study notes.
+                        </p>
                     </template>
                 </div>
             </template>
 
-            <div class="flex flex-col sm:flex-row gap-3">
+            <div class="flex flex-col sm:flex-row gap-3 pt-1">
                 <a
-                    href="/"
-                    class="flex-1 text-center py-2.5 px-4 rounded bg-emerald-600 hover:bg-emerald-500 text-neutral-950 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                    href="{% url 'mission_select' %}"
+                    class="flex-1 text-center py-2.5 px-4 rounded-xl bg-[#2fd3c0] hover:bg-teal-300 text-[#0e1330] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-teal-300"
                 >
-                    Back to Home
+                    Play Again
                 </a>
                 <a
                     href="/replay/{{ game_session.room_code }}/"
-                    class="flex-1 text-center py-2.5 px-4 rounded bg-sky-600 hover:bg-sky-500 text-neutral-950 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                    class="flex-1 text-center py-2.5 px-4 rounded-xl border border-slate-500/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    :class="$store.ht.isEducation ? 'bg-[#1c2033] text-[#f4efe2] hover:bg-slate-800' : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-100'"
                 >
-                    View replay
+                    View Replay
                 </a>
             </div>
         </div>

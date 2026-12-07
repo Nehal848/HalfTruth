@@ -1,4 +1,4 @@
-"""Sequential item schedule controller for Education Mode."""
+"""Sequential item schedule controller for Education Expedition Mode."""
 
 from __future__ import annotations
 
@@ -6,16 +6,42 @@ from typing import Any
 
 from django.conf import settings
 
+from apps.game.education_rounds import FORMAT_MULTIPLIERS
+
 
 def build_schedule(rounds: int) -> list[str]:
-    """Return the Education quiz-only round schedule: quiz:0 .. quiz:(rounds-1)."""
+    """Return the Education expedition schedule: quiz:0 .. quiz:(rounds-1)."""
     return [f"quiz:{i}" for i in range(rounds)]
 
 
-def build_sequence_state(rounds: int, difficulty: str = "normal", now_ms: int = 0) -> dict[str, Any]:
-    """Initialize the sequential controller state for an Education quiz match."""
+def _gate_budget_seconds(
+    card: dict[str, Any] | None,
+    *,
+    difficulty: str = "normal",
+    relaxed: bool = False,
+) -> int:
+    base_s = int(settings.HT_QUIZ_BUDGET.get(difficulty, 60))
+    fmt = str((card or {}).get("format") or "split_question")
+    mult = float(FORMAT_MULTIPLIERS.get(fmt, 1.0))
+    if card and card.get("is_final_gate"):
+        mult *= 1.25
+    if relaxed:
+        mult *= 2.0
+    return max(20, int(round(base_s * mult)))
+
+
+def build_sequence_state(
+    rounds: int,
+    difficulty: str = "normal",
+    now_ms: int = 0,
+    *,
+    cards: list[dict[str, Any]] | None = None,
+    relaxed: bool = False,
+) -> dict[str, Any]:
+    """Initialize the sequential controller state for an Education match."""
     schedule = build_schedule(rounds)
-    budget_s = int(settings.HT_QUIZ_BUDGET.get(difficulty, 60))
+    first_card = cards[0] if cards and len(cards) > 0 else None
+    budget_s = _gate_budget_seconds(first_card, difficulty=difficulty, relaxed=relaxed)
     return {
         "schedule": schedule,
         "index": 0,
@@ -25,7 +51,7 @@ def build_sequence_state(rounds: int, difficulty: str = "normal", now_ms: int = 
 
 
 def active_item(state: dict[str, Any]) -> str | None:
-    """Return the currently active item key (e.g. 'wires', 'quiz:0', 'otp') or None."""
+    """Return the currently active item key (e.g. 'quiz:0') or None."""
     seq = state.get("sequence")
     if not isinstance(seq, dict):
         return None
@@ -66,9 +92,22 @@ def advance_sequence(
         quiz["current_round"] = round_idx
         quiz["wrong_in_round"] = 0
         quiz["eliminated_options"] = []
+        quiz["locked_pairs"] = {}
+        quiz["pair_tries_left"] = 3
+        quiz["chain_right_count"] = None
         quiz["hint_used_round"] = False
+        quiz["hint_level_round"] = 0
+        quiz["unlocked_hints_round"] = []
         quiz["review_used_round"] = False
-        budget_s = int(settings.HT_QUIZ_BUDGET.get(difficulty, 60))
+        quiz["double_down_round"] = False
+        quiz["beat"] = "briefing"
+        cards = quiz.get("secrets", {}).get("questions", [])
+        next_card = cards[round_idx] if 0 <= round_idx < len(cards) else None
+        budget_s = _gate_budget_seconds(
+            next_card,
+            difficulty=difficulty,
+            relaxed=bool(quiz.get("relaxed", False)),
+        )
         seq["round_expires_at_ms"] = now_ms + budget_s * 1000
     else:
         seq["round_expires_at_ms"] = None

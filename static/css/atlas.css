@@ -1,0 +1,144 @@
+/* HalfTruth Atlas Expedition Visual Identity (Education Mode only, CSP-safe) */
+
+.px-body[data-mission="education"] {
+  --c: #2fd3c0;
+  --atlas-bg: #0e1330;
+  --atlas-paper: #f4efe2;
+  --atlas-ink: #1c2033;
+  --atlas-teal: #2fd3c0;
+  --atlas-gold: #f2b84b;
+  --atlas-coral: #ff6b6b;
+  --atlas-violet: #8f7cff;
+  --atlas-slate: #60a5fa;
+  background: radial-gradient(circle at 22% 14%, #1d2759 0%, #0e1330 62%, #090d24 100%) !important;
+  color: #f4efe2;
+}
+
+.px-body[data-mission="education"] .px-aur {
+  opacity: 0.14;
+}
+
+.px-body[data-mission="education"] .px-a1 {
+  background: #2fd3c0 !important;
+}
+
+.px-body[data-mission="education"] .px-a2 {
+  background: #8f7cff !important;
+}
+
+/* Replace bunker scanlines with subtle coordinate star-map grid */
+.px-body[data-mission="education"]::before {
+  opacity: 0.24;
+  background-image:
+    linear-gradient(rgba(143, 124, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 211, 192, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.px-body[data-mission="education"] .px-card {
+  background: rgba(16, 23, 56, 0.88);
+  border: 1px solid rgba(47, 211, 192, 0.28);
+  border-radius: 16px;
+  box-shadow: 0 22px 48px -20px rgba(4, 7, 24, 0.85);
+}
+
+.px-body[data-mission="education"] .px-hud {
+  background: rgba(14, 19, 48, 0.92);
+  border: 1px solid rgba(242, 184, 75, 0.35);
+  border-radius: 16px;
+}
+
+/* Cream Expedition Paper Folio Card (Archive Desk, Briefing, Recap, Your Atlas) */
+.atlas-paper {
+  background: #f4efe2;
+  color: #1c2033;
+  border: 1px solid rgba(28, 32, 51, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -18px rgba(4, 7, 24, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.atlas-serif {
+  font-family: "Fraunces", "Georgia", "Cambria", "Times New Roman", serif;
+}
+
+.atlas-paper h1,
+.atlas-paper h2,
+.atlas-paper h3 {
+  font-family: "Fraunces", "Georgia", "Cambria", "Times New Roman", serif;
+  text-shadow: none !important;
+  color: #1c2033;
+}
+
+.atlas-paper .atlas-word-chip {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 2px 2px 2px 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.atlas-paper .atlas-word-chip.marked {
+  background: rgba(242, 184, 75, 0.42);
+  border-color: rgba(180, 120, 12, 0.5);
+  color: #1c2033;
+}
+
+.atlas-console-card {
+  background: rgba(18, 25, 62, 0.94);
+  border: 1px solid rgba(143, 124, 255, 0.35);
+  border-radius: 16px;
+}
+
+.atlas-briefing-card {
+  background: linear-gradient(135deg, #f4efe2 0%, #ebe3cf 100%);
+  color: #1c2033;
+  border: 2px solid #f2b84b;
+  border-radius: 16px;
+  box-shadow: 0 20px 44px -16px rgba(4, 7, 24, 0.75);
+}
+
+.atlas-recap-banner {
+  background: #f4efe2;
+  color: #1c2033;
+  border: 2px solid #2fd3c0;
+  border-radius: 16px;
+  box-shadow: 0 22px 48px -18px rgba(4, 7, 24, 0.8);
+  animation: atlas-slide-in 0.25s ease-out;
+}
+
+.atlas-recap-banner.missed {
+  border-color: #ff6b6b;
+}
+
+.atlas-concept-collected {
+  background: #f4efe2;
+  color: #1c2033;
+  border: 1.5px solid #2fd3c0;
+  border-radius: 16px;
+}
+
+.atlas-concept-missed {
+  background: rgba(28, 32, 51, 0.8);
+  color: #e2e8f0;
+  border: 1.5px solid rgba(255, 107, 107, 0.6);
+  border-radius: 16px;
+}
+
+@keyframes atlas-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-recap-banner {
+    animation: none;
+  }
+}

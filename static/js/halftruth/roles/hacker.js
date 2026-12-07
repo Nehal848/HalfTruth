@@ -107,6 +107,24 @@ export function registerHackerRole(Alpine) {
             await this.submit();
         },
 
+        async runHintLevel(level) {
+            const ht = Alpine.store("ht");
+            if (ht.controlsDisabled || this.isLocked || ht.isBusy("terminal_cmd")) {
+                return;
+            }
+            this.appendLine("cmd", `halftruth@node:~$ hint --level ${level}`);
+            try {
+                const fb = await ht.act("terminal_cmd", { cmd: "hint", level }, "terminal_cmd");
+                if (fb) {
+                    ht.playSuccess();
+                    const costNote = fb.hint_cost_s ? ` (-${fb.hint_cost_s}s, ${fb.hints_left} uses left)` : ` (${fb.hints_left} uses left)`;
+                    this.appendLine("out", `[HINT L${fb.level || level}] ${fb.clue}${costNote}`);
+                }
+            } catch (err) {
+                this.appendLine("err", `Error: ${err?.msg || "Hint failed."}`);
+            }
+        },
+
         async submit() {
             const ht = Alpine.store("ht");
             const cmd = this.input.trim().toLowerCase();

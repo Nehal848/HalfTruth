@@ -46,7 +46,12 @@ export class SoundManager {
         this.storage = storage || (typeof window !== "undefined" ? window.localStorage : null);
         this.ctx = null;
         this.unlocked = false;
+        this.educationMode = false;
         this.muted = this._loadMuted();
+    }
+
+    setEducationMode(enabled) {
+        this.educationMode = Boolean(enabled);
     }
 
     _loadMuted() {
@@ -114,20 +119,39 @@ export class SoundManager {
     }
 
     click() {
+        if (this.educationMode) {
+            this._tone(420, 0.035, "sine", 0.04);
+            return;
+        }
         this._tone(660, 0.04, "triangle", 0.05);
     }
 
     success() {
+        if (this.educationMode) {
+            this._tone(523.25, 0.16, "sine", 0.06, 0);
+            this._tone(659.25, 0.2, "sine", 0.06, 0.08);
+            this._tone(783.99, 0.26, "sine", 0.06, 0.16);
+            return;
+        }
         this._tone(523.25, 0.11, "sine", 0.08, 0);
         this._tone(783.99, 0.18, "sine", 0.09, 0.09);
     }
 
     strike() {
+        if (this.educationMode) {
+            this._tone(160, 0.18, "sine", 0.07, 0);
+            this._tone(130, 0.22, "sine", 0.05, 0.08);
+            return;
+        }
         this._tone(145, 0.22, "sawtooth", 0.1, 0);
         this._tone(110, 0.24, "sawtooth", 0.08, 0.11);
     }
 
     tick() {
+        if (this.educationMode) {
+            this._tone(540, 0.025, "sine", 0.022);
+            return;
+        }
         this._tone(880, 0.03, "square", 0.035);
     }
 
@@ -136,6 +160,9 @@ export class SoundManager {
             this._tone(523.25, 0.14, "sine", 0.09, 0);
             this._tone(659.25, 0.14, "sine", 0.09, 0.11);
             this._tone(783.99, 0.28, "sine", 0.1, 0.22);
+        } else if (this.educationMode) {
+            this._tone(293.66, 0.18, "sine", 0.06, 0);
+            this._tone(246.94, 0.24, "sine", 0.06, 0.16);
         } else {
             this._tone(311.13, 0.16, "sawtooth", 0.08, 0);
             this._tone(246.94, 0.16, "sawtooth", 0.08, 0.14);

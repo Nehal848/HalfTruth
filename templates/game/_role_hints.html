@@ -42,8 +42,8 @@
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
                 <div class="space-y-1.5">
-                    <li>You hold the <strong>Education Quiz clues</strong>. Run <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-cyan-300 font-mono">hint</code> in your terminal when your squad needs a nudge (costs time from the clock).</li>
-                    <li>Read the revealed clue aloud to help your <strong>Analyst</strong> (who sees the question) and <strong>Agent</strong> (who sees the options).</li>
+                    <li><strong>Decoder Bench:</strong> Unlock the 3-level Hint Ladder (<code class="px-1 py-0.5 rounded bg-neutral-900 text-cyan-300 font-mono">L1 Nudge</code>, <code class="font-mono">L2 Narrow</code>, <code class="font-mono">L3 Strong</code>) and read your Decoder Data Card aloud.</li>
+                    <li>In formats like <strong>Half-Truth Detector</strong>, <strong>Decode the Term</strong>, and <strong>Order the Chain</strong>, the squad cannot solve without your half.</li>
                 </div>
             </template>
         </ol>
@@ -58,8 +58,8 @@
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
                 <div class="space-y-1.5">
-                    <li>You hold the <strong>Quiz Question</strong> and the <strong>Topic Glossary</strong> &mdash; you cannot see the A&ndash;D options.</li>
-                    <li>Read each question aloud, discuss it with your <strong>Hacker</strong> (clues) and <strong>Agent</strong> (options), and guide the Agent to the right answer.</li>
+                    <li><strong>Archive Desk:</strong> You hold the cream folio card (stems, first claim halves, rules, or terms) &amp; Topic Glossary &mdash; tap words to highlight while reading aloud.</li>
+                    <li>Share what your card says cleanly so the <strong>Decoder Bench</strong> and <strong>Gate Console</strong> can combine all halves.</li>
                 </div>
             </template>
         </ol>
@@ -74,8 +74,8 @@
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
                 <div class="space-y-1.5">
-                    <li>You hold the <strong>Answer Options (A&ndash;D)</strong> for each round &mdash; you cannot see the question or clue.</li>
-                    <li>Listen to your <strong>Analyst</strong> (question) and <strong>Hacker</strong> (clue), discuss the concept, then tap the matching option.</li>
+                    <li><strong>Gate Console:</strong> Your mechanism adapts per format (Verdicts, Term Decoder, Odd One Out, Match Pairs, Order Chain).</li>
+                    <li>Listen to your <strong>Archive Desk</strong> and <strong>Decoder Bench</strong> before pressing <strong>Commit Answer</strong> (and toggle <strong>Double Down</strong> only when sure!).</li>
                 </div>
             </template>
         </ol>

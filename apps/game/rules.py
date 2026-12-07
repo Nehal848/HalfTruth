@@ -4,6 +4,8 @@ import copy
 import secrets
 from typing import Any
 
+from django.conf import settings
+
 import apps.game.puzzles  # noqa: F401  # ensure built-in puzzles are registered
 from apps.game import environment
 from apps.game.puzzles import registry
@@ -14,6 +16,7 @@ from apps.game.puzzles.base import (
     RuleError,
     UnknownAction,
 )
+from apps.game.sequence import active_item, advance_sequence
 
 __all__ = [
     "ActionContext",
@@ -28,8 +31,10 @@ __all__ = [
     "validate_payload",
 ]
 
-COORDINATOR_ACTIONS = frozenset({"set_power", "toggle_vent", "override"})
-FOUR_P_ONLY_ACTIONS = frozenset({"set_power", "toggle_vent", "override", "enter_auth"})
+COORDINATOR_ACTIONS = frozenset({"set_power", "toggle_vent", "override", "review_token"})
+FOUR_P_ONLY_ACTIONS = frozenset(
+    {"set_power", "toggle_vent", "override", "enter_auth", "review_token"}
+)
 
 
 def _resolve_ctx(state: dict[str, Any], ctx: ActionContext | None) -> ActionContext:
@@ -180,7 +185,7 @@ def validate_payload(
             raise InvalidPayload("'vent' must be 1, 2, or 3.")
         return
 
-    if action == "override":
+    if action in ("override", "review_token"):
         if not isinstance(payload, dict):
             raise InvalidPayload("Payload must be a JSON object.")
         return
@@ -214,7 +219,9 @@ def apply(
             return environment.set_power(state, payload["comms"], config, resolved.now_ms)
         if action == "toggle_vent":
             return environment.toggle_vent(state, payload["vent"], config, resolved.now_ms)
-        return environment.override(state, config, resolved.now_ms)
+        if action == "override":
+            return environment.override(state, config, resolved.now_ms)
+        return _apply_review_token(state, resolved)
 
     # 2. Player actions via puzzle registry
     puzzle = registry.get_for_action(action)
@@ -242,6 +249,17 @@ def apply(
             )
 
     puzzle.validate_payload(action, payload, ctx=resolved)
+
+    # Sequential Education schedule check
+    if "sequence" in state and action != "terminal_cmd":
+        cur_item = active_item(state)
+        if action == "cut_wire" and cur_item != "wires":
+            raise RuleError("That isn't open yet.", code="module_locked")
+        if action in ("enter_otp", "enter_auth") and cur_item != "otp":
+            raise RuleError("That isn't open yet.", code="module_locked")
+        if action == "answer_quiz" and not (cur_item and cur_item.startswith("quiz:")):
+            raise RuleError("There's no question right now.", code="quiz_not_active")
+
     _check_4p_gate(role, action, payload, state, resolved)
 
     new_state = copy.deepcopy(state)
@@ -256,19 +274,38 @@ def apply(
             new_state["revealed"]["hacker"]["feed"] = True
             header = new_state["puzzles"]["otp"]["hidden"]["hacker"]["header"]
             feedback = {"cmd": "scan", "header": header}
-        elif cmd == "clue":
+        elif cmd in ("hint", "clue"):
             quiz_pstate = new_state["puzzles"].get("quiz")
-            if quiz_pstate:
-                qs = quiz_pstate.get("secrets", {}).get("questions", [])
-                idx = int(quiz_pstate.get("current_round", 0))
-                clue_text = qs[idx]["c"] if 0 <= idx < len(qs) else "All quiz rounds solved."
-                feedback = {"cmd": "clue", "clue": clue_text}
-            else:
-                feedback = {"cmd": "clue", "clue": "Clue feed is only active in Education Mode."}
+            cur_item = active_item(new_state) if "sequence" in new_state else "quiz:0"
+            if not quiz_pstate or not (cur_item and cur_item.startswith("quiz:")):
+                raise RuleError("Nothing to hint right now.", code="hint_not_needed")
+            qs = quiz_pstate.get("secrets", {}).get("questions", [])
+            idx = int(quiz_pstate.get("current_round", 0))
+            if not (0 <= idx < len(qs)):
+                raise RuleError("Nothing to hint right now.", code="hint_not_needed")
+
+            edu_meta = new_state.setdefault("education_meta", {})
+            already_used = bool(quiz_pstate.get("hint_used_round", False))
+            hint_cost_s = 0
+            if not already_used:
+                hints_left = int(edu_meta.get("hints_left", 0))
+                if hints_left <= 0:
+                    raise RuleError("No hints left.", code="no_hints_left")
+                edu_meta["hints_left"] = hints_left - 1
+                quiz_pstate["hint_used_round"] = True
+                hint_cost_s = int(
+                    edu_meta.get("hint_cost_s", settings.HT_HINT_COST_S.get(resolved.difficulty, 10))
+                )
+            feedback = {
+                "cmd": cmd,
+                "clue": qs[idx]["c"],
+                "hints_left": int(edu_meta.get("hints_left", 0)),
+                "hint_cost_s": hint_cost_s,
+            }
         else:
             cmds = ["diag", "scan", "help"]
             if "quiz" in new_state["puzzles"]:
-                cmds.append("clue")
+                cmds.append("hint")
             feedback = {"cmd": "help", "commands": cmds}
     elif action == "enter_auth":
         expected_code = str(new_state.get("secrets", {}).get("auth_code", ""))
@@ -288,10 +325,30 @@ def apply(
             ctx=resolved,
         )
         new_state["puzzles"][puzzle.key] = new_pstate
-        new_state["progress"]["solved"] = sum(
-            1 for p in new_state["puzzles"].values() if p.get("status") == "solved"
-        )
-        new_state["progress"]["required"] = len(new_state["puzzles"])
+
+        if "sequence" in new_state:
+            item_done = (
+                (action == "cut_wire" and new_pstate.get("status") == "solved")
+                or (action == "enter_otp" and new_pstate.get("status") == "solved")
+                or (action == "answer_quiz" and feedback.get("result") == "correct")
+            )
+            if item_done:
+                advance_sequence(
+                    new_state,
+                    resolved_status="solved",
+                    now_ms=resolved.now_ms,
+                    difficulty=resolved.difficulty,
+                )
+            items = new_state["sequence"].get("items", {})
+            new_state["progress"]["solved"] = sum(
+                1 for st_val in items.values() if st_val in ("solved", "missed")
+            )
+            new_state["progress"]["required"] = len(new_state["sequence"].get("schedule", []))
+        else:
+            new_state["progress"]["solved"] = sum(
+                1 for p in new_state["puzzles"].values() if p.get("status") == "solved"
+            )
+            new_state["progress"]["required"] = len(new_state["puzzles"])
 
         if puzzle.is_strike(feedback):
             new_state["strikes"] += 1
@@ -300,15 +357,76 @@ def apply(
     if resolved.mode == "4P" and "environment" in new_state and role in ("hacker", "agent"):
         config = environment.get_env_config(resolved.difficulty)
         new_state, _ = environment.add_activity_heat(new_state, config, resolved.now_ms)
+        if action == "terminal_cmd" and feedback.get("hint_cost_s", 0) > 0:
+            extra_hint_heat = max(0.0, float(settings.HT_HEAT_HINT) - float(config["action_heat"]))
+            if extra_hint_heat > 0:
+                heat_val = float(new_state["environment"]["heat"]["value"])
+                new_state["environment"]["heat"]["value"] = min(100.0, heat_val + extra_hint_heat)
 
     return new_state, feedback
 
 
+def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Eliminate one wrong option from the active Education quiz round (4P Coordinator)."""
+    new_state = copy.deepcopy(state)
+    cur_item = active_item(new_state)
+    quiz_pstate = new_state.get("puzzles", {}).get("quiz")
+    if not quiz_pstate or not (cur_item and cur_item.startswith("quiz:")):
+        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+    if quiz_pstate.get("review_used_round"):
+        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+
+    edu_meta = new_state.setdefault("education_meta", {})
+    tokens_left = int(edu_meta.get("review_tokens_left", 0))
+    if tokens_left <= 0:
+        raise RuleError("No review tokens left.", code="review_limit")
+
+    questions = quiz_pstate.get("secrets", {}).get("questions", [])
+    idx = int(quiz_pstate.get("current_round", 0))
+    if not (0 <= idx < len(questions)):
+        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+    q_obj = questions[idx]
+    options = list(q_obj.get("o", []))
+    eliminated = list(quiz_pstate.get("eliminated_options", []))
+    remaining_indices = [i for i in range(len(options)) if i not in eliminated]
+    if q_obj.get("type") == "truefalse" or len(remaining_indices) <= 2:
+        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+
+    correct_idx = int(q_obj["a"])
+    target_idx = next((i for i in remaining_indices if i != correct_idx), None)
+    if target_idx is None:
+        raise RuleError("A review token can't be used on this question.", code="review_unavailable")
+
+    eliminated.append(target_idx)
+    quiz_pstate["eliminated_options"] = eliminated
+    quiz_pstate["review_used_round"] = True
+    edu_meta["review_tokens_left"] = tokens_left - 1
+
+    if "environment" in new_state:
+        heat_val = float(new_state["environment"]["heat"]["value"])
+        new_state["environment"]["heat"]["value"] = min(
+            100.0, heat_val + float(settings.HT_HEAT_REVIEW)
+        )
+
+    return new_state, {
+        "result": "review_used",
+        "eliminated_index": target_idx,
+        "review_tokens_left": edu_meta["review_tokens_left"],
+    }
+
+
 def check_outcome(state: dict[str, Any]) -> str | None:
-    """Return 'WON', 'LOST', or None based on progress and strikes."""
-    progress = state["progress"]
-    if progress["solved"] >= progress["required"]:
-        return "WON"
+    """Return 'WON', 'LOST', or None based on progress, pass mark, and strikes."""
     if state["strikes"] >= state["max_strikes"]:
         return "LOST"
+    progress = state["progress"]
+    if progress["solved"] >= progress["required"]:
+        quiz = state.get("puzzles", {}).get("quiz")
+        if isinstance(quiz, dict):
+            rounds = max(1, int(quiz.get("rounds", 1)))
+            correct = int(quiz.get("correct_count", 0))
+            pass_mark = float(state.get("education_meta", {}).get("pass_mark", settings.HT_PASS_MARK))
+            if (correct / rounds) + 1e-9 < pass_mark:
+                return "LOST"
+        return "WON"
     return None

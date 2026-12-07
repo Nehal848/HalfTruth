@@ -3,6 +3,7 @@
 import logging
 import time
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, cast
 
 from django.conf import settings
@@ -408,6 +409,12 @@ def process_action(
                                 bump_version=False,
                             )
 
+                        hint_cost_s = int(feedback.get("hint_cost_s") or 0)
+                        if hint_cost_s > 0 and session.expires_at is not None:
+                            session.expires_at = session.expires_at - timedelta(seconds=hint_cost_s)
+                            session.save(update_fields=["expires_at"])
+                            penalized = True
+
                         post_rows, post_team_events = _append_env_events(
                             session,
                             post_events,
@@ -451,9 +458,12 @@ def process_action(
                             judge_events.append(short_event)
 
                         if outcome is not None:
-                            end_reason = (
-                                "completed" if outcome == GameSession.Status.WON else "strikes"
-                            )
+                            if outcome == GameSession.Status.WON:
+                                end_reason = "completed"
+                            elif new_state["strikes"] < new_state["max_strikes"]:
+                                end_reason = "quiz_below_pass"
+                            else:
+                                end_reason = "strikes"
                             end_game(session.id, outcome, end_reason, broadcast=False)
                             session.refresh_from_db()
                             end_row = session.events.order_by("-seq").first()

@@ -207,11 +207,24 @@
                         </button>
 
                         <template x-if="!snapshot.can_start && snapshot.cannot_start_reasons.length > 0">
-                            <ul class="text-xs space-y-1 list-disc list-inside" style="color: var(--a);">
-                                <template x-for="reason in snapshot.cannot_start_reasons" :key="reason">
-                                    <li x-text="reason"></li>
-                                </template>
-                            </ul>
+                            <div class="space-y-2.5">
+                                <ul class="text-xs space-y-1 list-disc list-inside" style="color: var(--a);">
+                                    <template x-for="reason in snapshot.cannot_start_reasons" :key="reason">
+                                        <li x-text="reason"></li>
+                                    </template>
+                                </ul>
+                                <button
+                                    type="button"
+                                    @click="startSolo()"
+                                    class="w-full px-btn text-xs"
+                                    style="border-color: rgba(56,225,255,0.55); color: #38e1ff;"
+                                >
+                                    Play Solo with AI Squad &rarr;
+                                </button>
+                                <p class="text-[11px] leading-snug" style="color: var(--mut);">
+                                    Fills open roles with AI teammates so you can start and play immediately.
+                                </p>
+                            </div>
                         </template>
 
                         <div class="pt-3 border-t border-white/10 space-y-2">
@@ -252,5 +265,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/lobby.js' %}?v=2"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/lobby.js' %}?v=3"></script>
 {% endblock %}

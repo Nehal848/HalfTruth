@@ -26,6 +26,16 @@
         </div>
     </template>
 
+    <!-- HALFTRUTH Glitch Splash (appears after green intro before 3D reveal) -->
+    <template x-if="glitchSplashOpen">
+        <div class="px-glitch-splash" role="dialog" aria-modal="true" aria-label="HalfTruth">
+            <canvas id="px-glitch-canvas" class="px-glitch-canvas" aria-hidden="true"></canvas>
+            <button type="button" @click="dismissGlitchSplash()" class="px-glitch-down" aria-label="Enter 3D stage">
+                &darr;
+            </button>
+        </div>
+    </template>
+
     <!-- Scroll Progress Dots -->
     <div class="px-prog" aria-hidden="true">
         <template x-for="dot in [0, 1, 2, 3, 4]" :key="dot">
@@ -423,5 +433,5 @@
 
 {% block scripts %}
 <script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=16"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=19"></script>
 {% endblock %}

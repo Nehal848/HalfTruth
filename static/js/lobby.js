@@ -182,6 +182,13 @@ function lobbyRoom(config) {
             }
         },
 
+        async startSolo() {
+            const data = await this.postAction(`/room/${this.roomCode}/start-solo/`, {});
+            if (data && data.play_url) {
+                window.location.href = data.play_url;
+            }
+        },
+
         async kickPlayer(targetId) {
             await this.postAction(`/room/${this.roomCode}/kick/`, {
                 participant_id: targetId,

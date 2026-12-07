@@ -8,8 +8,9 @@ from django.conf import settings
 
 import apps.game.puzzles  # noqa: F401
 from apps.game import environment
-from apps.game.education_bank import build_quiz_pstate
+from apps.game.education_bank import build_quiz_pstate, get_theme_pack
 from apps.game.puzzles import registry
+from apps.game.sequence import build_sequence_state
 from apps.game.validator import validate_state
 
 if TYPE_CHECKING:
@@ -162,10 +163,28 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
     if isinstance(existing_mission, dict):
         state["mission"] = existing_mission
         if existing_mission.get("type") == "education":
-            state["puzzles"]["quiz"] = build_quiz_pstate(
+            topic = str(existing_mission.get("topic") or "Networking")
+            theme_pack = get_theme_pack(topic)
+            quiz_state = build_quiz_pstate(
                 existing_mission,
                 int(state["meta"]["final_seed"]),
+                difficulty=session.difficulty,
             )
-            state["progress"]["required"] = len(state["puzzles"])
+            rounds = int(quiz_state["rounds"])
+            seq_state = build_sequence_state(rounds)
+            state["theme_pack"] = theme_pack
+            state["puzzles"]["quiz"] = quiz_state
+            state["sequence"] = seq_state
+            state["education_meta"] = {
+                "hints_left": int(settings.HT_HINTS.get(session.difficulty, 2)),
+                "review_tokens_left": (
+                    int(settings.HT_REVIEW_TOKENS.get(session.difficulty, 2))
+                    if session.mode == "4P"
+                    else 0
+                ),
+                "hint_cost_s": int(settings.HT_HINT_COST_S.get(session.difficulty, 10)),
+                "pass_mark": float(settings.HT_PASS_MARK),
+            }
+            state["progress"]["required"] = len(seq_state["schedule"])
     session.seed = state["meta"]["final_seed"]
     return state

@@ -273,6 +273,48 @@ REPLAY_MAX_FRAMES = env.int("REPLAY_MAX_FRAMES", default=2000)
 REPLAY_RATE_LIMIT_PER_MIN = env.int("REPLAY_RATE_LIMIT_PER_MIN", default=60)
 FINISHED_SESSION_RETENTION_DAYS = env.int("FINISHED_SESSION_RETENTION_DAYS", default=30)
 
+# Master Project v2: Education, Hints, Review Tokens, Lifecycle, and AI Generation Defaults
+HT_QUIZ_BUDGET = {
+    "easy": env.int("HT_QUIZ_BUDGET_EASY", default=90),
+    "normal": env.int("HT_QUIZ_BUDGET_NORMAL", default=60),
+    "hard": env.int("HT_QUIZ_BUDGET_HARD", default=45),
+}
+HT_HINTS = {
+    "easy": env.int("HT_HINTS_EASY", default=3),
+    "normal": env.int("HT_HINTS_NORMAL", default=2),
+    "hard": env.int("HT_HINTS_HARD", default=1),
+}
+HT_HINT_COST_S = {
+    "easy": env.int("HT_HINT_COST_S_EASY", default=5),
+    "normal": env.int("HT_HINT_COST_S_NORMAL", default=10),
+    "hard": env.int("HT_HINT_COST_S_HARD", default=15),
+}
+HT_REVIEW_TOKENS = {
+    "easy": env.int("HT_REVIEW_TOKENS_EASY", default=2),
+    "normal": env.int("HT_REVIEW_TOKENS_NORMAL", default=2),
+    "hard": env.int("HT_REVIEW_TOKENS_HARD", default=1),
+}
+HT_PASS_MARK = env.float("HT_PASS_MARK", default=0.60)
+HT_HEAT_HINT = env.float("HT_HEAT_HINT", default=4.0)
+HT_HEAT_REVIEW = env.float("HT_HEAT_REVIEW", default=8.0)
+HT_START_COUNTDOWN_S = env.int("HT_START_COUNTDOWN_S", default=3)
+HT_ROUND_BANNER_S = env.int("HT_ROUND_BANNER_S", default=3)
+HT_ABANDON_WAITING_S = env.int("HT_ABANDON_WAITING_S", default=1800)
+HT_HOST_TRANSFER_S = env.int("HT_HOST_TRANSFER_S", default=60)
+HT_JUDGE_COOKIE_TTL_S = env.int("HT_JUDGE_COOKIE_TTL_S", default=14400)
+
+HT_AI_ENABLED = env.bool("HT_AI_ENABLED", default=True)
+HT_AI_PROVIDER = env("HT_AI_PROVIDER", default="anthropic")
+HT_AI_API_KEY = env("HT_AI_API_KEY", default="")
+HT_AI_MODEL = env("HT_AI_MODEL", default="claude-haiku-4-5")
+HT_AI_TIMEOUT_S = env.int("HT_AI_TIMEOUT_S", default=20)
+HT_AI_MAX_TOKENS = env.int("HT_AI_MAX_TOKENS", default=3000)
+HT_AI_CONCURRENCY = env.int("HT_AI_CONCURRENCY", default=5)
+HT_AI_JOB_TIMEOUT_S = env.int("HT_AI_JOB_TIMEOUT_S", default=60)
+HT_AI_DAILY_BUDGET_USD = env.float("HT_AI_DAILY_BUDGET_USD", default=5.00)
+HT_AI_CACHE_DAYS = env.int("HT_AI_CACHE_DAYS", default=7)
+HT_FAKE_AI = env.bool("HT_FAKE_AI", default=False)
+
 LOG_FORMAT = env("LOG_FORMAT", default="json")
 METRICS_AUTH_TOKEN = env("METRICS_AUTH_TOKEN", default="")
 SENTRY_DSN = env("SENTRY_DSN", default="")

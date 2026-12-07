@@ -214,6 +214,57 @@ def build_judge_payload(
     }
 
 
+def build_ai_comms(session: GameSession) -> dict[str, Any] | None:
+    """Return AI teammate relay hints only when bot participants exist in the room."""
+    bot_roles = set(
+        session.participants.filter(session_key__startswith="bot:").values_list("role", flat=True)
+    )
+    if not bot_roles:
+        return None
+
+    state = session.world_state or {}
+    puzzles = state.get("puzzles", {})
+    answer_key = build_answer_key(state, started_at=session.started_at)
+    comms: dict[str, Any] = {"bot_roles": sorted(r for r in bot_roles if r)}
+
+    quiz = puzzles.get("quiz")
+    if isinstance(quiz, dict):
+        questions = quiz.get("secrets", {}).get("questions", [])
+        idx = int(quiz.get("current_round", 0))
+        comms["quiz_solved"] = quiz.get("status") == "solved"
+        if 0 <= idx < len(questions):
+            q_obj = questions[idx]
+            comms["round"] = idx + 1
+            comms["rounds"] = len(questions)
+            if "analyst" in bot_roles:
+                comms["analyst_question"] = q_obj.get("q", "")
+            if "hacker" in bot_roles:
+                comms["hacker_clue"] = q_obj.get("c", "")
+
+    wires_key = answer_key.get("wires")
+    if isinstance(wires_key, dict) and wires_key.get("status") != "solved":
+        if "hacker" in bot_roles or "analyst" in bot_roles:
+            wire = wires_key.get("wire") or {}
+            color = str(wire.get("color", "")).upper()
+            pattern = str(wire.get("pattern", ""))
+            pos = wire.get("id", "")
+            comms["wire_hint"] = f"Serial {wires_key.get('serial', '')} -> Cut Wire #{pos} ({color} {pattern})".strip()
+
+    otp_key = answer_key.get("otp")
+    if isinstance(otp_key, dict) and otp_key.get("status") != "solved":
+        if "hacker" in bot_roles or "analyst" in bot_roles:
+            comms["otp_hint"] = (
+                f"Header {otp_key.get('header', '')} + LED {otp_key.get('led', '')} "
+                f"-> Enter {otp_key.get('answer', '')}"
+            )
+
+    coord_key = answer_key.get("coordinator")
+    if isinstance(coord_key, dict) and "coordinator" in bot_roles:
+        comms["coord_auth_code"] = coord_key.get("auth_code")
+
+    return comms
+
+
 def broadcast_state(
     session: GameSession,
     *,
@@ -239,6 +290,8 @@ def broadcast_state(
         session.expires_at,
     )
 
+    ai_comms = build_ai_comms(session)
+
     # 1. Player role groups first so spectator load never delays player frames
     role_views: dict[str, dict[str, Any]] = {}
     for role in roles_for_mode(session.mode):
@@ -252,14 +305,17 @@ def broadcast_state(
             now=current,
         )
         role_views[role] = projected
+        msg_payload: dict[str, Any] = {
+            "type": "game.state",
+            "version": session.version,
+            "state": projected,
+        }
+        if ai_comms is not None:
+            msg_payload["ai_comms"] = ai_comms
         _safe_group_send(
             channel_layer,
             role_group_name(session.id, role),
-            {
-                "type": "game.state",
-                "version": session.version,
-                "state": projected,
-            },
+            msg_payload,
         )
 
     all_team_events: list[dict[str, Any]] = list(team_events or [])

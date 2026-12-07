@@ -41,10 +41,35 @@ class GameSession(models.Model):
         NORMAL = "normal", "Normal"
         HARD = "hard", "Hard"
 
+    class MissionType(models.TextChoices):
+        CLASSIC = "classic", "Classic"
+        EDUCATION = "education", "Education"
+
+    class QuestionsStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     room_code = models.CharField(max_length=6, unique=True, db_index=True)
     mode = models.CharField(max_length=2, choices=Mode.choices, default=Mode.THREE_PLAYER)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+    mission_type = models.CharField(
+        max_length=16,
+        choices=MissionType.choices,
+        default=MissionType.CLASSIC,
+    )
+    topic_id = models.CharField(max_length=32, blank=True, default="")
+    topic_label = models.CharField(max_length=40, blank=True, default="")
+    quiz_rounds = models.PositiveSmallIntegerField(default=0)
+    theme_pack = models.JSONField(default=dict, blank=True)
+    questions = models.JSONField(default=list, blank=True)
+    questions_status = models.CharField(
+        max_length=16,
+        choices=QuestionsStatus.choices,
+        default=QuestionsStatus.READY,
+    )
+    end_reason = models.CharField(max_length=32, blank=True, default="")
     seed = models.BigIntegerField(default=_default_seed)
     world_state = models.JSONField(default=dict, blank=True)
     initial_state = models.JSONField(null=True, blank=True)
@@ -250,3 +275,34 @@ class GameEventLog(models.Model):
             prev_hash=prev_hash,
             hash=row_hash,
         )
+
+
+class GenerationJob(models.Model):
+    """Tracks background custom-topic question generation jobs for Education rooms."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    session = models.ForeignKey(
+        GameSession,
+        on_delete=models.CASCADE,
+        related_name="generation_jobs",
+    )
+    topic_hash = models.CharField(max_length=64, db_index=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    tokens_in = models.PositiveIntegerField(default=0)
+    tokens_out = models.PositiveIntegerField(default=0)
+    error_code = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"GenJob {self.id} ({self.session.room_code}, {self.status})"

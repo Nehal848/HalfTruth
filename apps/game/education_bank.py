@@ -1,415 +1,302 @@
-"""Curated preset question banks and room-start generator for Education Mode."""
+"""Curated preset question banks, theme packs, and Education Mode quiz builder."""
 
 from __future__ import annotations
 
-import http.client
 import json
-import os
 import random
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-PRESET_BANKS: dict[str, list[dict[str, Any]]] = {
-    "Networking": [
-        {
-            "q": "Which protocol maps a domain name to an IP address?",
-            "c": "Listens on port 53.",
-            "o": ["DNS", "DHCP", "ARP", "FTP"],
-            "a": 0,
-            "exp": "DNS (Domain Name System) resolves human-readable domain names to IP addresses on port 53.",
-        },
-        {
-            "q": "Which OSI layer is responsible for IP routing across networks?",
-            "c": "Layer 3 — sits between Data Link and Transport.",
-            "o": ["Physical", "Network", "Session", "Application"],
-            "a": 1,
-            "exp": "The Network layer (Layer 3) handles logical addressing and routing via IP.",
-        },
-        {
-            "q": "Which protocol dynamically assigns IP addresses to devices on a LAN?",
-            "c": "Uses Discover, Offer, Request, Acknowledge (DORA).",
-            "o": ["SMTP", "SNMP", "DHCP", "ICMP"],
-            "a": 2,
-            "exp": "DHCP automatically leases IP addresses and gateway configuration using the DORA handshake.",
-        },
-        {
-            "q": "Which transport protocol guarantees ordered, reliable delivery?",
-            "c": "Uses a 3-way handshake (SYN, SYN-ACK, ACK).",
-            "o": ["UDP", "TCP", "ICMP", "ARP"],
-            "a": 1,
-            "exp": "TCP provides reliable, ordered byte-stream delivery with acknowledgments and retransmissions.",
-        },
-        {
-            "q": "Which protocol translates an IPv4 address into a local MAC address?",
-            "c": "Broadcasts a 'Who has...' request on the local segment.",
-            "o": ["ARP", "BGP", "NAT", "SSH"],
-            "a": 0,
-            "exp": "ARP (Address Resolution Protocol) resolves Layer 3 IPv4 addresses to Layer 2 MAC addresses.",
-        },
-        {
-            "q": "What is the default port for HTTPS traffic?",
-            "c": "400 + 43.",
-            "o": ["80", "22", "443", "8080"],
-            "a": 2,
-            "exp": "HTTPS uses TLS over TCP port 443 by default.",
-        },
-        {
-            "q": "Which utility uses ICMP Echo Request/Reply to test host reachability?",
-            "c": "Named after sonar pulses.",
-            "o": ["traceroute", "ping", "netstat", "dig"],
-            "a": 1,
-            "exp": "ping sends ICMP Echo Request packets and measures round-trip time from Echo Replies.",
-        },
+from django.conf import settings
+
+BANKS_DIR = Path(settings.BASE_DIR) / "content" / "banks"
+PRESET_TOPIC_IDS = ("networking", "cybersecurity", "python", "biology", "history")
+
+CLASSIC_THEME_PACK: dict[str, Any] = {
+    "id": "classic",
+    "topic": "Classic",
+    "banner": "HALFTRUTH NODE TERMINAL",
+    "serial_label": "SERIAL NUMBER",
+    "wire_names": {
+        "red": "red",
+        "blue": "blue",
+        "yellow": "yellow",
+        "black": "black",
+        "white": "white",
+    },
+    "feed_lines": [
+        "ENCRYPTED TELEMETRY STREAM ACTIVE",
+        "SIGNAL AUTHENTICATION PENDING",
+        "NODE DIAGNOSTIC CHANNEL OPEN",
     ],
-    "Cybersecurity": [
-        {
-            "q": "Which attack tricks a user into handing over credentials via a fake message?",
-            "c": "The name comes from fishing.",
-            "o": ["Phishing", "DDoS", "SQL injection", "Ransomware"],
-            "a": 0,
-            "exp": "Phishing uses deceptive emails or links to steal credentials or sensitive data.",
-        },
-        {
-            "q": "Which vulnerability lets an attacker alter a database query through unescaped input?",
-            "c": "Often tested with `' OR 1=1 --`.",
-            "o": ["XSS", "CSRF", "SQL injection", "Clickjacking"],
-            "a": 2,
-            "exp": "SQL injection occurs when untrusted input is concatenated directly into SQL queries.",
-        },
-        {
-            "q": "Which HTTP security header restricts where scripts and styles can load from?",
-            "c": "Abbreviated CSP.",
-            "o": [
-                "Content-Security-Policy",
-                "Strict-Transport-Security",
-                "X-Content-Type-Options",
-                "Referrer-Policy",
-            ],
-            "a": 0,
-            "exp": "Content-Security-Policy (CSP) mitigates XSS by whitelisting allowed script and resource origins.",
-        },
-        {
-            "q": "Which cryptographic property ensures a message was not altered in transit?",
-            "c": "One of the three pillars of CIA (not Confidentiality or Availability).",
-            "o": ["Confidentiality", "Integrity", "Availability", "Non-repudiation"],
-            "a": 1,
-            "exp": "Integrity guarantees that data has not been tampered with, typically verified via hashes or MACs.",
-        },
-        {
-            "q": "Which technique mitigates Cross-Site Request Forgery (CSRF) on state-changing forms?",
-            "c": "A secret per-session or per-request token verified on POST.",
-            "o": ["Base64 encoding", "CSRF token", "Gzip compression", "DNS caching"],
-            "a": 1,
-            "exp": "An unpredictable CSRF token ensures the request originated from the legitimate site's form.",
-        },
-        {
-            "q": "Why should passwords be stored with a unique per-user salt before hashing?",
-            "c": "Defeats precomputed rainbow tables.",
-            "o": [
-                "To make hashes shorter",
-                "To prevent rainbow table & duplicate hash attacks",
-                "To allow decrypting the password later",
-                "To speed up network transfer",
-            ],
-            "a": 1,
-            "exp": "Unique salts ensure identical passwords produce different hashes and defeat precomputed rainbow tables.",
-        },
-        {
-            "q": "Which principle grants a user or process only the minimum permissions needed?",
-            "c": "Known as PoLP.",
-            "o": [
-                "Security by obscurity",
-                "Least privilege",
-                "Open design",
-                "Defense in depth",
-            ],
-            "a": 1,
-            "exp": "The Principle of Least Privilege limits damage if an account or service is compromised.",
-        },
-    ],
-    "Python": [
-        {
-            "q": "Which keyword defines a function in Python?",
-            "c": "It comes before the function name and the line ends with a colon.",
-            "o": ["def", "class", "import", "return"],
-            "a": 0,
-            "exp": "`def` introduces a function definition in Python.",
-        },
-        {
-            "q": "Which built-in data structure stores unique, unordered elements?",
-            "c": "Written with curly braces `{1, 2, 3}` without colons.",
-            "o": ["list", "tuple", "set", "dict"],
-            "a": 2,
-            "exp": "A `set` automatically deduplicates elements and supports O(1) average membership checks.",
-        },
-        {
-            "q": "Which statement ensures a file or lock is cleaned up even if an exception occurs?",
-            "c": "Uses a context manager.",
-            "o": ["with", "yield", "lambda", "pass"],
-            "a": 0,
-            "exp": "The `with` statement invokes `__enter__` and `__exit__` to guarantee resource cleanup.",
-        },
-        {
-            "q": "What does `[x * 2 for x in range(3)]` evaluate to?",
-            "c": "Starts at 0 and has 3 elements.",
-            "o": ["[0, 2, 4]", "[2, 4, 6]", "[0, 1, 2]", "[1, 2, 3]"],
-            "a": 0,
-            "exp": "`range(3)` yields 0, 1, 2; doubling each gives `[0, 2, 4]`.",
-        },
-        {
-            "q": "Which immutable sequence type uses parentheses `(1, 2, 3)`?",
-            "c": "Cannot be modified in-place after creation.",
-            "o": ["list", "tuple", "dict", "bytearray"],
-            "a": 1,
-            "exp": "Tuples are immutable ordered sequences.",
-        },
-        {
-            "q": "Which keyword pauses a generator function and returns a value to the caller?",
-            "c": "Unlike `return`, execution resumes on the next `next()` call.",
-            "o": ["break", "continue", "yield", "raise"],
-            "a": 2,
-            "exp": "`yield` turns a function into a lazy generator.",
-        },
-        {
-            "q": "Which dictionary method returns a default value instead of raising KeyError?",
-            "c": "Three-letter method name: `d.___(key, default)`.",
-            "o": ["pop", "get", "keys", "items"],
-            "a": 1,
-            "exp": "`dict.get(key, default)` safely returns `default` when `key` is absent.",
-        },
-    ],
-    "Biology": [
-        {
-            "q": "Which organelle produces most of a cell\u2019s ATP?",
-            "c": "Often called the powerhouse of the cell.",
-            "o": ["Mitochondria", "Ribosome", "Nucleus", "Golgi body"],
-            "a": 0,
-            "exp": "Mitochondria carry out oxidative phosphorylation to generate ATP.",
-        },
-        {
-            "q": "Which molecule carries genetic instructions in most living organisms?",
-            "c": "Double-stranded helix with A, T, C, G bases.",
-            "o": ["DNA", "Glucose", "Lipid", "Keratin"],
-            "a": 0,
-            "exp": "DNA stores hereditary information in complementary base pairs.",
-        },
-        {
-            "q": "Which organelle synthesizes proteins by translating mRNA?",
-            "c": "Made of rRNA and proteins; docks on rough ER.",
-            "o": ["Lysosome", "Ribosome", "Vacuole", "Centriole"],
-            "a": 1,
-            "exp": "Ribosomes decode mRNA codons into polypeptide chains.",
-        },
-        {
-            "q": "During photosynthesis, which gas do plants absorb from the atmosphere?",
-            "c": "Formula: CO2.",
-            "o": ["Oxygen", "Nitrogen", "Carbon dioxide", "Methane"],
-            "a": 2,
-            "exp": "Plants fix carbon dioxide into sugars using light energy and water.",
-        },
-        {
-            "q": "What is the movement of water across a semipermeable membrane called?",
-            "c": "A special case of diffusion for water.",
-            "o": ["Osmosis", "Mitosis", "Endocytosis", "Transcription"],
-            "a": 0,
-            "exp": "Osmosis moves water from lower solute concentration to higher solute concentration.",
-        },
-        {
-            "q": "Which type of cell division produces two genetically identical daughter cells?",
-            "c": "Used for growth and tissue repair (not meiosis).",
-            "o": ["Meiosis", "Mitosis", "Fermentation", "Glycolysis"],
-            "a": 1,
-            "exp": "Mitosis preserves chromosome number to produce identical somatic cells.",
-        },
-        {
-            "q": "Which blood cells carry oxygen from the lungs to tissues?",
-            "c": "Contain hemoglobin and lack a nucleus in mature mammals.",
-            "o": ["White blood cells", "Platelets", "Red blood cells", "Plasma cells"],
-            "a": 2,
-            "exp": "Red blood cells (erythrocytes) bind oxygen via hemoglobin.",
-        },
-    ],
-    "History": [
-        {
-            "q": "In which year did World War II end?",
-            "c": "The war in Europe ended in the spring of this year.",
-            "o": ["1943", "1945", "1947", "1950"],
-            "a": 1,
-            "exp": "World War II ended in 1945 (May in Europe, September in the Pacific).",
-        },
-        {
-            "q": "Which ancient civilization built Machu Picchu in the Andes?",
-            "c": "Centered in Cusco, Peru.",
-            "o": ["Maya", "Aztec", "Inca", "Olmec"],
-            "a": 2,
-            "exp": "Machu Picchu was built by the Inca Empire in the 15th century.",
-        },
-        {
-            "q": "Which invention by Johannes Gutenberg revolutionized European literacy in the 1440s?",
-            "c": "Used movable metal type.",
-            "o": ["Steam engine", "Printing press", "Compass", "Telescope"],
-            "a": 1,
-            "exp": "Gutenberg's movable-type printing press dramatically accelerated the spread of books and ideas.",
-        },
-        {
-            "q": "Which trade network connected China with the Mediterranean world for centuries?",
-            "c": "Named after a prized Chinese textile.",
-            "o": ["Amber Road", "Silk Road", "Spice Route", "Trans-Saharan Trail"],
-            "a": 1,
-            "exp": "The Silk Road linked East Asia, Central Asia, Persia, and the Mediterranean.",
-        },
-        {
-            "q": "In which year did humans first land on the Moon during Apollo 11?",
-            "c": "One year before 1970.",
-            "o": ["1965", "1967", "1969", "1972"],
-            "a": 2,
-            "exp": "Apollo 11 landed on the Moon on July 20, 1969.",
-        },
-        {
-            "q": "Which 1215 English charter limited the monarch's power under law?",
-            "c": "Latin for 'Great Charter'.",
-            "o": ["Bill of Rights", "Magna Carta", "Treaty of Verdun", "Domesday Book"],
-            "a": 1,
-            "exp": "King John sealed the Magna Carta in 1215 at Runnymede.",
-        },
-        {
-            "q": "Which wall fell in November 1989, symbolizing the end of the Cold War?",
-            "c": "Divided a German capital city.",
-            "o": ["Hadrian's Wall", "Berlin Wall", "Great Wall", "Antonine Wall"],
-            "a": 1,
-            "exp": "The fall of the Berlin Wall on November 9, 1989 paved the way for German reunification.",
-        },
-    ],
+    "rule_verbs": ["cut"],
+    "glossary": [],
+    "concept_tags": [],
+    "source": "curated",
+    "reviewed": True,
 }
 
+TIER_WEIGHTS: dict[str, tuple[float, float, float]] = {
+    "easy": (0.60, 0.40, 0.00),
+    "normal": (0.20, 0.60, 0.20),
+    "hard": (0.00, 0.40, 0.60),
+}
 
-def _try_gemini_questions(topic: str, rounds: int) -> list[dict[str, Any]] | None:
-    """Optionally generate custom-topic questions via Gemini REST API when GEMINI_API_KEY is set."""
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return None
-    prompt = (
-        f"Generate exactly {rounds} multiple-choice quiz questions about '{topic}'. "
-        "Return ONLY valid JSON array of objects with keys: "
-        '"q" (question string), "c" (short 1-sentence clue without giving away the exact option word), '
-        '"o" (array of 4 short strings), "a" (integer 0-3), "exp" (1-sentence explanation).'
-    )
-    path = f"/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+_URL_RE = re.compile(r"(?:https?://|www\.)", re.IGNORECASE)
+_MARKUP_RE = re.compile(r"<[a-zA-Z][^>]*>")
+
+
+def _clean_text(val: Any) -> str:
+    text = unicodedata.normalize("NFKC", str(val or ""))
+    return "".join(ch for ch in text if unicodedata.category(ch) not in ("Cc", "Cf")).strip()
+
+
+def validate_question(item: dict[str, Any]) -> tuple[bool, str]:
+    """Validate a single question against Master Prompt v2 section 6.7 anti-leak & schema rules."""
+    q_type = str(item.get("type", "mcq"))
+    stem = str(item.get("stem") or item.get("q") or "")
+    clue = str(item.get("clue") or item.get("c") or "")
+    options = list(item.get("options") or item.get("o") or [])
+    explanation = str(item.get("explanation") or item.get("exp") or "")
     try:
-        conn = http.client.HTTPSConnection("generativelanguage.googleapis.com", timeout=6.0)
-        conn.request("POST", path, body=body, headers={"Content-Type": "application/json"})
-        resp = conn.getresponse()
-        if resp.status != 200:
-            return None
-        data = json.loads(resp.read().decode("utf-8"))
-        conn.close()
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
-        start = text.find("[")
-        end = text.rfind("]") + 1
-        if start < 0 or end <= start:
-            return None
-        parsed = json.loads(text[start:end])
-        if not isinstance(parsed, list) or len(parsed) < rounds:
-            return None
-        cleaned: list[dict[str, Any]] = []
-        for item in parsed[:rounds]:
-            if (
-                isinstance(item, dict)
-                and isinstance(item.get("q"), str)
-                and isinstance(item.get("c"), str)
-                and isinstance(item.get("o"), list)
-                and len(item["o"]) == 4
-                and isinstance(item.get("a"), int)
-                and 0 <= item["a"] <= 3
-            ):
-                cleaned.append(
-                    {
-                        "q": item["q"].strip(),
-                        "c": item["c"].strip(),
-                        "o": [str(opt).strip() for opt in item["o"]],
-                        "a": item["a"],
-                        "exp": str(item.get("exp") or "").strip(),
-                    }
-                )
-        return cleaned if len(cleaned) == rounds else None
-    except Exception:
-        return None
+        correct_idx = int(
+            item["correct_index"] if "correct_index" in item else item.get("a", -1)
+        )
+    except (TypeError, ValueError):
+        return False, "invalid_correct_index"
+
+    if q_type not in ("mcq", "truefalse"):
+        return False, "invalid_type"
+    if not (10 <= len(stem) <= 200) or stem != stem.strip():
+        return False, "invalid_stem_length"
+    if not (3 <= len(clue) <= 120) or clue != clue.strip():
+        return False, "invalid_clue_length"
+    if not (10 <= len(explanation) <= 300):
+        return False, "invalid_explanation_length"
+
+    for field_val in (stem, clue, explanation, *options):
+        if _URL_RE.search(field_val) or _MARKUP_RE.search(field_val):
+            return False, "disallowed_markup_or_url"
+        if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in field_val):
+            return False, "control_chars"
+
+    if q_type == "truefalse":
+        if [str(o) for o in options] != ["True", "False"]:
+            return False, "invalid_truefalse_options"
+    else:
+        if len(options) != 4:
+            return False, "invalid_mcq_option_count"
+        for opt in options:
+            if not (1 <= len(str(opt)) <= 60) or str(opt) != str(opt).strip():
+                return False, "invalid_option_length"
+
+    norm_opts = [re.sub(r"\s+", " ", str(o).strip().lower()) for o in options]
+    if len(set(norm_opts)) != len(norm_opts):
+        return False, "duplicate_options"
+
+    for i, a_opt in enumerate(norm_opts):
+        if len(a_opt) <= 3:
+            continue
+        for j, b_opt in enumerate(norm_opts):
+            if i != j and len(b_opt) > 3 and a_opt in b_opt:
+                return False, "substring_option_overlap"
+
+    if not (0 <= correct_idx < len(options)):
+        return False, "correct_index_out_of_range"
+
+    answer_text = str(options[correct_idx]).strip()
+    if len(answer_text) >= 2:
+        ans_pat = re.compile(rf"(?<!\w){re.escape(answer_text)}(?!\w)", re.IGNORECASE)
+        if ans_pat.search(clue):
+            return False, "clue_leaks_answer"
+    if len(answer_text) >= 4:
+        ans_pat = re.compile(rf"(?<!\w){re.escape(answer_text)}(?!\w)", re.IGNORECASE)
+        if ans_pat.search(stem):
+            return False, "stem_leaks_answer"
+
+    return True, ""
+
+
+def validate_theme_pack(pack: Any) -> bool:
+    """Validate theme pack fields per section 6.2."""
+    if not isinstance(pack, dict):
+        return False
+    required_str = ("id", "topic", "banner", "serial_label")
+    if any(not isinstance(pack.get(k), str) or not pack[k].strip() for k in required_str):
+        return False
+    wires = pack.get("wire_names")
+    if not isinstance(wires, dict):
+        return False
+    for color in ("red", "blue", "yellow", "black", "white"):
+        val = wires.get(color)
+        if not isinstance(val, str) or not (3 <= len(val) <= 16):
+            return False
+    if len(set(v.lower() for v in wires.values())) != 5:
+        return False
+    if not isinstance(pack.get("feed_lines"), list) or not (3 <= len(pack["feed_lines"]) <= 6):
+        return False
+    if not isinstance(pack.get("rule_verbs"), list) or not (1 <= len(pack["rule_verbs"]) <= 4):
+        return False
+    return True
+
+
+def _to_internal_question(item: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a bank question into the compact internal/shuffled format."""
+    return {
+        "id": str(item.get("id", "")),
+        "topic": str(item.get("topic", "")),
+        "type": str(item.get("type", "mcq")),
+        "q": str(item.get("stem") or item.get("q") or ""),
+        "c": str(item.get("clue") or item.get("c") or ""),
+        "o": list(item.get("options") or item.get("o") or []),
+        "a": int(item["correct_index"] if "correct_index" in item else item["a"]),
+        "exp": str(item.get("explanation") or item.get("exp") or ""),
+        "difficulty": int(item.get("difficulty", 2)),
+        "tags": list(item.get("tags") or []),
+        "source": str(item.get("source", "curated")),
+        "reviewed": bool(item.get("reviewed", True)),
+        "bank_version": str(item.get("bank_version", "2026-12")),
+    }
+
+
+@lru_cache(maxsize=8)
+def load_bank(topic_id: str) -> dict[str, Any]:
+    """Load and return a curated topic bank JSON by normalized topic_id."""
+    norm = str(topic_id or "").strip().lower()
+    path = BANKS_DIR / f"{norm}.json"
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _build_preset_banks() -> dict[str, list[dict[str, Any]]]:
+    banks: dict[str, list[dict[str, Any]]] = {}
+    for tid in PRESET_TOPIC_IDS:
+        raw = load_bank(tid)
+        if not raw:
+            continue
+        label = str(raw.get("theme_pack", {}).get("topic") or tid.title())
+        banks[label] = [_to_internal_question(q) for q in raw.get("questions", [])]
+    return banks
+
+
+PRESET_BANKS: dict[str, list[dict[str, Any]]] = _build_preset_banks()
+
+
+def get_theme_pack(topic: str) -> dict[str, Any]:
+    """Return the validated theme pack for a preset topic, or Classic fallback."""
+    norm = _clean_text(topic).lower()
+    if norm in PRESET_TOPIC_IDS:
+        bank = load_bank(norm)
+        pack = bank.get("theme_pack")
+        if validate_theme_pack(pack):
+            return dict(pack)
+    return dict(CLASSIC_THEME_PACK)
+
+
+def select_tier_counts(rounds: int, difficulty: str) -> tuple[int, int, int]:
+    """Allocate `rounds` across Tiers 1, 2, 3 using largest-remainder rounding."""
+    weights = TIER_WEIGHTS.get(difficulty, TIER_WEIGHTS["normal"])
+    exact = [w * rounds for w in weights]
+    floors = [int(x) for x in exact]
+    remainder = rounds - sum(floors)
+    order = sorted(range(3), key=lambda i: exact[i] - floors[i], reverse=True)
+    for idx in order[:remainder]:
+        floors[idx] += 1
+    return floors[0], floors[1], floors[2]
+
+
+def _shuffle_question_options(q: dict[str, Any], rng: random.Random) -> dict[str, Any]:
+    """Shuffle MCQ options deterministically with `rng` and recompute `a`."""
+    item = dict(q)
+    opts = list(item["o"])
+    if item.get("type") == "truefalse" or len(opts) <= 2:
+        return item
+    ans_idx = int(item["a"])
+    indexed = list(enumerate(opts))
+    rng.shuffle(indexed)
+    item["o"] = [text for _, text in indexed]
+    item["a"] = next(i for i, (orig_i, _) in enumerate(indexed) if orig_i == ans_idx)
+    return item
 
 
 def _fallback_custom_questions(topic: str, rounds: int, rng: random.Random) -> list[dict[str, Any]]:
-    """Deterministic offline fallback when no AI key is configured."""
+    """Deterministic fallback questions when AI is disabled/offline."""
     templates = [
         (
-            f"In {topic}, which stage comes first in a systematic investigation?",
-            "Starts with observing the baseline before changing variables.",
+            f"Which principle is most central when analyzing {topic}?",
+            "Focus on the underlying mechanism rather than surface labels.",
             [
-                "Observation & baseline check",
-                "Random trial without logging",
-                "Skipping verification",
-                "Deleting all records",
+                "Cause-and-effect structure",
+                "Unrelated visual styling",
+                "Random trial and error",
+                "Ignoring system constraints",
             ],
             0,
-            f"Systematic work in {topic} always begins with a baseline observation.",
+            f"Understanding cause-and-effect relationships is essential in {topic}.",
         ),
         (
-            f"When collaborating on a {topic} problem under HalfTruth rules, what must stay private?",
-            "Nobody is allowed to show their screen to teammates.",
+            f"What is the best first step before modifying a live {topic} system?",
+            "Verify current state before making irreversible changes.",
             [
-                "Each role's private screen",
-                "Verbal communication",
-                "The countdown timer",
-                "The room code",
+                "Inspect baseline telemetry",
+                "Guess and cut immediately",
+                "Disable all logging",
+                "Skip verification",
             ],
             0,
-            "Asymmetric teamwork requires verbalizing clues without screen-sharing.",
+            f"Inspecting baseline telemetry prevents blind mistakes in {topic}.",
         ),
         (
-            f"In {topic}, what is the safest way to validate a hypothesis before acting?",
-            "Compare two independent sources of evidence.",
+            f"Why do teams split {topic} tasks across independent viewpoints?",
+            "Cross-checking reduces single-point mistakes.",
             [
-                "Cross-check clue and rulebook",
-                "Guess immediately",
-                "Ignore contradictory data",
-                "Repeat the same failed step",
+                "Independent verification",
+                "Hiding requirements",
+                "Duplicating identical work",
+                "Skipping communication",
             ],
             0,
-            f"Cross-checking independent clues prevents costly mistakes in {topic}.",
+            "Asymmetric collaboration forces explicit verification before acting.",
         ),
         (
-            f"Which habit best prevents errors when applying {topic} under time pressure?",
-            "Confirming the exact target before executing.",
+            f"What happens if assumptions about {topic} go untested under time pressure?",
+            "Unverified assumptions lead to avoidable errors.",
             [
-                "Verify target and state aloud",
-                "Act before teammates finish speaking",
-                "Skip reading constraints",
-                "Mute all teammates",
+                "Avoidable cascading errors",
+                "Guaranteed instant success",
+                "Automatic self-healing",
+                "Zero risk of failure",
             ],
             0,
-            "Verifying constraints aloud eliminates miscommunication strikes.",
+            f"Testing assumptions early prevents cascading errors in {topic}.",
         ),
         (
-            f"In {topic}, why are deterministic logs valuable after a session?",
-            "They let anyone replay and verify every step.",
+            f"Which habit improves accuracy during {topic} problem solving?",
+            "Confirming rules against live observations.",
             [
-                "Auditing & deterministic replay",
-                "Hiding mistakes permanently",
-                "Disabling error checks",
-                "Slowing down execution",
+                "Cross-checking rules and data",
+                "Relying on memory alone",
+                "Acting without reading",
+                "Ignoring error feedback",
             ],
             0,
-            "Deterministic logs allow exact replay and root-cause analysis.",
+            "Combining rules with live observations yields reliable solutions.",
         ),
         (
-            f"When two facts in {topic} seem to conflict, what should a team do?",
-            "Re-check the source conditions before choosing.",
+            f"How should conflicting evidence in {topic} be resolved?",
+            "Check the authoritative source of truth.",
             [
-                "Re-verify source conditions",
-                "Pick an option at random",
-                "Ignore the discrepancy",
-                "End the mission early",
+                "Verify authoritative source",
+                "Pick the fastest guess",
+                "Ignore the contradiction",
+                "Restart without checking",
             ],
             0,
-            "Re-verifying source conditions resolves apparent contradictions.",
+            "Resolving contradictions against authoritative data prevents wrong moves.",
         ),
         (
             f"What makes a {topic} solution reproducible?",
@@ -424,14 +311,24 @@ def _fallback_custom_questions(topic: str, rounds: int, rng: random.Random) -> l
             "Reproducibility depends on explicit rules and recorded initial inputs.",
         ),
     ]
-    picked = templates[:rounds]
     out: list[dict[str, Any]] = []
-    for q, c, opts, ans_idx, exp in picked:
-        indexed = list(enumerate(opts))
-        rng.shuffle(indexed)
-        new_opts = [text for _, text in indexed]
-        new_ans = next(i for i, (orig_i, _) in enumerate(indexed) if orig_i == ans_idx)
-        out.append({"q": q, "c": c, "o": new_opts, "a": new_ans, "exp": exp})
+    for idx, (q, c, opts, ans_idx, exp) in enumerate(templates[:rounds], start=1):
+        item = {
+            "id": f"custom-{idx:03d}",
+            "topic": topic,
+            "type": "mcq",
+            "q": q,
+            "c": c,
+            "o": list(opts),
+            "a": ans_idx,
+            "exp": exp,
+            "difficulty": min(3, 1 + (idx - 1) // 2),
+            "tags": [topic],
+            "source": "generated",
+            "reviewed": False,
+            "bank_version": "2026-12",
+        }
+        out.append(_shuffle_question_options(item, rng))
     return out
 
 
@@ -439,37 +336,76 @@ def generate_questions(
     topic: str,
     rounds: int,
     seed: int,
+    difficulty: str = "normal",
 ) -> list[dict[str, Any]]:
-    """Return `rounds` questions for `topic` (curated bank if preset, else AI/fallback)."""
+    """Return `rounds` tier-ordered questions for `topic` using `seed` and `difficulty`."""
     clean_rounds = rounds if rounds in (3, 5, 7) else 5
     rng = random.Random(seed)  # noqa: S311
-    if topic in PRESET_BANKS:
-        pool = list(PRESET_BANKS[topic])
-        rng.shuffle(pool)
-        return [dict(item) for item in pool[:clean_rounds]]
+    norm_topic = _clean_text(topic)
+    matched_key = next(
+        (k for k in PRESET_BANKS if k.lower() == norm_topic.lower()),
+        None,
+    )
+    if matched_key is not None:
+        pool = list(PRESET_BANKS[matched_key])
+        by_tier: dict[int, list[dict[str, Any]]] = {1: [], 2: [], 3: []}
+        for q in pool:
+            by_tier.setdefault(int(q.get("difficulty", 2)), []).append(q)
+        for tier_list in by_tier.values():
+            rng.shuffle(tier_list)
 
-    ai_questions = _try_gemini_questions(topic, clean_rounds)
-    if ai_questions is not None:
-        return ai_questions
-    return _fallback_custom_questions(topic, clean_rounds, rng)
+        t1, t2, t3 = select_tier_counts(clean_rounds, difficulty)
+        selected: list[dict[str, Any]] = []
+        for tier, count in ((1, t1), (2, t2), (3, t3)):
+            selected.extend(by_tier[tier][:count])
+
+        # Fallback top-up if a partial pool ever had fewer than needed
+        if len(selected) < clean_rounds:
+            used_ids = {q["id"] for q in selected}
+            remaining = [q for q in pool if q["id"] not in used_ids]
+            rng.shuffle(remaining)
+            selected.extend(remaining[: clean_rounds - len(selected)])
+
+        selected.sort(key=lambda q: int(q.get("difficulty", 2)))
+        return [_shuffle_question_options(q, rng) for q in selected[:clean_rounds]]
+
+    return _fallback_custom_questions(norm_topic or "General", clean_rounds, rng)
 
 
-def build_quiz_pstate(mission: dict[str, Any], seed: int) -> dict[str, Any]:
+def build_quiz_pstate(
+    mission: dict[str, Any],
+    seed: int,
+    difficulty: str = "normal",
+) -> dict[str, Any]:
     """Build initial `puzzles['quiz']` state saved into `initial_state` at game start."""
-    topic = str(mission.get("topic") or "Networking").strip()[:40] or "Networking"
+    topic = _clean_text(mission.get("topic") or "Networking")[:40] or "Networking"
     try:
         rounds = int(mission.get("rounds", 5))
     except (TypeError, ValueError):
         rounds = 5
     if rounds not in (3, 5, 7):
         rounds = 5
-    questions = generate_questions(topic, rounds, seed)
+
+    custom_questions = mission.get("questions")
+    if isinstance(custom_questions, list) and len(custom_questions) >= rounds:
+        rng = random.Random(seed)  # noqa: S311
+        questions = [
+            _shuffle_question_options(_to_internal_question(q), rng)
+            for q in custom_questions[:rounds]
+        ]
+    else:
+        questions = generate_questions(topic, rounds, seed, difficulty=difficulty)
+
     return {
         "status": "pending",
         "topic": topic,
         "rounds": rounds,
         "current_round": 0,
         "correct_count": 0,
+        "wrong_in_round": 0,
+        "eliminated_options": [],
+        "hint_used_round": False,
+        "review_used_round": False,
         "history": [],
         "public": {
             "topic": topic,

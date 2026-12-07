@@ -12,7 +12,7 @@ class QuizPuzzle(Puzzle):
     """Multi-round asymmetric quiz module enabled in Education Mode."""
 
     key = "quiz"
-    roles = ("analyst", "hacker", "agent")
+    roles = ("analyst", "hacker", "agent", "coordinator")
     actions = {"answer_quiz": ("agent",)}
 
     def is_enabled_for_mode(self, mode: str) -> bool:
@@ -42,9 +42,14 @@ class QuizPuzzle(Puzzle):
         if role == "analyst":
             out["question"] = active_q["q"] if active_q else None
         elif role == "hacker":
-            out["clue"] = active_q["c"] if active_q else None
+            if pstate.get("hint_used_round") and active_q:
+                out["clue"] = active_q["c"]
+            else:
+                out["clue"] = None
+            out["hint_used"] = bool(pstate.get("hint_used_round", False))
         elif role == "agent":
             out["options"] = list(active_q["o"]) if active_q else []
+            out["eliminated_options"] = list(pstate.get("eliminated_options", []))
         elif role == "judge":
             if active_q:
                 out["question"] = active_q["q"]
@@ -86,14 +91,22 @@ class QuizPuzzle(Puzzle):
         if idx < 0 or idx >= len(questions):
             raise NotAllowed("No active quiz round remaining.")
 
-        q_obj = questions[idx]
         choice = int(payload["choice"])
+        if choice in pstate.get("eliminated_options", []):
+            raise InvalidPayload("That option is no longer available.")
+
+        q_obj = questions[idx]
         is_correct = choice == int(q_obj["a"])
         total = len(questions)
+        difficulty = ctx.difficulty if ctx is not None else "normal"
 
         if is_correct:
             new_state["correct_count"] = int(new_state.get("correct_count", 0)) + 1
             new_state["current_round"] = idx + 1
+            new_state["wrong_in_round"] = 0
+            new_state["eliminated_options"] = []
+            new_state["hint_used_round"] = False
+            new_state["review_used_round"] = False
             new_state.setdefault("history", []).append(
                 {
                     "round": idx + 1,
@@ -113,6 +126,12 @@ class QuizPuzzle(Puzzle):
                 "exp": q_obj.get("exp", ""),
             }
 
+        eliminated = list(new_state.get("eliminated_options", []))
+        if choice not in eliminated:
+            eliminated.append(choice)
+        new_state["eliminated_options"] = eliminated
+        wrong_count = int(new_state.get("wrong_in_round", 0))
+        new_state["wrong_in_round"] = wrong_count + 1
         new_state.setdefault("history", []).append(
             {
                 "round": idx + 1,
@@ -121,6 +140,14 @@ class QuizPuzzle(Puzzle):
                 "correct": False,
             }
         )
+        if difficulty == "easy" and wrong_count == 0:
+            return new_state, {
+                "result": "retry",
+                "round": idx + 1,
+                "total_rounds": total,
+                "solved": False,
+                "message": "Not quite - try again",
+            }
         return new_state, {
             "result": "wrong",
             "round": idx + 1,

@@ -151,6 +151,21 @@ def project(
         "private": private,
         "revealed": revealed_hacker if role == "hacker" else {},
     }
+    if "theme_pack" in state:
+        projected["theme_pack"] = copy.deepcopy(state["theme_pack"])
+    if "sequence" in state:
+        seq = state["sequence"]
+        idx = int(seq.get("index", 0))
+        sched = seq.get("schedule", [])
+        projected["sequence"] = {
+            "schedule": list(sched),
+            "index": idx,
+            "active_item": sched[idx] if 0 <= idx < len(sched) else None,
+            "items": dict(seq.get("items", {})),
+            "round_expires_at_ms": seq.get("round_expires_at_ms"),
+        }
+    if "education_meta" in state:
+        projected["education_meta"] = copy.deepcopy(state["education_meta"])
 
     env_now = timezone.now() if (started_at is not None and now is None) else now
     if "environment" in state and mode == "4P":

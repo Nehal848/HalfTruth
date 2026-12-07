@@ -305,10 +305,30 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
         duration_seconds = settings.GAME_DURATION_SECONDS[locked_session.mode][
             locked_session.difficulty
         ]
+        mission_cfg = (locked_session.world_state or {}).get("mission")
+        if isinstance(mission_cfg, dict) and mission_cfg.get("type") == "education":
+            try:
+                edu_rounds = int(mission_cfg.get("rounds", 5))
+            except (TypeError, ValueError):
+                edu_rounds = 5
+            if edu_rounds not in (3, 5, 7):
+                edu_rounds = 5
+            budget_s = int(settings.HT_QUIZ_BUDGET.get(locked_session.difficulty, 60))
+            duration_seconds += edu_rounds * budget_s
+
         locked_session.status = GameSession.Status.ACTIVE
         locked_session.started_at = now
         locked_session.expires_at = now + timedelta(seconds=duration_seconds)
         world_state = generate_initial_state(locked_session)
+
+        if "theme_pack" in world_state:
+            locked_session.mission_type = GameSession.MissionType.EDUCATION
+            locked_session.topic_id = str(world_state["theme_pack"].get("id", ""))[:32]
+            locked_session.topic_label = str(world_state["puzzles"]["quiz"].get("topic", ""))[:40]
+            locked_session.quiz_rounds = int(world_state["puzzles"]["quiz"].get("rounds", 0))
+            locked_session.theme_pack = world_state["theme_pack"]
+            locked_session.questions = world_state["puzzles"]["quiz"]["secrets"]["questions"]
+            locked_session.questions_status = GameSession.QuestionsStatus.READY
 
         started_ms = environment.dt_to_ms(now)
         duration_ms = int(duration_seconds) * 1000
@@ -344,6 +364,13 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
                 "engine_version",
                 "world_state",
                 "version",
+                "mission_type",
+                "topic_id",
+                "topic_label",
+                "quiz_rounds",
+                "theme_pack",
+                "questions",
+                "questions_status",
             ]
         )
         GameEventLog.append(

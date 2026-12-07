@@ -238,4 +238,27 @@
             </p>
         </section>
     </div>
+
+    <!-- Education Quiz Squad Progress (4P Education Mode) -->
+    <template x-if="$store.ht.state?.puzzles?.quiz">
+        <section class="bg-black/60 border border-cyan-800/60 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="space-y-0.5">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-cyan-300 font-bold">
+                    Education Quiz &middot; <span x-text="$store.ht.state.puzzles.quiz.topic"></span>
+                </div>
+                <p class="text-neutral-300">
+                    Keep Vault &ge; 50% for the Agent and relay the 3-digit Auth Code when needed.
+                </p>
+            </div>
+            <span
+                class="font-mono px-2.5 py-1 rounded border"
+                :class="$store.ht.state.puzzles.quiz.status === 'solved'
+                    ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
+                    : 'bg-cyan-950 border-cyan-600 text-cyan-200'"
+                x-text="$store.ht.state.puzzles.quiz.status === 'solved'
+                    ? 'QUIZ SOLVED'
+                    : ('ROUND ' + ($store.ht.state.puzzles.quiz.current_round + 1) + ' / ' + $store.ht.state.puzzles.quiz.rounds)"
+            ></span>
+        </section>
+    </template>
 </div>

@@ -16,6 +16,7 @@ urlpatterns = [
     path("room/<str:room_code>/role/", views.room_role, name="room_role"),
     path("room/<str:room_code>/ready/", views.room_ready, name="room_ready"),
     path("room/<str:room_code>/start/", views.room_start, name="room_start"),
+    path("room/<str:room_code>/start-solo/", views.room_start_solo, name="room_start_solo"),
     path("room/<str:room_code>/kick/", views.room_kick, name="room_kick"),
     path("room/<str:room_code>/mode/", views.room_mode, name="room_mode"),
     path("room/<str:room_code>/judge-link/", views.room_judge_link, name="room_judge_link"),

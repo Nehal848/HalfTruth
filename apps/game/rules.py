@@ -267,10 +267,14 @@ def apply(
     if action == "terminal_cmd":
         cmd = payload["cmd"]
         if cmd == "diag":
+            if "wires" not in new_state["puzzles"]:
+                raise RuleError("diag is only available in Classic Bomb Defusal.", code="not_allowed")
             new_state["revealed"]["hacker"]["serial"] = True
             serial = new_state["puzzles"]["wires"]["hidden"]["hacker"]["serial"]
             feedback: dict[str, Any] = {"cmd": "diag", "serial": serial}
         elif cmd == "scan":
+            if "otp" not in new_state["puzzles"]:
+                raise RuleError("scan is only available in Classic Bomb Defusal.", code="not_allowed")
             new_state["revealed"]["hacker"]["feed"] = True
             header = new_state["puzzles"]["otp"]["hidden"]["hacker"]["header"]
             feedback = {"cmd": "scan", "header": header}
@@ -303,9 +307,7 @@ def apply(
                 "hint_cost_s": hint_cost_s,
             }
         else:
-            cmds = ["diag", "scan", "help"]
-            if "quiz" in new_state["puzzles"]:
-                cmds.append("hint")
+            cmds = ["hint", "help"] if "quiz" in new_state["puzzles"] else ["diag", "scan", "help"]
             feedback = {"cmd": "help", "commands": cmds}
     elif action == "enter_auth":
         expected_code = str(new_state.get("secrets", {}).get("auth_code", ""))

@@ -555,69 +555,6 @@ def room_start(request: HttpRequest, room_code: str) -> JsonResponse:
 
 
 @require_POST
-def room_start_solo(request: HttpRequest, room_code: str) -> JsonResponse:
-    """Fill unclaimed roles with AI squad bots and start the mission (host only)."""
-    session_key = _ensure_session_key(request)
-    rl_resp = _check_lobby_session_ratelimit(session_key)
-    if rl_resp is not None:
-        return rl_resp
-
-    game_session, participant = _get_session_and_participant(room_code, session_key)
-    if game_session is None:
-        return JsonResponse({"error": "Room not found."}, status=404)
-    if participant is None:
-        return JsonResponse({"error": "Not a participant in this room."}, status=403)
-    if game_session.host_session_key != session_key:
-        return JsonResponse({"error": "Only the host can start the game."}, status=403)
-    if game_session.status != GameSession.Status.WAITING:
-        return JsonResponse({"error": "Game has already started."}, status=400)
-
-    try:
-        with transaction.atomic():
-            locked = GameSession.objects.select_for_update().get(pk=game_session.pk)
-            if locked.status != GameSession.Status.WAITING:
-                return JsonResponse({"error": "Game has already started."}, status=400)
-
-            roles = ROLES_BY_MODE[locked.mode]
-            taken_roles = set(
-                locked.participants.exclude(role="").values_list("role", flat=True)
-            )
-            host_part = locked.participants.filter(pk=participant.pk).first()
-            if host_part is not None and not host_part.role:
-                preferred = "agent" if "agent" not in taken_roles else next(
-                    (r for r in roles if r not in taken_roles), ""
-                )
-                if preferred:
-                    host_part.role = preferred
-                    taken_roles.add(preferred)
-            if host_part is not None:
-                host_part.ready = True
-                host_part.save(update_fields=["role", "ready", "last_seen"])
-
-            for role in roles:
-                if role in taken_roles:
-                    continue
-                PlayerParticipant.objects.create(
-                    session=locked,
-                    session_key=f"bot:{locked.room_code}:{role}",
-                    nickname=f"AI {role.title()}",
-                    role=role,
-                    ready=True,
-                    connected=True,
-                )
-                taken_roles.add(role)
-
-            locked.participants.filter(ready=False).update(ready=True)
-
-        started_session = start_game(game_session, session_key)
-    except (CannotStartGame, LobbyError) as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
-
-    play_url = reverse("play_placeholder", kwargs={"room_code": started_session.room_code})
-    return JsonResponse({"ok": True, "play_url": play_url})
-
-
-@require_POST
 def room_kick(request: HttpRequest, room_code: str) -> JsonResponse:
     """Kick a non-host participant from the lobby (host only)."""
     session_key = _ensure_session_key(request)

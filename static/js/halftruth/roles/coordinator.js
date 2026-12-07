@@ -218,6 +218,25 @@ export function registerCoordinatorRole(Alpine) {
                 // Store handles override_used / override_unsafe toast
             }
         },
+
+        async useReviewToken() {
+            const ht = Alpine.store("ht");
+            if (ht.controlsDisabled || ht.isBusy("review_token")) {
+                return;
+            }
+            try {
+                const fb = await ht.act("review_token", {}, "review_token");
+                if (fb?.result === "review_used") {
+                    ht.playSuccess();
+                    ht.pushToast(
+                        `Review token used (${fb.review_tokens_left} left)`,
+                        "success"
+                    );
+                }
+            } catch (_err) {
+                // Store handles review_limit / review_unavailable toast
+            }
+        },
     }));
 }
 

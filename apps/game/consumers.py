@@ -279,14 +279,15 @@ class GameConsumer(HardenedWebSocketConsumer):
         await self._refresh_ping_presence(self.participant_id, should_touch_db)
 
     async def game_state(self, event: dict[str, Any]) -> None:
-        payload: dict[str, Any] = {
-            "type": "state",
-            "version": event["version"],
-            "state": event["state"],
-        }
-        if event.get("ai_comms") is not None:
-            payload["ai_comms"] = event["ai_comms"]
-        await self.send(text_data=json.dumps(payload))
+        await self.send(
+            text_data=json.dumps(
+                {
+                    "type": "state",
+                    "version": event["version"],
+                    "state": event["state"],
+                }
+            )
+        )
 
     async def game_event(self, event: dict[str, Any]) -> None:
         await self.send(text_data=json.dumps(event["event"]))

@@ -93,9 +93,11 @@ document.addEventListener("alpine:init", () => {
         missionRounds: 5,
         introOpen: false,
         glitchSplashOpen: false,
+        glitchFading: false,
         revealedWord: true,
         introLines: [],
         _glitchTimer: null,
+        _glitchRaf: null,
         activeAct: 0,
         bombFade: 1,
         lensMode: 0,
@@ -235,6 +237,7 @@ document.addEventListener("alpine:init", () => {
                 // Ignore storage errors
             }
             if (wasOpen) {
+                this.glitchFading = false;
                 this.glitchSplashOpen = true;
                 this.$nextTick(() => this.startGlitchCanvas());
                 if (this._glitchTimer) {
@@ -251,107 +254,125 @@ document.addEventListener("alpine:init", () => {
             if (!cv) {
                 return;
             }
-            const ctx = cv.getContext("2d");
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const ctx = cv.getContext("2d", { alpha: false });
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             const W = window.innerWidth;
             const H = window.innerHeight;
             cv.width = Math.floor(W * dpr);
             cv.height = Math.floor(H * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.imageSmoothingEnabled = false;
 
-            const fontSize = Math.max(44, Math.min(118, Math.floor(W * 0.105)));
+            const reduced =
+                window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const fontSize = Math.max(42, Math.min(112, Math.floor(W * 0.105)));
+            const boxW = Math.min(W, Math.ceil(fontSize * 6.8));
+            const boxH = Math.ceil(fontSize * 1.55);
+            const boxX = Math.floor((W - boxW) / 2);
+            const boxY = Math.floor((H - boxH) / 2);
+
+            // Pre-render static purple grid background ONCE for 60fps smoothness
+            const bgCanvas = document.createElement("canvas");
+            bgCanvas.width = W;
+            bgCanvas.height = H;
+            const bctx = bgCanvas.getContext("2d", { alpha: false });
+            bctx.fillStyle = "#090412";
+            bctx.fillRect(0, 0, W, H);
+            const rad = bctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, Math.max(W, H) * 0.55);
+            rad.addColorStop(0, "rgba(139, 92, 246, 0.14)");
+            rad.addColorStop(1, "rgba(9, 4, 18, 0)");
+            bctx.fillStyle = rad;
+            bctx.fillRect(0, 0, W, H);
+
+            const cell = 48;
+            bctx.strokeStyle = "rgba(168, 85, 247, 0.13)";
+            bctx.lineWidth = 1;
+            bctx.beginPath();
+            for (let x = 0; x <= W; x += cell) {
+                bctx.moveTo(x + 0.5, 0);
+                bctx.lineTo(x + 0.5, H);
+            }
+            for (let y = 0; y <= H; y += cell) {
+                bctx.moveTo(0, y + 0.5);
+                bctx.lineTo(W, y + 0.5);
+            }
+            bctx.stroke();
+
+            bctx.strokeStyle = "rgba(168, 85, 247, 0.22)";
+            for (let gx = 0; gx < W; gx += cell) {
+                for (let gy = 0; gy < H; gy += cell) {
+                    if (((gx * 7 + gy * 13) % 100) < 8) {
+                        bctx.fillStyle = "rgba(139, 92, 246, 0.065)";
+                        bctx.fillRect(gx, gy, cell, cell);
+                        bctx.beginPath();
+                        for (let s = 6; s < cell * 2; s += 6) {
+                            bctx.moveTo(gx + Math.max(0, s - cell), gy + Math.min(cell, s));
+                            bctx.lineTo(gx + Math.min(cell, s), gy + Math.max(0, s - cell));
+                        }
+                        bctx.stroke();
+                        bctx.fillStyle = "rgba(216, 180, 254, 0.35)";
+                        bctx.font = "11px monospace";
+                        bctx.fillText("×", gx - 3, gy + 4);
+                    }
+                }
+            }
+
             const makeLayer = (fill) => {
                 const oc = document.createElement("canvas");
-                oc.width = W;
-                oc.height = Math.ceil(fontSize * 1.6);
+                oc.width = boxW;
+                oc.height = boxH;
                 const octx = oc.getContext("2d");
                 octx.fillStyle = fill;
                 octx.font = `900 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
                 octx.textAlign = "center";
                 octx.textBaseline = "middle";
-                octx.fillText("HALFTRUTH", W / 2, oc.height / 2);
+                octx.fillText("HALFTRUTH", boxW / 2, boxH / 2);
                 return oc;
             };
             const layerW = makeLayer("#f8fafc");
             const layerC = makeLayer("#00f0ff");
             const layerM = makeLayer("#ff2a85");
 
-            const cell = 48;
-            const hatched = [];
-            for (let gx = 0; gx < W; gx += cell) {
-                for (let gy = 0; gy < H; gy += cell) {
-                    if (Math.random() < 0.08) {
-                        hatched.push([gx, gy]);
-                    }
-                }
-            }
+            const numSlices = 8;
+            const sliceH = Math.ceil(boxH / numSlices);
+            const curDx = new Float32Array(numSlices);
+            const tgtDx = new Float32Array(numSlices);
+            const curSep = new Float32Array(numSlices);
+            const tgtSep = new Float32Array(numSlices);
+            let lastPulse = 0;
 
-            const renderFrame = () => {
+            const renderFrame = (nowTs) => {
                 if (!this.glitchSplashOpen || !document.body.contains(cv)) {
                     return;
                 }
-                ctx.fillStyle = "#090412";
-                ctx.fillRect(0, 0, W, H);
-
-                // Purple grid
-                ctx.strokeStyle = "rgba(168, 85, 247, 0.13)";
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                for (let x = 0; x <= W; x += cell) {
-                    ctx.moveTo(x + 0.5, 0);
-                    ctx.lineTo(x + 0.5, H);
-                }
-                for (let y = 0; y <= H; y += cell) {
-                    ctx.moveTo(0, y + 0.5);
-                    ctx.lineTo(W, y + 0.5);
-                }
-                ctx.stroke();
-
-                // Hatched grid cells & subtle x markers
-                ctx.strokeStyle = "rgba(168, 85, 247, 0.22)";
-                hatched.forEach(([hx, hy], idx) => {
-                    ctx.fillStyle = "rgba(139, 92, 246, 0.07)";
-                    ctx.fillRect(hx, hy, cell, cell);
-                    ctx.beginPath();
-                    for (let s = 6; s < cell * 2; s += 6) {
-                        const x1 = hx + Math.max(0, s - cell);
-                        const y1 = hy + Math.min(cell, s);
-                        const x2 = hx + Math.min(cell, s);
-                        const y2 = hy + Math.max(0, s - cell);
-                        ctx.moveTo(x1, y1);
-                        ctx.lineTo(x2, y2);
+                if (!reduced && nowTs - lastPulse > 140) {
+                    lastPulse = nowTs;
+                    for (let i = 0; i < numSlices; i++) {
+                        const burst = Math.random() < 0.32;
+                        tgtDx[i] = burst ? (Math.random() - 0.5) * 20 : 0;
+                        tgtSep[i] = burst ? 4 + Math.random() * 8 : 2.5;
                     }
-                    ctx.stroke();
-                    if (idx % 2 === 0) {
-                        ctx.fillStyle = "rgba(216, 180, 254, 0.35)";
-                        ctx.font = "11px monospace";
-                        ctx.fillText("×", hx - 3, hy + 4);
-                    }
-                });
+                }
 
-                // Blocky RGB pixel-slice glitch on HALFTRUTH
-                const topY = Math.floor((H - layerW.height) / 2);
-                const sliceH = Math.max(4, Math.floor(fontSize / 16));
+                // Blit cached grid in 1 draw call
+                ctx.drawImage(bgCanvas, 0, 0, W, H);
+
                 ctx.globalCompositeOperation = "screen";
-                for (let sy = 0; sy < layerW.height; sy += sliceH) {
-                    const sh = Math.min(sliceH, layerW.height - sy);
-                    const jitter = (Math.random() - 0.5) * (Math.random() < 0.35 ? 36 : 12);
-                    const rgbSep = 4 + Math.random() * 14;
-                    ctx.drawImage(layerC, 0, sy, W, sh, jitter - rgbSep, topY + sy, W, sh);
-                    ctx.drawImage(layerM, 0, sy, W, sh, jitter + rgbSep, topY + sy, W, sh);
-                    ctx.drawImage(layerW, 0, sy, W, sh, jitter, topY + sy, W, sh);
+                for (let i = 0; i < numSlices; i++) {
+                    curDx[i] += (tgtDx[i] - curDx[i]) * 0.35;
+                    curSep[i] += (tgtSep[i] - curSep[i]) * 0.35;
+                    const sy = i * sliceH;
+                    const sh = Math.min(sliceH, boxH - sy);
+                    if (sh <= 0) {
+                        continue;
+                    }
+                    const dx = reduced ? 0 : curDx[i];
+                    const sep = reduced ? 2 : curSep[i];
+                    ctx.drawImage(layerC, 0, sy, boxW, sh, boxX + dx - sep, boxY + sy, boxW, sh);
+                    ctx.drawImage(layerM, 0, sy, boxW, sh, boxX + dx + sep, boxY + sy, boxW, sh);
+                    ctx.drawImage(layerW, 0, sy, boxW, sh, boxX + dx, boxY + sy, boxW, sh);
                 }
                 ctx.globalCompositeOperation = "source-over";
-
-                // Random pixel block dropouts/blocks over the word
-                for (let b = 0; b < 18; b++) {
-                    const bx = W / 2 + (Math.random() - 0.5) * fontSize * 5.2;
-                    const by = topY + Math.random() * layerW.height;
-                    const bw = 6 + Math.random() * 18;
-                    const bh = 4 + Math.random() * 8;
-                    ctx.fillStyle = b % 3 === 0 ? "#00f0ff" : b % 3 === 1 ? "#ff2a85" : "#090412";
-                    ctx.fillRect(bx, by, bw, bh);
-                }
 
                 this._glitchRaf = requestAnimationFrame(renderFrame);
             };
@@ -363,14 +384,19 @@ document.addEventListener("alpine:init", () => {
                 clearTimeout(this._glitchTimer);
                 this._glitchTimer = null;
             }
-            if (this._glitchRaf) {
-                cancelAnimationFrame(this._glitchRaf);
-                this._glitchRaf = null;
+            if (!this.glitchSplashOpen || this.glitchFading) {
+                return;
             }
-            this.glitchSplashOpen = false;
+            this.glitchFading = true;
             setTimeout(() => {
+                if (this._glitchRaf) {
+                    cancelAnimationFrame(this._glitchRaf);
+                    this._glitchRaf = null;
+                }
+                this.glitchSplashOpen = false;
+                this.glitchFading = false;
                 this.revealedWord = true;
-            }, 80);
+            }, 550);
         },
 
         onScroll() {
@@ -1210,6 +1236,10 @@ document.addEventListener("alpine:init", () => {
                     return;
                 }
                 requestAnimationFrame(loop);
+                // Pause heavy 3D rendering while full-screen intro/glitch overlays cover the page
+                if (this.introOpen || (this.glitchSplashOpen && !this.glitchFading)) {
+                    return;
+                }
                 const t = (performance.now() - t0) / 1000;
                 if (window.innerWidth !== W || window.innerHeight !== H) {
                     W = window.innerWidth;

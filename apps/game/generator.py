@@ -159,23 +159,30 @@ def generate_valid_state(
 def generate_initial_state(session: "GameSession") -> dict[str, Any]:
     """Entry point called at game start; updates session.seed to final_seed."""
     existing_mission = (session.world_state or {}).get("mission")
-    state = generate_valid_state(session.seed, session.mode, session.difficulty)
-    if isinstance(existing_mission, dict):
-        state["mission"] = existing_mission
-        if existing_mission.get("type") == "education":
-            topic = str(existing_mission.get("topic") or "Networking")
-            theme_pack = get_theme_pack(topic)
-            quiz_state = build_quiz_pstate(
-                existing_mission,
-                int(state["meta"]["final_seed"]),
-                difficulty=session.difficulty,
-            )
-            rounds = int(quiz_state["rounds"])
-            seq_state = build_sequence_state(rounds)
-            state["theme_pack"] = theme_pack
-            state["puzzles"]["quiz"] = quiz_state
-            state["sequence"] = seq_state
-            state["education_meta"] = {
+    if isinstance(existing_mission, dict) and existing_mission.get("type") == "education":
+        rng = random.Random(session.seed)  # noqa: S311
+        topic = str(existing_mission.get("topic") or "Networking")
+        theme_pack = get_theme_pack(topic)
+        quiz_state = build_quiz_pstate(
+            existing_mission,
+            session.seed,
+            difficulty=session.difficulty,
+        )
+        rounds = int(quiz_state["rounds"])
+        seq_state = build_sequence_state(rounds, difficulty=session.difficulty)
+        state: dict[str, Any] = {
+            "meta": {
+                "seed": session.seed,
+                "final_seed": session.seed,
+                "attempts": 1,
+                "mode": session.mode,
+                "difficulty": session.difficulty,
+            },
+            "mission": existing_mission,
+            "theme_pack": theme_pack,
+            "puzzles": {"quiz": quiz_state},
+            "sequence": seq_state,
+            "education_meta": {
                 "hints_left": int(settings.HT_HINTS.get(session.difficulty, 2)),
                 "review_tokens_left": (
                     int(settings.HT_REVIEW_TOKENS.get(session.difficulty, 2))
@@ -184,7 +191,28 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
                 ),
                 "hint_cost_s": int(settings.HT_HINT_COST_S.get(session.difficulty, 10)),
                 "pass_mark": float(settings.HT_PASS_MARK),
+            },
+            "revealed": {"hacker": {}},
+            "strikes": 0,
+            "max_strikes": settings.PUZZLE_DIFFICULTY[session.difficulty]["max_strikes"],
+            "progress": {"solved": 0, "required": len(seq_state["schedule"])},
+            "log": [],
+        }
+        if session.mode == "4P":
+            env_cfg = environment.get_env_config(session.difficulty)
+            state["environment"] = environment.init_environment(rng, env_cfg)
+            state["secrets"] = {
+                "env_thresholds": {
+                    "hacker_terminal_comms": int(rng.choice([30, 35, 40, 45, 50])),
+                    "otp_vault": int(rng.choice([40, 45, 50])),
+                    "auth_reveal_vault": int(rng.choice([65, 70, 75, 80])),
+                },
+                "auth_code": "000",
             }
-            state["progress"]["required"] = len(seq_state["schedule"])
+        return state
+
+    state = generate_valid_state(session.seed, session.mode, session.difficulty)
+    if isinstance(existing_mission, dict):
+        state["mission"] = existing_mission
     session.seed = state["meta"]["final_seed"]
     return state

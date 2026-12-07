@@ -2,7 +2,7 @@
  * Hacker role Alpine component: monospace CLI terminal with 4P signal/lockout support.
  */
 
-const ALLOWED_COMMANDS = ["help", "diag", "scan", "clue"];
+const ALLOWED_COMMANDS = ["help", "diag", "scan", "hint", "clue"];
 const MAX_LINES = 200;
 
 export function registerHackerRole(Alpine) {
@@ -15,9 +15,10 @@ export function registerHackerRole(Alpine) {
         _prevCommsOnline: null,
 
         init() {
+            const banner = Alpine.store("ht").state?.theme_pack?.banner || "HALFTRUTH NODE TERMINAL";
             this.appendLine(
                 "sys",
-                "HALFTRUTH NODE TERMINAL — Type diag, scan, or help below (or click a Quick Command button)."
+                `${banner} — Type diag, scan, or help below (or click a Quick Command button).`
             );
             this.$watch("$store.ht.state?.systems?.comms_online", (online) => {
                 if (online === false && this._prevCommsOnline !== false) {
@@ -143,9 +144,10 @@ export function registerHackerRole(Alpine) {
                 } else if (fb.cmd === "scan") {
                     ht.playSuccess();
                     this.appendLine("out", `[SCAN] Encrypted feed unlocked — header: ${fb.header}`);
-                } else if (fb.cmd === "clue") {
+                } else if (fb.cmd === "hint" || fb.cmd === "clue") {
                     ht.playSuccess();
-                    this.appendLine("out", `[CLUE] ${fb.clue}`);
+                    const costNote = fb.hint_cost_s ? ` (-${fb.hint_cost_s}s, ${fb.hints_left} hints left)` : "";
+                    this.appendLine("out", `[HINT] ${fb.clue}${costNote}`);
                 }
             } catch (err) {
                 if (err?.code === "insufficient_power") {

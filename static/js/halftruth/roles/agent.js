@@ -49,6 +49,30 @@ export function registerAgentRole(Alpine) {
             return Alpine.store("ht").state?.puzzles?.otp?.status === "solved";
         },
 
+        get activeItem() {
+            return Alpine.store("ht").state?.sequence?.active_item || null;
+        },
+
+        get wiresLocked() {
+            return this.activeItem !== null && this.activeItem !== "wires";
+        },
+
+        get otpLocked() {
+            return this.activeItem !== null && this.activeItem !== "otp";
+        },
+
+        get quizLocked() {
+            return this.activeItem !== null && !this.activeItem.startsWith("quiz:");
+        },
+
+        isOptionEliminated(idx) {
+            return (this.quiz?.eliminated_options || []).includes(idx);
+        },
+
+        themedWireName(wire) {
+            return Alpine.store("ht").state?.theme_pack?.wire_names?.[wire?.colour] || "";
+        },
+
         get quiz() {
             return Alpine.store("ht").state?.puzzles?.quiz || null;
         },

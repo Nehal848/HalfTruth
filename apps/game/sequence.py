@@ -2,31 +2,25 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 from django.conf import settings
 
 
 def build_schedule(rounds: int) -> list[str]:
-    """Return the fixed Education item order: Wires -> first half Qs -> OTP -> rest Qs."""
-    before_otp = math.ceil(rounds / 2)
-    return (
-        ["wires"]
-        + [f"quiz:{i}" for i in range(before_otp)]
-        + ["otp"]
-        + [f"quiz:{i}" for i in range(before_otp, rounds)]
-    )
+    """Return the Education quiz-only round schedule: quiz:0 .. quiz:(rounds-1)."""
+    return [f"quiz:{i}" for i in range(rounds)]
 
 
-def build_sequence_state(rounds: int) -> dict[str, Any]:
-    """Initialize the sequential controller state for an Education match."""
+def build_sequence_state(rounds: int, difficulty: str = "normal", now_ms: int = 0) -> dict[str, Any]:
+    """Initialize the sequential controller state for an Education quiz match."""
     schedule = build_schedule(rounds)
+    budget_s = int(settings.HT_QUIZ_BUDGET.get(difficulty, 60))
     return {
         "schedule": schedule,
         "index": 0,
         "items": {item: ("active" if i == 0 else "locked") for i, item in enumerate(schedule)},
-        "round_expires_at_ms": None,
+        "round_expires_at_ms": (now_ms + budget_s * 1000) if schedule else None,
     }
 
 

@@ -64,51 +64,7 @@
 
     <!-- Main Role Area + Sidebar -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <section id="ht-role-main" class="lg:col-span-8 min-w-0 space-y-4">
-            <template x-if="$store.ht.aiComms">
-                <div class="px-card space-y-2.5" style="--c:#38e1ff">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="px-lbl" style="color:#38e1ff">AI SQUAD COMMS &middot; LIVE RELAY</span>
-                        <template x-if="$store.ht.aiComms.rounds">
-                            <span
-                                class="font-mono text-xs px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-200"
-                                x-text="$store.ht.aiComms.quiz_solved ? 'QUIZ COMPLETE' : ('ROUND ' + $store.ht.aiComms.round + ' / ' + $store.ht.aiComms.rounds)"
-                            ></span>
-                        </template>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                        <template x-if="$store.ht.aiComms.analyst_question">
-                            <div class="rounded-lg border border-sky-500/40 bg-sky-950/35 p-2.5 space-y-1">
-                                <div class="font-mono text-[10px] uppercase tracking-wider text-sky-300 font-bold">AI Analyst &middot; Question</div>
-                                <div class="text-sm text-sky-100 leading-snug" x-text="$store.ht.aiComms.analyst_question"></div>
-                            </div>
-                        </template>
-                        <template x-if="$store.ht.aiComms.hacker_clue">
-                            <div class="rounded-lg border border-emerald-500/40 bg-emerald-950/35 p-2.5 space-y-1">
-                                <div class="font-mono text-[10px] uppercase tracking-wider text-emerald-300 font-bold">AI Hacker &middot; Clue</div>
-                                <div class="font-mono text-xs text-emerald-100 leading-snug" x-text="$store.ht.aiComms.hacker_clue"></div>
-                            </div>
-                        </template>
-                        <template x-if="$store.ht.aiComms.wire_hint">
-                            <div class="rounded-lg border border-amber-500/40 bg-amber-950/35 p-2.5 space-y-1">
-                                <div class="font-mono text-[10px] uppercase tracking-wider text-amber-300 font-bold">AI Wire Callout</div>
-                                <div class="font-mono text-xs text-amber-100" x-text="$store.ht.aiComms.wire_hint"></div>
-                            </div>
-                        </template>
-                        <template x-if="$store.ht.aiComms.otp_hint">
-                            <div class="rounded-lg border border-pink-500/40 bg-pink-950/35 p-2.5 space-y-1">
-                                <div class="font-mono text-[10px] uppercase tracking-wider text-pink-300 font-bold">AI OTP Callout</div>
-                                <div class="font-mono text-xs text-pink-100" x-text="$store.ht.aiComms.otp_hint"></div>
-                            </div>
-                        </template>
-                    </div>
-                    <template x-if="$store.ht.aiComms.coord_auth_code">
-                        <div class="font-mono text-xs text-cyan-200">
-                            AI Coordinator Auth Code: <strong class="text-white" x-text="$store.ht.aiComms.coord_auth_code"></strong>
-                        </div>
-                    </template>
-                </div>
-            </template>
+        <section id="ht-role-main" class="lg:col-span-8 min-w-0">
             {% include "game/_role_hints.html" %}
             {% include role_template %}
         </section>

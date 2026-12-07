@@ -9,7 +9,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.game import projector
-from apps.game.broadcast import build_ai_comms
 from apps.game.models import GameSession, PlayerParticipant
 from apps.game.pipeline import ActionError, process_action
 from apps.game.presence import build_players_presence
@@ -97,7 +96,6 @@ def play_view(request: HttpRequest, room_code: str) -> HttpResponse:
         "remainingMs": rem_ms,
         "durationMs": duration_ms,
         "endReason": end_reason,
-        "aiComms": build_ai_comms(game_session),
     }
 
     return render(

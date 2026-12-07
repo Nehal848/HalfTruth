@@ -6,7 +6,6 @@ from apps.game import projector, rules
 from apps.game.education_bank import PRESET_BANKS, generate_questions
 from apps.game.models import GameSession
 from apps.game.pipeline import ActionError, process_action
-from apps.game.puzzles import registry
 from apps.lobby.services import claim_role, create_room, join_room, set_ready, start_game
 from apps.replay.services import get_replay_bundle
 
@@ -51,31 +50,23 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
     set_ready(sess, p3, True)
 
     started = start_game(sess, "host-edu-1")
-    assert started.world_state["progress"]["required"] == 5
+    assert started.world_state["progress"]["required"] == 3
     assert started.world_state["sequence"]["schedule"] == [
-        "wires",
         "quiz:0",
         "quiz:1",
-        "otp",
         "quiz:2",
     ]
     assert "quiz" in started.world_state["puzzles"]
+    assert "wires" not in started.world_state["puzzles"]
+    assert "otp" not in started.world_state["puzzles"]
     assert started.theme_pack["serial_label"] == "DEVICE ID"
 
-    # Sequential lock: cannot answer quiz before Wires is solved
-    with pytest.raises(ActionError) as exc_seq:
-        process_action(started.id, p3.id, "answer_quiz", {"choice": 0})
-    assert exc_seq.value.code == "quiz_not_active"
+    # diag is blocked in Education Mode (Classic Bomb Defusal only)
+    with pytest.raises(ActionError) as exc_diag:
+        process_action(started.id, host.id, "terminal_cmd", {"cmd": "diag"})
+    assert exc_diag.value.code == "not_allowed"
 
-    # Solve Wires first (item 0)
-    wires_puzzle = registry.get("wires")
-    assert wires_puzzle is not None
-    for step in wires_puzzle.solve(started.world_state["puzzles"]["wires"]):
-        actor = {"hacker": host, "analyst": p2, "agent": p3}[step["role"]]
-        process_action(started.id, actor.id, step["action"], step["payload"])
-    started.refresh_from_db()
-
-    # Now quiz:0 is active; check strict projector role isolation (clue locked until hint!)
+    # quiz:0 is immediately active; check strict projector role isolation (clue locked until hint!)
     analyst_view = projector.project(started.world_state, "analyst")["puzzles"]["quiz"]
     hacker_view = projector.project(started.world_state, "hacker")["puzzles"]["quiz"]
     agent_view = projector.project(started.world_state, "agent")["puzzles"]["quiz"]
@@ -108,21 +99,10 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
     started.refresh_from_db()
     assert started.world_state["strikes"] == 1
 
-    # Solve Q1 and Q2 -> opens OTP -> solve OTP -> opens Q3 -> solve Q3 -> WON
-    for q in questions[:2]:
+    # Solve all 3 quiz rounds -> WON
+    for q in questions:
         res_ok = process_action(started.id, p3.id, "answer_quiz", {"choice": q["a"]})
         assert res_ok.feedback["result"] == "correct"
-
-    started.refresh_from_db()
-    otp_puzzle = registry.get("otp")
-    assert otp_puzzle is not None
-    for step in otp_puzzle.solve(started.world_state["puzzles"]["otp"]):
-        actor = {"hacker": host, "analyst": p2, "agent": p3}[step["role"]]
-        process_action(started.id, actor.id, step["action"], step["payload"])
-        started.refresh_from_db()
-
-    res_last = process_action(started.id, p3.id, "answer_quiz", {"choice": questions[2]["a"]})
-    assert res_last.feedback["result"] == "correct"
 
     started.refresh_from_db()
     assert started.world_state["puzzles"]["quiz"]["status"] == "solved"
@@ -209,82 +189,33 @@ def test_classic_room_rejects_answer_quiz() -> None:
 
 
 @pytest.mark.django_db
-def test_education_solo_ai_squad_start_and_play_view() -> None:
-    """Host can start an Education room solo with AI squad bots and see AI comms in /play/."""
-    from django.test import Client
-
-    host_cli = Client()
-    create_resp = host_cli.post(
-        "/room/create/",
-        {
-            "nickname": "SoloEdu",
-            "mode": "3P",
-            "difficulty": "normal",
-            "mission_type": "education",
-            "mission_topic": "Networking",
-            "mission_rounds": "3",
-        },
+def test_education_4p_mode_projection_and_multiplayer_lobby() -> None:
+    """Education Mode supports 4P: 4 real players claim roles, start, and Coordinator sees quiz progress."""
+    sess, host = create_room(
+        "host-edu-4p-mp",
+        "Alice",
+        mode="4P",
+        difficulty="normal",
+        mission={"type": "education", "topic": "Cybersecurity", "rounds": 3},
     )
-    assert create_resp.status_code == 302
-    room_code = create_resp.url.strip("/").split("/")[-1]
+    _, p2 = join_room(sess.room_code, "p2-edu-4p", "Bob")
+    _, p3 = join_room(sess.room_code, "p3-edu-4p", "Carol")
+    _, p4 = join_room(sess.room_code, "p4-edu-4p", "Dave")
+    for p, r in ((host, "hacker"), (p2, "analyst"), (p3, "agent"), (p4, "coordinator")):
+        claim_role(sess, p, r)
+        set_ready(sess, p, True)
 
-    # Non-host stranger cannot trigger start-solo
-    stranger = Client()
-    assert stranger.post(f"/room/{room_code}/start-solo/").status_code == 403
+    started = start_game(sess, "host-edu-4p-mp")
+    assert started.mode == GameSession.Mode.FOUR_PLAYER
+    assert started.participants.count() == 4
 
-    solo_resp = host_cli.post(f"/room/{room_code}/start-solo/", content_type="application/json")
-    assert solo_resp.status_code == 200
-    data = solo_resp.json()
-    assert data["ok"] is True
-    assert data["play_url"] == f"/play/{room_code}/"
-
-    play_resp = host_cli.get(f"/play/{room_code}/")
-    assert play_resp.status_code == 200
-    body = play_resp.content.decode("utf-8")
-    assert "aiComms" in body
-    assert "analyst_question" in body
-    assert "hacker_clue" in body
-    assert "AI SQUAD COMMS" in body
-
-
-@pytest.mark.django_db
-def test_education_4p_mode_projection_and_solo_ai_squad() -> None:
-    """Education Mode supports 4P: Coordinator sees quiz progress without spoilers, and 4P solo works."""
-    from django.test import Client
-
-    host_cli = Client()
-    create_resp = host_cli.post(
-        "/room/create/",
-        {
-            "nickname": "Solo4PEdu",
-            "mode": "4P",
-            "difficulty": "normal",
-            "mission_type": "education",
-            "mission_topic": "Cybersecurity",
-            "mission_rounds": "3",
-        },
-    )
-    assert create_resp.status_code == 302
-    room_code = create_resp.url.strip("/").split("/")[-1]
-
-    solo_resp = host_cli.post(f"/room/{room_code}/start-solo/", content_type="application/json")
-    assert solo_resp.status_code == 200
-    sess = GameSession.objects.get(room_code=room_code)
-    assert sess.mode == GameSession.Mode.FOUR_PLAYER
-    assert sess.participants.count() == 4
-
-    coord_proj = projector.project(sess.world_state, "coordinator", version=sess.version)
+    coord_proj = projector.project(started.world_state, "coordinator", version=started.version)
     coord_quiz = coord_proj["puzzles"]["quiz"]
     assert coord_quiz["topic"] == "Cybersecurity"
     assert coord_quiz["rounds"] == 3
     assert "question" not in coord_quiz
     assert "clue" not in coord_quiz
     assert "options" not in coord_quiz
-
-    play_resp = host_cli.get(f"/play/{room_code}/")
-    assert play_resp.status_code == 200
-    body = play_resp.content.decode("utf-8")
-    assert "coord_auth_code" in body
 
 
 @pytest.mark.django_db
@@ -336,14 +267,8 @@ def test_education_4p_review_token_and_easy_free_retry() -> None:
         set_ready(sess, p, True)
 
     started = start_game(sess, "host-edu-4p-rev")
-    wires_puzzle = registry.get("wires")
-    assert wires_puzzle is not None
-    for step in wires_puzzle.solve(started.world_state["puzzles"]["wires"]):
-        actor = {"hacker": host, "analyst": p2, "agent": p3, "coordinator": p4}[step["role"]]
-        process_action(started.id, actor.id, step["action"], step["payload"])
-    started.refresh_from_db()
 
-    # Coordinator spends 1 review token during quiz:0
+    # Coordinator spends 1 review token during quiz:0 (immediately active)
     res_rev = process_action(started.id, p4.id, "review_token", {})
     assert res_rev.feedback["result"] == "review_used"
     assert res_rev.feedback["review_tokens_left"] == 1

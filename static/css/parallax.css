@@ -734,7 +734,14 @@
   display: grid;
   place-items: center;
   background-color: #090412;
-  animation: pxSplashIn 0.28s ease;
+  opacity: 1;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pxSplashIn 0.32s ease;
+}
+
+.px-glitch-splash.fading {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .px-glitch-canvas {

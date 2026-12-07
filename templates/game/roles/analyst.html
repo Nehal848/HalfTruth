@@ -2,7 +2,7 @@
     <!-- Header + Advisory Notice -->
     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-sky-400/30 pb-3">
         <div>
-            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200" x-text="puzzles.quiz ? 'Question Desk' : 'Analyst Blueprint'">
+            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200" x-text="puzzles.quiz ? (puzzles.quiz.topic + ' Question Desk') : 'Analyst Blueprint'">
                 Analyst Blueprint
             </h1>
             <p class="text-xs text-sky-300/80" x-text="puzzles.quiz ? 'You see the question. Read it out loud, because you can\'t see the answers.' : 'Advisory role — you can\'t touch controls, they can\'t see your pages.'">
@@ -12,43 +12,47 @@
 
         <!-- Tabs -->
         <div role="tablist" aria-label="Blueprint sections" class="flex flex-wrap gap-1.5">
-            <button
-                type="button"
-                role="tab"
-                :aria-selected="String(activeTab === 'wires')"
-                @click="activeTab = 'wires'"
-                @keydown.arrow-right.prevent="switchTabKey(1)"
-                @keydown.arrow-left.prevent="switchTabKey(-1)"
-                class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
-                :class="activeTab === 'wires' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
-            >
-                Wires
-            </button>
-            <button
-                type="button"
-                role="tab"
-                :aria-selected="String(activeTab === 'otp')"
-                @click="activeTab = 'otp'"
-                @keydown.arrow-right.prevent="switchTabKey(1)"
-                @keydown.arrow-left.prevent="switchTabKey(-1)"
-                class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
-                :class="activeTab === 'otp' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
-            >
-                OTP
-            </button>
-            <template x-if="opsManual">
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="String(activeTab === 'ops')"
-                    @click="activeTab = 'ops'"
-                    @keydown.arrow-right.prevent="switchTabKey(1)"
-                    @keydown.arrow-left.prevent="switchTabKey(-1)"
-                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
-                    :class="activeTab === 'ops' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
-                >
-                    Ops Manual
-                </button>
+            <template x-if="!puzzles.quiz">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="String(activeTab === 'wires')"
+                        @click="activeTab = 'wires'"
+                        @keydown.arrow-right.prevent="switchTabKey(1)"
+                        @keydown.arrow-left.prevent="switchTabKey(-1)"
+                        class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
+                        :class="activeTab === 'wires' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
+                    >
+                        Wires
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="String(activeTab === 'otp')"
+                        @click="activeTab = 'otp'"
+                        @keydown.arrow-right.prevent="switchTabKey(1)"
+                        @keydown.arrow-left.prevent="switchTabKey(-1)"
+                        class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-sky-300"
+                        :class="activeTab === 'otp' ? 'bg-sky-500 text-neutral-950 border-sky-300' : 'bg-sky-950/60 text-sky-200 border-sky-400/30 hover:bg-sky-900/60'"
+                    >
+                        OTP
+                    </button>
+                    <template x-if="opsManual">
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="String(activeTab === 'ops')"
+                            @click="activeTab = 'ops'"
+                            @keydown.arrow-right.prevent="switchTabKey(1)"
+                            @keydown.arrow-left.prevent="switchTabKey(-1)"
+                            class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                            :class="activeTab === 'ops' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
+                        >
+                            Ops Manual
+                        </button>
+                    </template>
+                </div>
             </template>
             <template x-if="puzzles.quiz">
                 <button

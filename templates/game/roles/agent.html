@@ -11,12 +11,12 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-800/50 pb-3">
             <div>
-                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400" x-text="quiz ? 'Answer Deck' : 'Field Hardware Deck'">
+                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400" x-text="quiz ? (quiz.topic + ' Answer Deck') : 'Field Hardware Deck'">
                     Field Hardware Deck
                 </h1>
                 <p class="text-xs text-neutral-400" x-text="quiz ? 'You see the options. Listen to your team, then tap one.' : 'Physical wire harness and numeric OTP keypad.'">Physical wire harness and numeric OTP keypad.</p>
             </div>
-            <template x-if="is4P">
+            <template x-if="is4P && !quiz">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span
                         id="ht-agent-vault-power"
@@ -38,16 +38,23 @@
             </template>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <template x-if="!quiz">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <!-- WIRES MODULE -->
             <section
                 class="relative bg-neutral-950 border border-amber-800/50 rounded-lg p-4 space-y-4 transition"
                 :class="{ 'ring-2 ring-emerald-400': wireSuccessPulse }"
             >
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xs uppercase tracking-widest text-amber-300 font-bold">Wire Harness</h2>
-                    <span class="text-[11px] uppercase text-neutral-400" x-text="wiresSolved ? 'Disarmed' : 'Armed'"></span>
+                    <h2 class="text-xs uppercase tracking-widest text-amber-300 font-bold" x-text="quiz ? (quiz.topic + ' Modules') : 'Wire Harness'">Wire Harness</h2>
+                    <span class="text-[11px] uppercase text-neutral-400" x-text="wiresSolved ? 'Disarmed' : (wiresLocked ? 'Locked' : 'Armed')"></span>
                 </div>
+
+                <template x-if="!wiresSolved && wiresLocked">
+                    <div class="bg-neutral-900/90 border border-neutral-700 text-neutral-400 rounded px-3 py-2 text-center text-xs font-mono uppercase tracking-wider">
+                        LOCKED &mdash; COMPLETE ACTIVE ITEM FIRST
+                    </div>
+                </template>
 
                 <!-- Module Disarmed Overlay -->
                 <template x-if="wiresSolved">
@@ -63,7 +70,7 @@
                                 :id="'ht-wire-btn-' + wire.id"
                                 type="button"
                                 @click="openWireConfirm(wire)"
-                                :disabled="wire.cut || wiresSolved || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('wire_' + wire.id)"
+                                :disabled="wire.cut || wiresSolved || wiresLocked || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('wire_' + wire.id)"
                                 :aria-label="'Wire ' + wire.id + ', ' + wire.colour + ', ' + wire.pattern + (wire.cut ? ', cut' : '')"
                                 class="w-full rounded border p-2.5 flex items-center gap-3 transition text-left focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:cursor-not-allowed"
                                 :class="wire.cut
@@ -116,7 +123,7 @@
                                     </template>
                                 </div>
 
-                                <span class="text-[11px] uppercase text-neutral-300 shrink-0 w-24 text-right" x-text="wire.colour + ' / ' + wire.pattern"></span>
+                                <span class="text-[11px] uppercase text-neutral-300 shrink-0 w-28 text-right" x-text="(themedWireName(wire) ? themedWireName(wire) + ' · ' : '') + wire.colour + ' / ' + wire.pattern"></span>
                             </button>
 
                             <!-- Confirm Cut Popover -->
@@ -160,7 +167,7 @@
                 :class="{ 'ring-2 ring-emerald-400': otpSuccessPulse }"
             >
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xs uppercase tracking-widest text-amber-300 font-bold" x-text="isAuthStage ? 'Auth Code Entry (3-Digit)' : 'Auth Keypad'"></h2>
+                    <h2 class="text-xs uppercase tracking-widest text-amber-300 font-bold" x-text="isAuthStage ? 'Auth Code Entry (3-Digit)' : (quiz ? (quiz.topic + ' Access Keypad') : 'Auth Keypad')"></h2>
                     <!-- LED Indicator (colour + explicit text label) -->
                     <div class="flex items-center gap-2 px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 text-xs">
                         <span
@@ -186,6 +193,11 @@
                 <template x-if="otpSolved">
                     <div class="bg-emerald-950/90 border border-emerald-500 text-emerald-300 rounded px-3 py-2 text-center text-xs font-bold uppercase tracking-widest">
                         MODULE DISARMED
+                    </div>
+                </template>
+                <template x-if="!otpSolved && otpLocked">
+                    <div class="bg-neutral-900/90 border border-neutral-700 text-neutral-400 rounded px-3 py-2 text-center text-xs font-mono uppercase tracking-wider">
+                        LOCKED &mdash; COMPLETE ACTIVE ITEM FIRST
                     </div>
                 </template>
 
@@ -214,7 +226,7 @@
                         <button
                             type="button"
                             @click="pressDigit(d)"
-                            :disabled="otpSolved || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('enter_otp') || $store.ht.isBusy('enter_auth')"
+                            :disabled="otpSolved || otpLocked || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('enter_otp') || $store.ht.isBusy('enter_auth')"
                             class="py-3 rounded bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-base font-bold text-amber-200 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-amber-400"
                             x-text="d"
                         ></button>
@@ -239,14 +251,15 @@
                     <button
                         type="button"
                         @click="submitOtp()"
-                        :disabled="otpSolved || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('enter_otp') || $store.ht.isBusy('enter_auth') || code.length !== expectedCodeLength"
+                        :disabled="otpSolved || otpLocked || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('enter_otp') || $store.ht.isBusy('enter_auth') || code.length !== expectedCodeLength"
                         class="py-3 rounded bg-amber-500 hover:bg-amber-400 disabled:bg-neutral-800 disabled:text-neutral-500 text-neutral-950 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-300"
                     >
                         Enter
                     </button>
                 </div>
             </section>
-        </div>
+            </div>
+        </template>
 
         <!-- Education Mode Quiz Options (Only shown in Education Mode) -->
         <template x-if="quiz">
@@ -270,14 +283,21 @@
                     </div>
                 </template>
 
-                <template x-if="!quizSolved">
+                <template x-if="!quizSolved && quizLocked">
+                    <div class="bg-neutral-900/90 border border-neutral-700 text-neutral-400 rounded px-3 py-2 text-center text-xs font-mono uppercase tracking-wider">
+                        LOCKED &mdash; COMPLETE ACTIVE MODULE FIRST
+                    </div>
+                </template>
+
+                <template x-if="!quizSolved && !quizLocked">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <template x-for="(opt, idx) in (quiz.options || [])" :key="idx">
                             <button
                                 type="button"
                                 @click="answerQuiz(idx)"
-                                :disabled="quizSolved || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('answer_quiz')"
-                                class="w-full text-left px-4 py-3 rounded border border-amber-700/60 bg-neutral-900 hover:border-cyan-400 hover:bg-cyan-950/40 text-sm font-sans text-amber-100 disabled:opacity-45 transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                                :disabled="quizSolved || quizLocked || isOptionEliminated(idx) || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('answer_quiz')"
+                                :class="isOptionEliminated(idx) ? 'line-through opacity-35 border-neutral-800' : 'border-amber-700/60 hover:border-cyan-400 hover:bg-cyan-950/40'"
+                                class="w-full text-left px-4 py-3 rounded border bg-neutral-900 text-sm font-sans text-amber-100 disabled:opacity-45 transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
                                 x-text="opt"
                             ></button>
                         </template>

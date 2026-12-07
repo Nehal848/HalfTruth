@@ -25,6 +25,7 @@ const END_REASON_MESSAGES = {
     strikes: "Too many strikes",
     abandoned: "Team disconnected",
     completed: "All modules disarmed",
+    quiz_below_pass: "Quiz score below the 60% pass mark",
 };
 
 export function formatEndReason(reason, result = null) {
@@ -127,7 +128,6 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
         result: initialResult,
         endReason: bootstrap.endReason || null,
         endSummary: null,
-        aiComms: bootstrap.aiComms || null,
         fatalError: null,
         busyControls: {},
         strikeShake: false,
@@ -213,9 +213,6 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                 const nextState = msg.state;
                 this.state = nextState;
                 this.version = msg.version;
-                if (msg.ai_comms !== undefined) {
-                    this.aiComms = msg.ai_comms;
-                }
                 if (nextState?.timing?.duration_ms) {
                     this.durationMs = nextState.timing.duration_ms;
                 }

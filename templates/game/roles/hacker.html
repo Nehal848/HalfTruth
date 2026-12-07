@@ -13,12 +13,12 @@
         <div class="bg-neutral-950 border-b border-emerald-900/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.quiz ? 'Clue Terminal' : 'Hacker Terminal'">
+                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.quiz ? ($store.ht.state?.theme_pack?.banner || (puzzles.quiz.topic + ' Clue Terminal')) : 'Hacker Terminal'">
                     Hacker Terminal
                 </h1>
                 <template x-if="puzzles.quiz">
                     <span class="hidden sm:inline text-[11px] text-emerald-200/75">
-                        &mdash; You see the clue. Run <code class="font-mono text-emerald-300">clue</code> to intercept it and pass it on.
+                        &mdash; You hold the clues. Run <code class="font-mono text-emerald-300">hint</code> during a quiz round to reveal it.
                     </span>
                 </template>
             </div>
@@ -102,36 +102,40 @@
 
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Quick Commands:</span>
-                <button
-                    type="button"
-                    @click="runQuick('diag')"
-                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
-                    class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
-                    :class="priv.revealed?.serial
-                        ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
-                        : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
-                >
-                    <span x-text="priv.revealed?.serial ? 'diag ✓ (Serial)' : 'diag (Reveal Serial)'"></span>
-                </button>
-                <button
-                    type="button"
-                    @click="runQuick('scan')"
-                    :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
-                    class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
-                    :class="priv.revealed?.feed
-                        ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
-                        : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
-                >
-                    <span x-text="priv.revealed?.feed ? 'scan ✓ (Feed)' : 'scan (Capture Feed)'"></span>
-                </button>
+                <template x-if="!puzzles.quiz">
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            @click="runQuick('diag')"
+                            :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                            class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                            :class="priv.revealed?.serial
+                                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
+                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                        >
+                            <span x-text="priv.revealed?.serial ? 'diag ✓ (Serial)' : 'diag (Reveal Serial)'"></span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="runQuick('scan')"
+                            :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                            class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                            :class="priv.revealed?.feed
+                                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
+                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                        >
+                            <span x-text="priv.revealed?.feed ? 'scan ✓ (Feed)' : 'scan (Capture Feed)'"></span>
+                        </button>
+                    </div>
+                </template>
                 <template x-if="puzzles.quiz">
                     <button
                         type="button"
-                        @click="runQuick('clue')"
-                        :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
+                        @click="runQuick('hint')"
+                        :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd') || !$store.ht.state?.sequence?.active_item?.startsWith('quiz:')"
                         class="px-2.5 py-1 rounded border border-cyan-500/70 bg-cyan-950/60 hover:bg-cyan-900 text-cyan-200 font-mono text-xs disabled:opacity-40"
                     >
-                        clue (Quiz Clue)
+                        <span x-text="'hint (' + ($store.ht.state?.education_meta?.hints_left ?? 0) + ' left)'"></span>
                     </button>
                 </template>
                 <button
@@ -154,38 +158,40 @@
         </div>
     </div>
 
-    <!-- Revealed Telemetry Panel -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
-            <h2 class="text-xs uppercase tracking-widest text-emerald-500">Hardware Serial (diag)</h2>
-            <template x-if="priv.revealed?.serial && priv.serial">
-                <p class="text-2xl font-bold tracking-widest text-emerald-300 select-text" x-text="priv.serial"></p>
-            </template>
-            <template x-if="!priv.revealed?.serial">
-                <p class="text-xs text-neutral-600">Locked — run <code>diag</code> in terminal to reveal.</p>
-            </template>
-        </div>
-
-        <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-                <h2 class="text-xs uppercase tracking-widest text-emerald-500">Intercepted Feed (scan)</h2>
-                <template x-if="priv.revealed?.feed && priv.header">
-                    <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-bold" x-text="'HDR: ' + priv.header"></span>
+    <!-- Revealed Telemetry Panel (Classic Bomb Defusal only) -->
+    <template x-if="!puzzles.quiz">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
+                <h2 class="text-xs uppercase tracking-widest text-emerald-500" x-text="($store.ht.state?.theme_pack?.serial_label || 'Hardware Serial') + ' (diag)'"></h2>
+                <template x-if="priv.revealed?.serial && priv.serial">
+                    <p class="text-2xl font-bold tracking-widest text-emerald-300 select-text" x-text="priv.serial"></p>
+                </template>
+                <template x-if="!priv.revealed?.serial">
+                    <p class="text-xs text-neutral-600">Locked — run <code>diag</code> in terminal to reveal.</p>
                 </template>
             </div>
-            <template x-if="priv.revealed?.feed && priv.feed">
-                <div class="space-y-1.5">
-                    <pre class="text-xs text-emerald-300 bg-neutral-950 border border-emerald-950 rounded p-2.5 overflow-x-auto select-text" x-text="priv.feed"></pre>
-                    <p class="font-sans text-[11px] text-emerald-400/80">
-                        OTP Tip: Find the line with <code class="font-mono">30–39</code> bytes (<code class="font-mono">30</code>=0, <code class="font-mono">31</code>=1 … <code class="font-mono">39</code>=9). Read <strong>HDR</strong> + those 6 digits to your Analyst.
-                    </p>
+
+            <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-xs uppercase tracking-widest text-emerald-500" x-text="puzzles.quiz ? (puzzles.quiz.topic + ' Signal Feed (scan)') : 'Intercepted Feed (scan)'"></h2>
+                    <template x-if="priv.revealed?.feed && priv.header">
+                        <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-bold" x-text="'HDR: ' + priv.header"></span>
+                    </template>
                 </div>
-            </template>
-            <template x-if="!priv.revealed?.feed">
-                <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
-            </template>
+                <template x-if="priv.revealed?.feed && priv.feed">
+                    <div class="space-y-1.5">
+                        <pre class="text-xs text-emerald-300 bg-neutral-950 border border-emerald-950 rounded p-2.5 overflow-x-auto select-text" x-text="priv.feed"></pre>
+                        <p class="font-sans text-[11px] text-emerald-400/80">
+                            OTP Tip: Find the line with <code class="font-mono">30–39</code> bytes (<code class="font-mono">30</code>=0, <code class="font-mono">31</code>=1 … <code class="font-mono">39</code>=9). Read <strong>HDR</strong> + those 6 digits to your Analyst.
+                        </p>
+                    </div>
+                </template>
+                <template x-if="!priv.revealed?.feed">
+                    <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
+                </template>
+            </div>
         </div>
-    </div>
+    </template>
 
     <!-- Education Mode Quiz Clue (Only shown in Education Mode) -->
     <template x-if="puzzles.quiz">
@@ -206,6 +212,11 @@
             </div>
             <template x-if="puzzles.quiz.status !== 'solved' && puzzles.quiz.clue">
                 <p class="text-sm text-emerald-300 font-sans leading-relaxed" x-text="puzzles.quiz.clue"></p>
+            </template>
+            <template x-if="puzzles.quiz.status !== 'solved' && !puzzles.quiz.clue">
+                <p class="text-xs text-neutral-400">
+                    Locked &mdash; run <code class="font-mono text-cyan-300">hint</code> in terminal during a quiz round (costs <span x-text="($store.ht.state?.education_meta?.hint_cost_s ?? 10) + 's'"></span>, <span x-text="($store.ht.state?.education_meta?.hints_left ?? 0) + ' left'"></span>).
+                </p>
             </template>
             <template x-if="puzzles.quiz.status === 'solved'">
                 <p class="text-xs text-emerald-400">All quiz rounds solved!</p>

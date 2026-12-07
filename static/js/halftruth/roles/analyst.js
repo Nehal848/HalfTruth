@@ -12,7 +12,11 @@ export function registerAnalystRole(Alpine) {
         notes: "",
 
         init() {
-            const code = Alpine.store("ht").roomCode;
+            const ht = Alpine.store("ht");
+            if (ht.state?.puzzles?.quiz) {
+                this.activeTab = "quiz";
+            }
+            const code = ht.roomCode;
             try {
                 this.notes = window.sessionStorage.getItem(`ht_notes_${code}`) || "";
             } catch (_err) {

@@ -314,7 +314,7 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
             if edu_rounds not in (3, 5, 7):
                 edu_rounds = 5
             budget_s = int(settings.HT_QUIZ_BUDGET.get(locked_session.difficulty, 60))
-            duration_seconds += edu_rounds * budget_s
+            duration_seconds = edu_rounds * budget_s
 
         locked_session.status = GameSession.Status.ACTIVE
         locked_session.started_at = now

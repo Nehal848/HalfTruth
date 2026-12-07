@@ -25,6 +25,7 @@ def build_csp_header(nonce: str, *, allow_insecure_ws: bool) -> str:
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
         "font-src 'self'",
+        "media-src 'self' mediastream: blob:",
         f"connect-src {connect_src}",
         "object-src 'none'",
         "base-uri 'self'",
@@ -84,7 +85,7 @@ class SecurityHeadersAndCSPMiddleware:
 
         response.setdefault(
             "Permissions-Policy",
-            "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
         )
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")

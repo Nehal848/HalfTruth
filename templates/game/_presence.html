@@ -21,16 +21,91 @@
                         <span class="px-badge" style="--c:#38e1ff">You</span>
                     </template>
                 </div>
-                <div class="text-right shrink-0">
-                    <span class="px-lbl block" x-text="player.role || '—'"></span>
-                    <template x-if="!player.connected">
-                        <span
-                            class="text-[10px] text-rose-400/90 block"
-                            x-text="typeof player.last_seen_age_s === 'number' ? 'Disconnected (' + player.last_seen_age_s + 's)' : 'Disconnected'"
-                        ></span>
+                <div class="text-right shrink-0 flex items-center gap-2">
+                    <span
+                        class="text-[10px] px-1.5 py-0.5 rounded border uppercase tracking-wider"
+                        :class="{
+                            'border-emerald-500 text-emerald-300 ring-2 ring-emerald-400/60': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking',
+                            'border-emerald-700/70 text-emerald-400': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'connected',
+                            'border-amber-700/70 text-amber-400': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'muted',
+                            'border-neutral-700 text-neutral-500': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'offline'
+                        }"
+                        x-text="$store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')"
+                    ></span>
+                    <template x-if="$store.voice.joined && player.id !== $store.ht.participantId && ($store.voice.peerStates[player.role] || 'offline') !== 'offline'">
+                        <input
+                            type="range"
+                            min="0"
+                            max="1.5"
+                            step="0.1"
+                            :value="$store.voice.peerVolumes[player.role] ?? 1.0"
+                            @input="$store.voice.setPeerVolume(player.role, $event.target.value)"
+                            :aria-label="'Volume for ' + player.role"
+                            class="w-14 accent-emerald-400 cursor-pointer"
+                            title="Teammate volume"
+                        >
                     </template>
+                    <div>
+                        <span class="px-lbl block" x-text="player.role || '—'"></span>
+                        <template x-if="!player.connected">
+                            <span
+                                class="text-[10px] text-rose-400/90 block"
+                                x-text="typeof player.last_seen_age_s === 'number' ? 'Disconnected (' + player.last_seen_age_s + 's)' : 'Disconnected'"
+                            ></span>
+                        </template>
+                    </div>
                 </div>
             </li>
         </template>
     </ul>
+
+    <div class="border-t border-white/10 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <template x-if="!$store.voice.joined">
+            <button
+                type="button"
+                @click="$store.voice.join()"
+                class="px-btn px-btn-pri text-[11px] py-1 px-2.5"
+            >
+                Join Comms
+            </button>
+        </template>
+        <template x-if="$store.voice.joined">
+            <div class="flex flex-wrap items-center gap-1.5 w-full">
+                <button
+                    type="button"
+                    @click="$store.voice.toggleMute()"
+                    class="px-btn text-[11px] py-1 px-2"
+                    x-text="$store.voice.muted ? 'Unmute' : 'Mute'"
+                ></button>
+                <button
+                    type="button"
+                    @click="$store.voice.togglePtt()"
+                    class="px-btn text-[11px] py-1 px-2"
+                    :class="$store.voice.ptt ? 'border-emerald-500 text-emerald-300' : ''"
+                    x-text="$store.voice.ptt ? 'PTT: ON' : 'PTT: OFF'"
+                ></button>
+                <button
+                    type="button"
+                    @click="$store.voice.leave()"
+                    class="px-btn text-[11px] py-1 px-2 text-rose-300 ml-auto"
+                >
+                    Leave
+                </button>
+                <template x-if="$store.voice.devices.length > 1">
+                    <select
+                        @change="$store.voice.setDevice($event.target.value)"
+                        aria-label="Select microphone"
+                        class="w-full mt-1 bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-[11px] text-neutral-200"
+                    >
+                        <template x-for="dev in $store.voice.devices" :key="dev.deviceId">
+                            <option :value="dev.deviceId" :selected="dev.deviceId === $store.voice.selectedDeviceId" x-text="dev.label || 'Microphone'"></option>
+                        </template>
+                    </select>
+                </template>
+            </div>
+        </template>
+        <template x-if="$store.voice.error">
+            <p class="text-[11px] text-rose-400 w-full" x-text="$store.voice.error"></p>
+        </template>
+    </div>
 </section>

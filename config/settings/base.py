@@ -275,6 +275,22 @@ FINISHED_SESSION_RETENTION_DAYS = env.int("FINISHED_SESSION_RETENTION_DAYS", def
 
 LOG_FORMAT = env("LOG_FORMAT", default="json")
 METRICS_AUTH_TOKEN = env("METRICS_AUTH_TOKEN", default="")
+
+# WebRTC Voice Comms (STUN/TURN)
+WEBRTC_STUN_URLS = env.list("WEBRTC_STUN_URLS", default=["stun:stun.l.google.com:19302"])
+WEBRTC_TURN_URLS = env.list("WEBRTC_TURN_URLS", default=[])
+WEBRTC_TURN_USERNAME = env("WEBRTC_TURN_USERNAME", default="")
+WEBRTC_TURN_CREDENTIAL = env("WEBRTC_TURN_CREDENTIAL", default="")
+WEBRTC_ICE_SERVERS: list[dict[str, object]] = []
+if WEBRTC_STUN_URLS:
+    WEBRTC_ICE_SERVERS.append({"urls": WEBRTC_STUN_URLS})
+if WEBRTC_TURN_URLS:
+    _turn_entry: dict[str, object] = {"urls": WEBRTC_TURN_URLS}
+    if WEBRTC_TURN_USERNAME:
+        _turn_entry["username"] = WEBRTC_TURN_USERNAME
+    if WEBRTC_TURN_CREDENTIAL:
+        _turn_entry["credential"] = WEBRTC_TURN_CREDENTIAL
+    WEBRTC_ICE_SERVERS.append(_turn_entry)
 SENTRY_DSN = env("SENTRY_DSN", default="")
 SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)
 if SENTRY_DSN:

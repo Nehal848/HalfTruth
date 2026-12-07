@@ -1,17 +1,62 @@
 # HalfTruth
 
-Asymmetric real-time multiplayer escape-room engine built with Django 5 (ASGI), Django Channels, Daphne, Redis, PostgreSQL, Tailwind CSS, and Alpine.js.
+Asymmetric real-time multiplayer escape-room & learning engine built with Django 5 (ASGI), Django Channels, Daphne, Redis, PostgreSQL, Tailwind CSS, Alpine.js, and Three.js.
 
-Every player sees only their own half of the information, and no one can win alone. Teams talk out loud to combine clues and disarm both modules (Wires + Cipher/OTP) before the server's countdown expires or strikes reach the difficulty limit (4 on Easy, 3 on Normal, 2 on Hard).
+Every player sees only their own half of the information, and no one can win alone. Teams talk out loud to combine clues and solve modules before the server's countdown expires or strikes reach the difficulty limit (4 on Easy, 3 on Normal, 2 on Hard).
+
+## Game Modes
+
+- **Classic Mission:** Teams disarm two simultaneous modules (**Wires** + **Cipher/OTP**) under strike and time limits in **3P** or **4P** mode.
+- **Education Mission:** Topic-driven learning mode with curated question banks (`Networking`, `Cybersecurity`, `Python`, `Biology`, `History`) or optional custom topics (`QUESTION_GENERATOR_BACKEND`), **3 / 5 / 7 quiz rounds**, Hacker `hint` clues, 4P Coordinator `review_token` eliminations, pass marks, and post-round explanations.
 
 ## Roles & Modes
 
 | Role | Sees | Controls |
 |---|---|---|
-| **Hacker** | Hardware serial (`diag`) and encrypted feed/header (`scan`) | CLI terminal (`help`, `diag`, `scan`, local `clear`) |
-| **Analyst** | Ordered wire rulebook (with live filter & strikethrough), OTP decode tables, local notes, and 4P Ops Manual | Advisory only (no game controls) |
-| **Field Agent** | 4–6 coloured/patterned wires, status LED, keypad | Cut wires (with confirm step), 4P 3-digit Auth code, OTP submission |
-| **Coordinator** *(4P only)* | Comms/Vault power split, reactor heat gauge, 3 cooling vents, 3-digit Auth code (when Vault is boosted high) | Power split slider, vents (max 2 open, cooldowns), one-time 2s hold Dead-Man Override |
+| **Hacker** | Hardware serial (`diag`), encrypted feed/header (`scan`), and quiz clues (`hint` in Education) | CLI terminal (`help`, `diag`, `scan`, `hint`, local `clear`) |
+| **Analyst** | Ordered wire rulebook (live filter & strikethrough), OTP decode tables, topic glossary, quiz stems, local notes, and 4P Ops Manual | Advisory only (no game controls) |
+| **Field Agent** | 4–6 coloured/patterned wires, status LED, keypad, and quiz answer options (A–D) | Cut wires (with confirm step), 4P 3-digit Auth code, OTP submission, quiz answers |
+| **Coordinator** *(4P only)* | Comms/Vault power split, reactor heat gauge, 3 cooling vents, 3-digit Auth code (when Vault is boosted high) | Power split slider, vents (max 2 open, cooldowns), one-time 2s hold Dead-Man Override, Review tokens (Education) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Browsers (Player / Judge / Replay)"] -->|HTTP + WebSocket| D["Daphne ASGI"]
+    D --> DJ["Django 5 + Channels"]
+    DJ -->|Transactional Pipeline & Event Log| PG[("PostgreSQL")]
+    DJ -->|Channel Layer / Presence / Rate Limits / Metrics| R[("Redis")]
+    S["run_supervisor"] -->|Expiry / 4P Heat & Vents / Abandonment| PG
+    S -->|Broadcast Updates| R
+```
+
+## Tech Stack
+
+- **Backend & Realtime:** Python 3.12, Django 5.2, Daphne 4.2, Django Channels 4.3, `channels-redis`
+- **Data & Caching:** PostgreSQL (`psycopg`), Redis, WhiteNoise, `django-environ`
+- **Frontend (Zero Runtime CDNs):** Django Templates, compiled Tailwind CSS (`v3.4.17`), vendored Alpine.js, vendored Three.js (3D landing scene)
+- **Observability & Quality:** `prometheus-client` (`/metrics`), `sentry-sdk`, `pytest`, Node.js test runner, `ruff`, `black`, `mypy`, `bandit`
+
+## Project Structure
+
+```text
+HalfTruth/
+├── config/          # Settings (base/dev/prod), ASGI, WSGI, URLs, WebSocket routing
+├── apps/
+│   ├── core/        # Health, readiness, version, metrics, CSP & rate limiting
+│   ├── lobby/       # Landing, mission select, room create/join, role claims, lobby WS
+│   ├── game/        # Models, generator, puzzle plugins, rules, projector, pipeline, 4P env, supervisor
+│   ├── spectate/    # Judge hub & live 2x2 spectator dashboard
+│   ├── replay/      # Deterministic replay engine, hash-chain verification, JSON export
+│   └── demo/        # DEMO_MODE-gated demo room & bot helpers
+├── content/banks/   # Curated Education question banks (JSON)
+├── templates/       # Django templates & role UIs
+├── static/          # Compiled CSS, JS modules, vendored Alpine.js & Three.js
+├── docs/            # Architecture, protocol, puzzles, security, replay & runbook docs
+├── loadtest/        # Async HTTP + WebSocket load harness & baseline config
+├── scripts/         # Local verification & Render startup scripts
+└── tests/           # Python & JS test suites
+```
 
 ## Key Features
 
@@ -246,3 +291,21 @@ See [HalfTruth_Implementation_Plan.md](HalfTruth_Implementation_Plan.md) for the
 - **Phase 7:** Coordinator Role and 4-Player Mode (complete)
 - **Phase 8:** Forensic Replay (complete)
 - **Phase 9:** Hardening, Reliability, Observability & Testing (complete)
+- **Phase 10:** Education Mode, 3D Landing Polish & Docs (complete)
+
+## Deploying to Render (Single-Service Free Tier)
+
+1. Create a **PostgreSQL** instance and a **Key Value (Redis)** instance on Render and copy their internal URLs.
+2. Create a **Docker Web Service** pointing to this repository, set **Health Check Path** to `/health`, and set **Docker Command** to:
+   ```sh
+   sh scripts/start_render.sh
+   ```
+3. Configure **Environment Variables**:
+   - `DJANGO_SETTINGS_MODULE=config.settings.prod`
+   - `DEBUG=False`
+   - `SECRET_KEY=<generated-random-secret>`
+   - `DATABASE_URL=<internal-postgres-url>`
+   - `REDIS_URL=<internal-redis-url>`
+   - `ALLOWED_HOSTS=<your-service>.onrender.com`
+   - `CSRF_TRUSTED_ORIGINS=https://<your-service>.onrender.com`
+   - `TRUSTED_PROXY_COUNT=1`

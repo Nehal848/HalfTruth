@@ -1493,3 +1493,51 @@
   font-size: 12px;
   padding: 10px 14px;
 }
+
+/* Global bold & heading typography across the entire HalfTruth web app */
+.px-body b,
+.px-body strong,
+.px-body h1,
+.px-body h2,
+.px-body h3,
+.px-body h4,
+.px-body .font-bold,
+.px-body .font-extrabold,
+.px-body .font-semibold {
+  font-family: "Space Grotesk", "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+  font-feature-settings: "ss01" 1, "cv02" 1;
+}
+
+.px-body .font-mono.font-bold,
+.px-body .font-mono.font-extrabold,
+.px-body .font-mono.font-semibold,
+.px-body code b,
+.px-body code strong,
+.px-body pre b,
+.px-body pre strong {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.01em;
+}
+
+.px-body b,
+.px-body strong {
+  font-weight: 700;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--c, #ff2e88) 28%, transparent);
+}
+
+.px-body h1,
+.px-body h2,
+.px-body h3 {
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--c, #ff2e88) 20%, transparent);
+}
+
+.px-hc .px-body b,
+.px-hc .px-body strong,
+.px-hc .px-body h1,
+.px-hc .px-body h2,
+.px-hc .px-body h3 {
+  text-shadow: none;
+}

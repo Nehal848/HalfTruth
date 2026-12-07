@@ -55,19 +55,19 @@
     {% endif %}
 
     <!-- Glassmorphic Topbar -->
-    <nav class="px-top fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-30">
-        <a href="/" class="px-logo">
+    <nav class="px-top fixed top-2 sm:top-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-5xl z-30 flex-nowrap">
+        <a href="/" class="px-logo text-sm sm:text-base shrink-0">
             HalfTruth
         </a>
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="/" class="px-tab" aria-selected="true" style="--tc:#ff5d8f">HOME</a>
-            <a href="{% url 'how_to_play' %}" class="px-tab" style="--tc:#38e1ff">HOW TO PLAY</a>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <a href="/" class="px-tab hidden sm:inline-flex text-xs" aria-selected="true" style="--tc:#ff5d8f">HOME</a>
+            <a href="{% url 'how_to_play' %}" class="px-tab text-[11px] sm:text-xs whitespace-nowrap" style="--tc:#38e1ff">HOW TO PLAY</a>
             {% if request.user.is_staff %}
-            <a href="/judge/" class="px-tab" style="--tc:#7da2ff">JUDGE HUB</a>
-            <a href="/admin/" class="px-tab" style="--tc:#ffb547">ADMIN</a>
+            <a href="/judge/" class="px-tab hidden md:inline-flex text-xs" style="--tc:#7da2ff">JUDGE HUB</a>
+            <a href="/admin/" class="px-tab hidden md:inline-flex text-xs" style="--tc:#ffb547">ADMIN</a>
             {% endif %}
         </div>
-        <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri text-xs">
+        <a href="{% url 'mission_select' %}" class="px-btn px-btn-pri text-[11px] sm:text-xs whitespace-nowrap shrink-0" style="min-height:36px;padding:7px 14px;">
             Take a seat &rarr;
         </a>
     </nav>
@@ -427,5 +427,5 @@
 
 {% block scripts %}
 <script nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=21"></script>
+<script nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=22"></script>
 {% endblock %}

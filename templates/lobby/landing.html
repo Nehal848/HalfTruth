@@ -44,6 +44,18 @@
     <!-- Full-Viewport Three.js 3D WebGL Bomb Stage -->
     <div id="px-gl-stage" class="px-gl-stage" aria-hidden="true"></div>
 
+    {% if join_error %}
+    <div role="alert" class="relative z-20 max-w-xl mx-auto mt-20 px-4">
+        <div class="px-card text-center space-y-2" style="--c:#ff5d8f">
+            <p class="px-lbl" style="color: var(--pk);">Unable to Join Room</p>
+            <p class="text-sm" style="color: #f2efe6;">{{ join_error }}</p>
+            <div class="pt-1">
+                <a href="{% url 'session_entry' %}" class="px-btn px-btn-pri text-xs">Go to Create / Join &rarr;</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Glassmorphic Topbar -->
     <nav class="px-top relative z-10">
         <a href="/" class="px-logo">

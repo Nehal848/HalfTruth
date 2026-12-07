@@ -25,6 +25,7 @@ export function createVoiceManager({
     onPeerState = () => {},
     onLocalState = () => {},
     RTCPeerConnectionImpl = typeof RTCPeerConnection !== "undefined" ? RTCPeerConnection : null,
+    getUserMediaImpl = null,
 }) {
     let localStream = null;
     let audioCtx = null;
@@ -323,7 +324,14 @@ export function createVoiceManager({
 
     async function joinComms(deviceId = selectedDeviceId) {
         if (joined) return;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const acquireMedia =
+            getUserMediaImpl ||
+            (typeof navigator !== "undefined" &&
+            navigator.mediaDevices &&
+            typeof navigator.mediaDevices.getUserMedia === "function"
+                ? (constraints) => navigator.mediaDevices.getUserMedia(constraints)
+                : null);
+        if (!acquireMedia) {
             throw new Error("Microphone access requires HTTPS or localhost.");
         }
         selectedDeviceId = deviceId || "";
@@ -335,7 +343,7 @@ export function createVoiceManager({
         if (selectedDeviceId) {
             audioConstraints.deviceId = { exact: selectedDeviceId };
         }
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        localStream = await acquireMedia({ audio: audioConstraints });
         joined = true;
         ensureAudioContext();
         if (audioCtx && audioCtx.state === "suspended") {

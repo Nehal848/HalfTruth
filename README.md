@@ -15,11 +15,14 @@ Every player sees only their own half of the information, and no one can win alo
 
 ## Key Features
 
-- **Landing & Lobby:** Guest handle entry (session-cookie seat), 3P/4P & Easy/Normal/Hard room creation, 6-character room codes, "Return to Your Room" card for active seats, exclusive role claiming, ready checks, host kick & 3P/4P mode switching, room-blocked status pages, and `/how-to-play/` briefing.
+- **Landing & Lobby:** 3D Three.js interactive landing (`/`), mission type selector (`/mission/`), create/join session (`/session/`), `?code=` direct share-link auto-join, exclusive role claiming, ready checks, host kick & 3P/4P mode switching, and `/how-to-play/` briefing.
+- **Education Mode:** Topic-based asymmetric quiz rounds (`Networking`, `Cybersecurity`, `Python`, `Biology`, `History`, plus `QuestionGenerator` interface via `QUESTION_GENERATOR_BACKEND`), Hacker `hint` command, Coordinator `Review token`, and per-round explanations.
+- **Tactical Voice Comms (WebRTC):** Built-in peer-to-peer voice over Django Channels signaling, Lobby Mic Pre-Check, HUD **Join Voice / Mute / Push-to-Talk (`Space` or `V`)**, per-role volume sliders, speaking indicators, and 4P `comms_power` radio degradation.
 - **Authoritative Server Loop:** Single transactional action pipeline (`apps/game/pipeline.py`), strict per-role whitelist projection (`apps/game/projector.py`), server-owned countdown with reconnect/refresh recovery, and a background supervisor (`run_supervisor`) for expiry, 4P thermal/vent settlement, and abandonment detection.
 - **Judge Dashboard (`/spectate/<code>/?token=...` & `/judge/`):** Token-gated, read-only 2×2 role panes, raw God View, live event feed, and latency/health metrics.
 - **Forensic Replay (`/replay/<code>/`):** Server-computed move-by-move timeline with hash-chained event log verification (`verify_replay`, `export_replay`).
-- **Hardening & Observability:** Nonce-based CSP, zero external CDNs (vendored Alpine.js `3.14.8` & Tailwind CSS `v3.4.17`), WebSocket origin validation, Redis rate limiting, `/health`, `/ready`, and `/metrics`.
+- **Demo Mode (`DEMO_MODE=True`):** Optional `/demo/` scenario hub (`3p_clean`, `3p_strike`, `4p_overheat`, `education`) with `BOT` players (returns `404` when disabled; see [Demo Script](docs/demo/DEMO_SCRIPT.md)).
+- **Hardening & Observability:** Nonce-based CSP, zero external CDNs (vendored Alpine.js, Three.js & Tailwind CSS `v3.4.17`), WebSocket origin validation, Redis rate limiting, `/health`, `/ready`, `/version`, and `/metrics`.
 
 ## Prerequisites
 
@@ -38,11 +41,12 @@ This builds the multi-stage image (compiling Tailwind CSS and collecting static 
 
 ### Key URLs
 
-- **Home / Create or Join:** `http://localhost:8000/`
+- **Home (3D Landing):** `http://localhost:8000/`
+- **Mission Type / Create or Join:** `http://localhost:8000/mission/` & `http://localhost:8000/session/`
 - **How to Play:** `http://localhost:8000/how-to-play/`
 - **Judge Hub (staff):** `http://localhost:8000/judge/`
-- **Readiness Probe:** `http://localhost:8000/ready`
-- **Health & Supervisor Status:** `http://localhost:8000/health`
+- **Demo Hub (`DEMO_MODE=True`):** `http://localhost:8000/demo/`
+- **Readiness / Health / Version:** `http://localhost:8000/ready`, `/health`, `/version`
 - **Prometheus Metrics:** `http://localhost:8000/metrics`
 
 ### Environment Configuration (Optional)
@@ -76,6 +80,22 @@ docker compose down
 
 # Stop services and remove persistent volumes (clean reset)
 docker compose down -v
+
+# Optional: include self-hosted Coturn TURN server for strict NAT/firewalls
+docker compose --profile turn up --build -d
+```
+
+### Running Without Docker
+
+With Python 3.12+, PostgreSQL, and Redis running locally:
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate
+# Terminal 1:
+daphne -b 0.0.0.0 -p 8000 config.asgi:application
+# Terminal 2:
+python manage.py run_supervisor
 ```
 
 ### Production Deployment
@@ -210,6 +230,7 @@ python manage.py makemigrations --check --dry-run
 - [Load Testing & SLOs (Phase 9)](docs/loadtest.md)
 - [Testing & Quality Gates (Phase 9)](docs/testing.md)
 - [Operations Runbook (Phase 9)](docs/runbook.md)
+- [Demo Script & Judge Q&A](docs/demo/DEMO_SCRIPT.md)
 
 ## Phases
 

@@ -169,6 +169,9 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
             difficulty=session.difficulty,
         )
         rounds = int(quiz_state["rounds"])
+        preview = (session.initial_state or {}).get("quiz_preview")
+        if isinstance(preview, list) and len(preview) >= rounds:
+            quiz_state["secrets"]["questions"] = preview[:rounds]
         seq_state = build_sequence_state(rounds, difficulty=session.difficulty)
         state: dict[str, Any] = {
             "meta": {

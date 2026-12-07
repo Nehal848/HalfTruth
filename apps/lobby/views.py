@@ -123,7 +123,7 @@ def landing(request: HttpRequest) -> HttpResponse:
                 game_session, _ = join_room(
                     room_code=prefill_code,
                     session_key=session_key,
-                    nickname="Operator",
+                    nickname=f"Operator-{session_key[:4].upper()}",
                 )
             return redirect("room_lobby", room_code=game_session.room_code)
         except LobbyError as exc:
@@ -782,6 +782,12 @@ def room_quiz_remove(request: HttpRequest, room_code: str, question_id: str) -> 
         filtered = [q for q in questions if str(q.get("id", "")) != question_id]
         if len(filtered) == len(questions):
             return JsonResponse({"error": "Question not found."}, status=404)
+        min_required = int(locked.quiz_rounds or 5)
+        if len(filtered) < min_required:
+            return JsonResponse(
+                {"error": f"At least {min_required} questions are required."},
+                status=400,
+            )
         state = dict(locked.initial_state or {})
         state["quiz_preview"] = filtered
         locked.initial_state = state

@@ -91,11 +91,13 @@ function bootstrapHalfTruth(Alpine) {
             voiceStore.leave();
         }
         const env = store.state && store.state.environment;
-        if (env && typeof env.comms_power === "number" && voiceStore._mgr) {
-            const thresh = env.thresholds && typeof env.thresholds.hacker_terminal_comms === "number"
-                ? env.thresholds.hacker_terminal_comms
-                : 0;
-            voiceStore._mgr.setCommsPower(env.comms_power, thresh);
+        const sys = store.state && store.state.systems;
+        if (voiceStore._mgr) {
+            if (env && env.power && typeof env.power.comms === "number") {
+                voiceStore._mgr.setCommsPower(env.power.comms, 40);
+            } else if (sys && typeof sys.comms_online === "boolean") {
+                voiceStore._mgr.setCommsPower(sys.comms_online ? 100 : 20, 40);
+            }
         }
     });
 

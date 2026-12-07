@@ -636,21 +636,22 @@ test("voice: two roles exchange offer and answer regardless of join order", asyn
         close() {}
     }
 
-    globalThis.navigator = {
-        mediaDevices: {
-            getUserMedia: async () => ({ getAudioTracks: () => [{ enabled: true, stop() {} }], getTracks: () => [{ enabled: true, stop() {} }] }),
-        },
-    };
+    const fakeGetUserMedia = async () => ({
+        getAudioTracks: () => [{ enabled: true, stop() {} }],
+        getTracks: () => [{ enabled: true, stop() {} }],
+    });
 
     const analystMgr = createVoiceManager({
         role: "analyst",
         sendSignal: (msg) => sentByAnalyst.push(msg),
         RTCPeerConnectionImpl: FakeRTCPeerConnection,
+        getUserMediaImpl: fakeGetUserMedia,
     });
     const hackerMgr = createVoiceManager({
         role: "hacker",
         sendSignal: (msg) => sentByHacker.push(msg),
         RTCPeerConnectionImpl: FakeRTCPeerConnection,
+        getUserMediaImpl: fakeGetUserMedia,
     });
 
     // Analyst joins first -> Hacker records analyst's voice_state before joining

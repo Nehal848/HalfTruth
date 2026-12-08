@@ -33,6 +33,7 @@ const END_REASON_MESSAGES = {
     abandoned: "Team disconnected",
     completed: "All modules disarmed",
     quiz_below_pass: "Quiz score below the 60% pass mark",
+    host_ended: "Session ended by the host",
 };
 
 export function formatEndReason(reason, result = null) {
@@ -95,7 +96,7 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
         soundMgr.setEducationMode(true);
     }
     const initialDurationMs =
-        initialState.timing?.duration_ms ?? bootstrap.durationMs ?? 600000;
+        initialState.timing?.duration_ms ?? bootstrap.durationMs ?? 720000;
     const initialStatus = initialState.status || "ACTIVE";
     const initialResult =
         initialStatus === "WON" || initialStatus === "LOST" ? initialStatus : null;
@@ -121,6 +122,8 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
     const store = {
         roomCode: bootstrap.roomCode,
         participantId: bootstrap.participantId,
+        isHost: Boolean(bootstrap.isHost),
+        confirmSessionExit: false,
         debug: Boolean(bootstrap.debug),
         connection: "connecting",
         state: initialState,
@@ -281,6 +284,74 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                 }
             } catch (_err) {
                 // Handled in store toast
+            }
+        },
+
+        async endSession() {
+            if (!this.isHost || this.isBusy("session_end")) {
+                return;
+            }
+            if (!this.confirmSessionExit) {
+                this.confirmSessionExit = true;
+                setTimeout(() => {
+                    this.confirmSessionExit = false;
+                }, 4000);
+                return;
+            }
+            this.confirmSessionExit = false;
+            this.busyControls.session_end = true;
+            try {
+                const csrf =
+                    document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+                const resp = await fetch(`/play/${this.roomCode}/end/`, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrf, "Content-Type": "application/json" },
+                    body: "{}",
+                });
+                const data = await resp.json();
+                if (!resp.ok) {
+                    this.pushToast(data.error || "Unable to end session.", "error");
+                } else {
+                    this._handleFinished("LOST", null, "host_ended");
+                }
+            } catch (_err) {
+                this.pushToast("Network error ending session.", "error");
+            } finally {
+                delete this.busyControls.session_end;
+            }
+        },
+
+        async leaveSession() {
+            if (this.isHost || this.isBusy("session_leave")) {
+                return;
+            }
+            if (!this.confirmSessionExit) {
+                this.confirmSessionExit = true;
+                setTimeout(() => {
+                    this.confirmSessionExit = false;
+                }, 4000);
+                return;
+            }
+            this.confirmSessionExit = false;
+            this.busyControls.session_leave = true;
+            try {
+                const csrf =
+                    document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+                const resp = await fetch(`/play/${this.roomCode}/leave/`, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrf, "Content-Type": "application/json" },
+                    body: "{}",
+                });
+                const data = await resp.json();
+                if (!resp.ok) {
+                    this.pushToast(data.error || "Unable to leave session.", "error");
+                } else {
+                    window.location.assign(data.redirect_url || "/");
+                }
+            } catch (_err) {
+                this.pushToast("Network error leaving session.", "error");
+            } finally {
+                delete this.busyControls.session_leave;
             }
         },
 

@@ -24,7 +24,7 @@
             b: [
                 "5 interactive puzzle engines (Networking, Cyber, Python, Bio, History)",
                 "3 (Short), 5 (Standard), or 7 (Extended) challenge missions",
-                "Server-enforced timers (Easy 20m / Normal 15m / Hard 12m)",
+                "Server-enforced 12m mission timer across all difficulties",
             ],
             dir: 3,
         },
@@ -147,7 +147,7 @@
         if ($("rescue-mission-story")) $("rescue-mission-story").textContent = activeSubj.story;
         if ($("rescue-timer-note")) {
             $("rescue-timer-note").textContent =
-                `Selected: ${activeSubj.label} · ${S.rescueRounds} challenges · Recommended timer: Easy 20m (3 hints) / Normal 15m (2 hints) / Hard 12m (1 hint)`;
+                `Selected: ${activeSubj.label} · ${S.rescueRounds} challenges · 12m server timer (Hints: Easy 3 / Normal 2 / Hard 1)`;
         }
     }
 

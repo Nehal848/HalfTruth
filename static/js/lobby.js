@@ -28,6 +28,9 @@ function lobbyRoom(config) {
         copiedLink: false,
         judgeUrl: "",
         kicked: false,
+        endedByHost: false,
+        confirmEndSession: false,
+        confirmLeaveRoom: false,
 
         init() {
             this.connectSocket();
@@ -52,6 +55,8 @@ function lobbyRoom(config) {
                         window.location.href = data.play_url;
                     } else if (data.type === "lobby.kicked") {
                         this.kicked = true;
+                    } else if (data.type === "lobby.closed") {
+                        this.endedByHost = true;
                     }
                 } catch (_err) {
                     // Ignore malformed frames
@@ -192,6 +197,42 @@ function lobbyRoom(config) {
             await this.postAction(`/room/${this.roomCode}/mode/`, {
                 mode,
             });
+        },
+
+        async endSession() {
+            if (!this.isHost) {
+                return;
+            }
+            if (!this.confirmEndSession) {
+                this.confirmEndSession = true;
+                setTimeout(() => {
+                    this.confirmEndSession = false;
+                }, 4000);
+                return;
+            }
+            this.confirmEndSession = false;
+            const data = await this.postAction(`/room/${this.roomCode}/end/`, {});
+            if (data && data.ok) {
+                window.location.assign(data.redirect_url || "/");
+            }
+        },
+
+        async leaveRoom() {
+            if (this.isHost) {
+                return;
+            }
+            if (!this.confirmLeaveRoom) {
+                this.confirmLeaveRoom = true;
+                setTimeout(() => {
+                    this.confirmLeaveRoom = false;
+                }, 4000);
+                return;
+            }
+            this.confirmLeaveRoom = false;
+            const data = await this.postAction(`/room/${this.roomCode}/leave/`, {});
+            if (data && data.ok) {
+                window.location.assign(data.redirect_url || "/");
+            }
         },
 
         async fetchJudgeLink() {

@@ -218,17 +218,23 @@ document.addEventListener("alpine:init", () => {
             }
             this.roomCode = this.sanitizeCode(initialCode || "");
 
+            const navEntry = window.performance?.getEntriesByType?.("navigation")?.[0];
+            const isReload = navEntry ? navEntry.type === "reload" : false;
+
             let introSeen = false;
             try {
                 introSeen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
             } catch (_err) {
                 introSeen = false;
             }
-            if (hasFormFocus || this.roomCode || introSeen) {
+            if (hasFormFocus || this.roomCode || (introSeen && !isReload)) {
                 this.introOpen = false;
                 this.glitchSplashOpen = false;
                 this.revealedWord = true;
             } else {
+                if (isReload) {
+                    window.scrollTo(0, 0);
+                }
                 this._runIntroOnce();
             }
 

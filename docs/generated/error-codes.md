@@ -1,0 +1,55 @@
+# Generated Machine Error Codes
+
+> Auto-generated from `WSFrameError`, `RuleError`, `InvalidPayload`, `ActionError`, and error dicts in `apps/`.
+
+- `'def_idx' and 'term_idx' must be integers 0..3.`
+- `'wire_id' must be an integer.`
+- `Invalid round_interact kind.`
+- `Payload must include integer 'wire_id'.`
+- `action_rejected_on_replay`
+- `at_ms_out_of_order`
+- `auth_required`
+- `bad_json`
+- `bad_message`
+- `bonus_unavailable`
+- `chain_broken`
+- `challenge_already_solved`
+- `challenge_not_active`
+- `deadline_mismatch`
+- `derived_extra_in_log`
+- `derived_missing_in_log`
+- `event_after_game_ended`
+- `feedback_mismatch`
+- `final_state_mismatch`
+- `game_not_active`
+- `hint_not_needed`
+- `insufficient_power`
+- `insufficient_resources`
+- `interact_invalid`
+- `missing_game_ended`
+- `missing_initial_state`
+- `module_locked`
+- `no_hints_left`
+- `no_role`
+- `not_active`
+- `not_allowed`
+- `not_participant`
+- `override_unsafe`
+- `override_used`
+- `quiz_not_active`
+- `rate_limited`
+- `read_only`
+- `reason_mismatch`
+- `rescue_inspect requires a non-empty 'command' string.`
+- `review_limit`
+- `review_unavailable`
+- `seq_duplicate`
+- `seq_gap`
+- `slow_consumer`
+- `status_mismatch`
+- `step_locked`
+- `system_locked`
+- `time_expired`
+- `tries_exhausted`
+- `vent_cooldown`
+- `vent_limit`

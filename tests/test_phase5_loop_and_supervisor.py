@@ -54,7 +54,7 @@ def test_end_game_idempotent_and_remaining_ms_clamped() -> None:
     """end_game transitions once, records reason, and remaining_ms clamps at 0."""
     with freeze_time("2026-06-01 12:00:00"):
         session, _ = _create_active_3p()
-        assert remaining_ms(session) == 600000
+        assert remaining_ms(session) == 720000
 
     with freeze_time("2026-06-01 12:20:00"):
         assert remaining_ms(session) == 0
@@ -127,7 +127,7 @@ def test_strike_time_penalty_shortens_deadline_not_below_now(settings) -> None:
         assert s_pen.expires_at == orig_exp_pen - timedelta(seconds=30)
 
     # Penalty larger than remaining time clamps at now
-    with freeze_time("2026-06-01 12:09:20"):
+    with freeze_time("2026-06-01 12:11:20"):
         wrong_wire_3 = next(
             w["id"]
             for w in s_pen.world_state["puzzles"]["wires"]["hidden"]["agent"]["wires"]

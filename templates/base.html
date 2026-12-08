@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}HalfTruth — Nobody sees the whole bomb{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
-    <link rel="stylesheet" href="{% static 'css/halftruth.css' %}?v=41">
+    <link rel="stylesheet" href="{% static 'css/halftruth.css' %}?v=43">
     {% block head_extra %}{% endblock %}
     <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/step_nav.js' %}?v=2"></script>
     {% block head_scripts %}{% endblock %}

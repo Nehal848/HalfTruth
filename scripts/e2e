@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile e2e run --rm e2e sh scripts/e2e "$@"
+fi
+
+START_TS=$(date +%s)
+STATUS=0
+
+echo "[e2e] Running Playwright end-to-end suite..."
+if ! python -m pytest -m e2e --tb=short; then
+  STATUS=1
+fi
+
+END_TS=$(date +%s)
+ELAPSED=$((END_TS - START_TS))
+
+if [ "$STATUS" -eq 0 ]; then
+  echo "SUMMARY: [PASS] scripts/e2e completed in ${ELAPSED}s"
+else
+  echo "SUMMARY: [FAIL] scripts/e2e failed in ${ELAPSED}s"
+fi
+
+exit "$STATUS"

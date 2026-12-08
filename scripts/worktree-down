@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+set -eu
+
+NAME="${1:-}"
+if [ -z "$NAME" ]; then
+  echo "Usage: scripts/worktree-down <name>" >&2
+  exit 2
+fi
+
+SLUG=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-' | cut -c1-24)
+export COMPOSE_PROJECT_NAME="halftruth-${SLUG}"
+docker compose --profile observability --profile test --profile e2e down -v
+echo "WORKTREE REMOVED: project=${COMPOSE_PROJECT_NAME}"

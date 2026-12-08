@@ -460,6 +460,50 @@ def kick_participant(
         transaction.on_commit(lambda: broadcast_lobby(locked_session))
 
 
+def leave_waiting_room(session: GameSession, participant: PlayerParticipant) -> None:
+    """Allow a non-host participant to leave a WAITING lobby cleanly."""
+    with transaction.atomic():
+        locked_session = GameSession.objects.select_for_update().get(pk=session.pk)
+        if locked_session.status != GameSession.Status.WAITING:
+            raise RoomNotJoinable("Session already started; use active Leave instead.")
+        target = PlayerParticipant.objects.filter(
+            session=locked_session,
+            pk=participant.pk,
+        ).first()
+        if target is None:
+            return
+        if target.session_key == locked_session.host_session_key:
+            raise InvalidInput("Host cannot leave; use End Session instead.")
+        target.delete()
+        transaction.on_commit(lambda: broadcast_lobby(locked_session))
+
+
+def close_waiting_room(session: GameSession, host_session_key: str) -> GameSession:
+    """Allow the host to end a WAITING or ACTIVE session at any time."""
+    from apps.game.services import end_game
+
+    with transaction.atomic():
+        locked_session = GameSession.objects.select_for_update().get(pk=session.pk)
+        if locked_session.host_session_key != host_session_key:
+            raise NotHost("Only the host can end the session.")
+        if locked_session.status == GameSession.Status.ACTIVE:
+            end_game(
+                locked_session.id,
+                str(GameSession.Status.LOST),
+                "host_ended",
+                broadcast=True,
+            )
+            locked_session.refresh_from_db()
+            return locked_session
+        if locked_session.status == GameSession.Status.WAITING:
+            locked_session.status = GameSession.Status.LOST
+            locked_session.end_reason = "host_ended"
+            locked_session.ended_at = timezone.now()
+            locked_session.save(update_fields=["status", "end_reason", "ended_at"])
+            transaction.on_commit(lambda: broadcast_lobby_closed(locked_session))
+        return locked_session
+
+
 def set_room_mode(
     session: GameSession,
     host_session_key: str,
@@ -588,5 +632,20 @@ def broadcast_lobby_kicked(session: GameSession, participant_id: int) -> None:
         {
             "type": "lobby.kicked",
             "participant_id": participant_id,
+        },
+    )
+
+
+def broadcast_lobby_closed(session: GameSession, reason: str = "host_ended") -> None:
+    """Notify all waiting lobby sockets that the host ended the session."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    _safe_lobby_group_send(
+        channel_layer,
+        lobby_group_name(session.id),
+        {
+            "type": "lobby.closed",
+            "reason": reason,
         },
     )

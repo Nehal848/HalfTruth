@@ -1,0 +1,7 @@
+HalfTruth Three.js Notes
+========================
+- Vendored asset: static/vendor/three.min.js (zero runtime CDN dependencies; verified by test_security_static.py).
+- Landing scene controller: static/js/landing.js mounts inside #px-gl-stage on templates/lobby/landing.html.
+- Renders interactive 3D command table/orb synced with scroll acts (ACT 0 Hero -> ACT 1..4 Roles -> Practice Experiment -> Footer).
+- Ensure overlays (.px-intro, .px-glitch-splash, .ht-end-backdrop) sit cleanly above WebGL canvas and pause/ignore pointer interactions when open.
+- Never load external scripts or textures from CDNs (violates strict nonce CSP).

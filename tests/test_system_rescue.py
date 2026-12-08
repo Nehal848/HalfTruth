@@ -120,8 +120,8 @@ def test_all_five_subject_banks_and_mixed_selection() -> None:
 def test_system_rescue_role_isolation_and_judge_view() -> None:
     sess, _, _ = _setup_rescue_match(subject="networking", rounds=3, mode="4P", difficulty="easy")
     assert sess.mission_type == GameSession.MissionType.SYSTEM_RESCUE
-    # Easy timer is 20 minutes = 1200s
-    assert int((sess.expires_at - sess.started_at).total_seconds()) == 1200
+    # 12-minute unified server timer (720s)
+    assert int((sess.expires_at - sess.started_at).total_seconds()) == 720
 
     for role in ("hacker", "analyst", "agent", "coordinator"):
         view = project(sess.world_state, role)
@@ -156,8 +156,8 @@ def test_system_rescue_role_isolation_and_judge_view() -> None:
 @pytest.mark.django_db
 def test_system_rescue_gameplay_permissions_hints_and_replay() -> None:
     sess, parts, clients = _setup_rescue_match(subject="mixed", rounds=5, mode="3P", difficulty="normal")
-    # Normal timer = 15 minutes (900s)
-    assert int((sess.expires_at - sess.started_at).total_seconds()) == 900
+    # 12-minute unified server timer (720s)
+    assert int((sess.expires_at - sess.started_at).total_seconds()) == 720
 
     # Role permission enforcement & 3P rejection of 4P support
     with pytest.raises(ActionError) as exc_role:

@@ -3,18 +3,24 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="ht-end-title"
-        class="fixed inset-0 z-50 ht-end-backdrop flex items-center justify-center p-4"
+        class="fixed inset-0 z-50 ht-end-backdrop flex items-center justify-center p-4 sm:p-6"
+        :style="$store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f'"
     >
         <div
             class="ht-end-card space-y-5"
-            :style="$store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f'"
         >
             <!-- Classic End Header -->
             <template x-if="!$store.ht.isEducation && !$store.ht.isSystemRescue">
-                <div class="space-y-2 text-center ht-end-divider pb-4">
-                    <p class="ht-end-eyebrow">
-                        Room {{ game_session.room_code }} // Mission Complete
-                    </p>
+                <div class="space-y-2.5 text-center ht-end-divider pb-5">
+                    <div class="flex justify-center">
+                        <span
+                            class="ht-end-pill"
+                            :class="$store.ht.result === 'WON' ? 'ht-end-pill-won' : 'ht-end-pill-lost'"
+                        >
+                            Room {{ game_session.room_code }} &middot;
+                            <span x-text="$store.ht.result === 'WON' ? 'Mission Complete' : 'Mission Failed'"></span>
+                        </span>
+                    </div>
                     <h2
                         id="ht-end-title"
                         class="text-4xl font-extrabold tracking-widest"
@@ -27,7 +33,7 @@
 
             <!-- Education "Your Atlas" Header -->
             <template x-if="$store.ht.isEducation">
-                <div class="space-y-2 text-center ht-end-divider pb-4">
+                <div class="space-y-2.5 text-center ht-end-divider pb-5">
                     <p class="ht-end-eyebrow">
                         YOUR ATLAS &middot; <span x-text="($store.ht.quiz?.atlas?.setting || $store.ht.quiz?.topic)"></span> &middot; Room {{ game_session.room_code }}
                     </p>
@@ -43,10 +49,17 @@
 
             <!-- System Rescue End Header -->
             <template x-if="$store.ht.isSystemRescue">
-                <div class="space-y-2 text-center ht-end-divider pb-4">
-                    <p class="ht-end-eyebrow">
-                        MISSION: SYSTEM RESCUE &middot; <span x-text="$store.ht.rescue?.mission_title || 'FACILITY'"></span> &middot; Room {{ game_session.room_code }}
-                    </p>
+                <div class="space-y-2.5 text-center ht-end-divider pb-5">
+                    <div class="flex justify-center">
+                        <span
+                            class="ht-end-pill"
+                            :class="$store.ht.result === 'WON' ? 'ht-end-pill-won' : 'ht-end-pill-lost'"
+                        >
+                            SYSTEM RESCUE &middot;
+                            <span x-text="$store.ht.rescue?.mission_title || 'FACILITY'"></span> &middot;
+                            Room {{ game_session.room_code }}
+                        </span>
+                    </div>
                     <h2
                         id="ht-end-title"
                         class="text-3xl sm:text-4xl font-extrabold uppercase tracking-wider"
@@ -58,7 +71,10 @@
             </template>
 
             <!-- Summary Metrics -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+            <div
+                class="grid gap-3 text-center text-xs"
+                :class="($store.ht.isSystemRescue || $store.ht.isEducation) ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'"
+            >
                 <div class="ht-end-metric text-neutral-100">
                     <span class="ht-end-metric-label">Time Used</span>
                     <span

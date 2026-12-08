@@ -25,7 +25,7 @@ RUN case "${TARGETARCH}" in \
     && rm -f /tmp/tailwindcss
 
 # Stage 2: Runtime Python ASGI image
-FROM python:3.12-slim
+FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -56,3 +56,16 @@ USER app
 EXPOSE 8000
 
 CMD ["daphne", "--no-server-name", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
+
+# Stage 3: Dev & Test image (pytest, linters, node for JS unit tests)
+FROM runtime AS dev
+
+USER root
+
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
+USER app

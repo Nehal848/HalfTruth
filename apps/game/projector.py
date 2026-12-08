@@ -35,7 +35,7 @@ def compute_duration_ms(
         and difficulty in settings.GAME_DURATION_SECONDS[mode]
     ):
         return int(settings.GAME_DURATION_SECONDS[mode][difficulty]) * 1000
-    return 600000
+    return 720000
 
 
 def build_ops_manual(thresholds: dict[str, int]) -> dict[str, Any]:

@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile test run --rm --no-deps test sh scripts/arch "$@"
+fi
+
+START_TS=$(date +%s)
+if [ "${HALFTRUTH_RUNNER:-docker}" = "local" ] && [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+else
+  PY="python"
+fi
+
+echo "[arch] Running architectural layer & whitelist contract tests..."
+if "$PY" -m pytest tests/architecture/ -v --tb=short; then
+  STATUS=0
+else
+  STATUS=1
+fi
+
+END_TS=$(date +%s)
+ELAPSED=$((END_TS - START_TS))
+
+if [ "$STATUS" -eq 0 ]; then
+  echo "SUMMARY: [PASS] scripts/arch completed in ${ELAPSED}s"
+else
+  echo "SUMMARY: [FAIL] scripts/arch failed in ${ELAPSED}s"
+fi
+
+exit "$STATUS"

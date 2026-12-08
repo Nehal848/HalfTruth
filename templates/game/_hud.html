@@ -217,5 +217,27 @@
         >
             ?
         </button>
+
+        <template x-if="!$store.ht.isFinished && $store.ht.isHost">
+            <button
+                type="button"
+                id="ht-end-session-btn"
+                @click="$store.ht.endSession()"
+                :disabled="$store.ht.isBusy('session_end')"
+                class="px-2.5 py-1 rounded border border-rose-500/70 bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400 disabled:opacity-45"
+                x-text="$store.ht.confirmSessionExit ? 'Confirm End?' : 'End Session'"
+            ></button>
+        </template>
+
+        <template x-if="!$store.ht.isFinished && !$store.ht.isHost">
+            <button
+                type="button"
+                id="ht-leave-session-btn"
+                @click="$store.ht.leaveSession()"
+                :disabled="$store.ht.isBusy('session_leave')"
+                class="px-2.5 py-1 rounded border border-amber-500/60 bg-amber-950/60 hover:bg-amber-900 text-amber-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 disabled:opacity-45"
+                x-text="$store.ht.confirmSessionExit ? 'Confirm Leave?' : 'Leave'"
+            ></button>
+        </template>
     </div>
 </header>

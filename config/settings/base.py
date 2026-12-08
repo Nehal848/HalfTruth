@@ -149,8 +149,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 GAME_DURATION_SECONDS = {
-    "3P": {"easy": 720, "normal": 600, "hard": 480},
-    "4P": {"easy": 840, "normal": 720, "hard": 600},
+    "3P": {"easy": 720, "normal": 720, "hard": 720},
+    "4P": {"easy": 720, "normal": 720, "hard": 720},
 }
 
 ROOM_CLEANUP_WAITING_MAX_AGE_SECONDS = env.int(
@@ -303,8 +303,8 @@ HT_HEAT_REVIEW = env.float("HT_HEAT_REVIEW", default=8.0)
 
 # Mission: System Rescue timers & hints
 SYSTEM_RESCUE_DURATION_SECONDS = {
-    "easy": env.int("SYSTEM_RESCUE_DURATION_EASY", default=1200),
-    "normal": env.int("SYSTEM_RESCUE_DURATION_NORMAL", default=900),
+    "easy": env.int("SYSTEM_RESCUE_DURATION_EASY", default=720),
+    "normal": env.int("SYSTEM_RESCUE_DURATION_NORMAL", default=720),
     "hard": env.int("SYSTEM_RESCUE_DURATION_HARD", default=720),
 }
 HT_RESCUE_HINTS = {

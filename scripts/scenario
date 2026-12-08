@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile test run --rm test sh scripts/scenario "$@"
+fi
+
+if [ "${HALFTRUTH_RUNNER:-docker}" = "local" ] && [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+else
+  PY="python"
+fi
+
+"$PY" scripts/scenario.py "$@"

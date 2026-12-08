@@ -31,7 +31,9 @@ services:
       retries: 10
 
   web:
-    build: .
+    build:
+      context: .
+      target: runtime
     restart: unless-stopped
     env_file:
       - path: .env
@@ -61,7 +63,9 @@ services:
       start_period: 30s
 
   supervisor:
-    build: .
+    build:
+      context: .
+      target: runtime
     restart: unless-stopped
     env_file:
       - path: .env
@@ -97,6 +101,60 @@ services:
       - "--realm=${COTURN_REALM:-halftruth.local}"
       - "--no-tlsv1"
       - "--no-tlsv1_1"
+
+  test:
+    build:
+      context: .
+      target: dev
+    profiles: ["test"]
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      SECRET_KEY: ${SECRET_KEY:-dev-compose-test-secret-key-not-for-prod}
+      DEBUG: "True"
+      DATABASE_URL: postgres://${POSTGRES_USER:-halftruth}:${POSTGRES_PASSWORD:-halftruth}@db:5432/${POSTGRES_DB:-halftruth}
+      REDIS_URL: redis://redis:6379/0
+      HALFTRUTH_IN_CONTAINER: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["sh", "scripts/test"]
+
+  e2e:
+    image: mcr.microsoft.com/playwright/python:v1.50.0-noble
+    profiles: ["e2e"]
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      SECRET_KEY: ${SECRET_KEY:-dev-compose-e2e-secret-key-not-for-prod}
+      DEBUG: "True"
+      DATABASE_URL: postgres://${POSTGRES_USER:-halftruth}:${POSTGRES_PASSWORD:-halftruth}@db:5432/${POSTGRES_DB:-halftruth}
+      REDIS_URL: redis://redis:6379/0
+      HALFTRUTH_IN_CONTAINER: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["sh", "-c", "pip install --no-cache-dir -r requirements-e2e.txt && pytest -m e2e"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    restart: unless-stopped
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   postgres_data:

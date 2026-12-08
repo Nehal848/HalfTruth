@@ -1,0 +1,42 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile test run --rm --no-deps test sh scripts/lint "$@"
+fi
+
+START_TS=$(date +%s)
+STATUS=0
+
+if [ "${HALFTRUTH_RUNNER:-docker}" = "local" ] && [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+else
+  PY="python"
+fi
+
+run_gate() {
+  LABEL="$1"
+  shift
+  echo "[lint] $LABEL..."
+  if ! "$@"; then
+    echo "[lint] FAIL: $LABEL"
+    STATUS=1
+  fi
+}
+
+run_gate "ruff" "$PY" -m ruff check .
+run_gate "black" "$PY" -m black --check .
+run_gate "mypy" "$PY" -m mypy apps config
+run_gate "bandit" "$PY" -m bandit -r apps config -c .bandit -q
+run_gate "pip-audit" "$PY" -m pip_audit -r requirements.lock --progress-spinner off
+
+END_TS=$(date +%s)
+ELAPSED=$((END_TS - START_TS))
+
+if [ "$STATUS" -eq 0 ]; then
+  echo "SUMMARY: [PASS] scripts/lint (ruff, black, mypy, bandit, pip-audit) in ${ELAPSED}s"
+else
+  echo "SUMMARY: [FAIL] scripts/lint failed in ${ELAPSED}s"
+fi
+
+exit "$STATUS"

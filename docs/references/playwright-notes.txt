@@ -1,0 +1,11 @@
+HalfTruth Playwright E2E Notes
+==============================
+- Version pinned in requirements-e2e.txt: playwright==1.50.0 (Docker image mcr.microsoft.com/playwright/python:v1.50.0-noble).
+- Dedicated runner: scripts/e2e (or scripts/e2e.ps1) via `docker compose --profile e2e run --rm e2e`.
+- Existing E2E tests: tests/test_e2e.py and tests/test_replay_e2e.py (marked @pytest.mark.e2e; excluded by default in tests/conftest.py unless `-m e2e` or `RUN_E2E=1`).
+- Multi-role browser testing pattern:
+  1. Launch 1 Chromium browser and create isolated `browser.new_context()` per player role (hacker, analyst, agent, coordinator) so each holds an independent Django session cookie.
+  2. Host visits /mission/ -> /session/ -> creates room -> copies room code -> claims role -> sets ready.
+  3. Teammates visit /room/<code>/ or /?code=<code> -> join -> claim remaining roles -> set ready -> host starts.
+  4. Verify live DOM assertions using `page.get_by_text(...)` / `locator(...)` and capture screenshots to E2E_SCREENSHOT_DIR (`artifacts/e2e-screenshots`).
+- Inspect structured JSON logs with `docker compose logs web supervisor` on failure.

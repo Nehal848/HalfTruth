@@ -1,0 +1,176 @@
+{
+  "3P:normal:101": {
+    "final_state_hash": "8c17a9f8a20193705d7a083640d0410018817da7c6a76166a496919b73994109",
+    "frame_hashes": [
+      {
+        "agent": "5a6c76335b9561763fd8211d6858dd46d213b5fe09e381303cd10eff930f1ab4",
+        "analyst": "ee1eea6bab52c5e65c89556b2e4069bfcde48abb6d40796e8aec90be26766417",
+        "hacker": "8432371e022733ebec3921559910fe1095a5eccd3e3703e3f1ade280f271eba3"
+      },
+      {
+        "agent": "5a6c76335b9561763fd8211d6858dd46d213b5fe09e381303cd10eff930f1ab4",
+        "analyst": "ee1eea6bab52c5e65c89556b2e4069bfcde48abb6d40796e8aec90be26766417",
+        "hacker": "df9f3bcd8e2bd83212d45197f7ddbe8ef36d7e853f2b90341ca101949f5fca35"
+      },
+      {
+        "agent": "51a8af29689df4195909b97f07c6625b881e6635a70bd3b61e30e2f248e2e12d",
+        "analyst": "926fea1e2afa4e9501bd354958d909079794c390158b0feef612c81cf29cec1d",
+        "hacker": "dc946d65ab01b07f955df414a697378dad1428cfb05599f2193008261fc4496c"
+      }
+    ],
+    "outcome": "WON"
+  },
+  "3P:normal:202": {
+    "final_state_hash": "d8575cd591fc78fa2676f98ee2380ffcf2b8ae360efb9c2517881f8c08ac74e3",
+    "frame_hashes": [
+      {
+        "agent": "c1388dfb98196496f598fabb63262d0ab8dd388bdae40a5f8998d21175fe5712",
+        "analyst": "51e7bf141817bfe2c90a63db1d8a531d3c06ad5733fc833b9a74039ff89dd6ba",
+        "hacker": "8432371e022733ebec3921559910fe1095a5eccd3e3703e3f1ade280f271eba3"
+      },
+      {
+        "agent": "c1388dfb98196496f598fabb63262d0ab8dd388bdae40a5f8998d21175fe5712",
+        "analyst": "51e7bf141817bfe2c90a63db1d8a531d3c06ad5733fc833b9a74039ff89dd6ba",
+        "hacker": "fc8186c3614a94e9a8a355b277eaaed6c9326ba6aff89f6b4d87e8aae370fb96"
+      },
+      {
+        "agent": "43afa8fda351b371bd77da3368a36c29946dbbf326819ced11a8dd0050e7e441",
+        "analyst": "37a841e8fe332467c8798f18839e559fb2c8ff40edb2eb963ed26a2e3c2de082",
+        "hacker": "cce490c212384f51a9ed42fcd116fca9721b2f0cf7033cf9f211394493f0c571"
+      }
+    ],
+    "outcome": "WON"
+  },
+  "4P:normal:101": {
+    "final_state_hash": "066bb1af8180857326c4b9a1ad2ebd9389966c697702d62ba4a961c8ee24fb1c",
+    "frame_hashes": [
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "14a166584ff39b19dec399cb2d00bd634e3d026f081bd73302b2ab5af33c7b71",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "98ea68d854d1f7444dfe4d6e24ccdf02aa8145194c36e1644597f6e6bc348cc4",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "8beaa6f9fdec7fc89445cd9ea393185251899cef8161dd29321d4a588e523c7f",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "d4196227f41c53d44eec9453ab0a00c9f486a93686afd1773c9dea662313d279",
+        "hacker": "23ad7bb813763c8dd8f50a3f7ad88c77a26260c26c3c4683965d36a2dc6444a7"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "5c8b18c48ef2dde0b7305d2e09305d6f84c254e3ef83d23b11f2a677fcdcee7e",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "e85f143e479d76201e3c1a3803bd345ebcaebe37a9cd037426c5ad4de19fcf70",
+        "hacker": "fe0d54b95c8eb2addedaa8e08c8c280a2c0ab07c7ecfd20de14fdd77830d05b0"
+      },
+      {
+        "agent": "ffb4598c558a9c0e2e8c073d4aff132b48e22c3bda6933eeed4f8dd6c9f96ec3",
+        "analyst": "cb46a653c85000a71ef14806d1aadfab7ec50edacace074c7a05b4c274e94b30",
+        "coordinator": "e062d59bae151971488b014e3500aa2c40bcc462d2179390dda412efe96f503c",
+        "hacker": "66178ddf871fc9b8c4dad5dc925cb0dff4c87a7210271bd3f2e0ff194a853d05"
+      },
+      {
+        "agent": "42e8416334292b248ee0e2847927cfdda58c4a8c4af371cc08f04c4dfdc6d6cb",
+        "analyst": "52c3c087c35ff9714f71f8e2f58890ab5cab4c6060c976f0336e6259d1353d54",
+        "coordinator": "d2632f601f47ddf5d3bd03d8b809a3c590e2be60b60817ed273fa919f218fb6e",
+        "hacker": "94435c5493574fc9a9b49d208e52e32638d4767ac0b7ed38c2cf8d99b76d353c"
+      },
+      {
+        "agent": "0fcd903e7186518a7dd2e9cbebcf33fd03e3fd520b61ce568b6fd021c73f2ae6",
+        "analyst": "52c3c087c35ff9714f71f8e2f58890ab5cab4c6060c976f0336e6259d1353d54",
+        "coordinator": "5a285be3edc2644d80eaa259c204ff3ff4ae5c595f8d0e86767bf399706e6421",
+        "hacker": "94435c5493574fc9a9b49d208e52e32638d4767ac0b7ed38c2cf8d99b76d353c"
+      },
+      {
+        "agent": "52aee630f613a0af897e88fdfbb1f33001cb26cc2b071529133fa7df3eebad42",
+        "analyst": "04888c707ef26ae52e30e730775dc48d437bb19f1f07a6f81c14b082123f50f5",
+        "coordinator": "43aaf674561efe7fe9605f296b473f8a363a0875f2369a65299dfe0a7f40eeb6",
+        "hacker": "fea3f46b24e00474f7f352742a51dfbc78f2d777ec8061cb3fe533e4e513c8ed"
+      }
+    ],
+    "outcome": "WON"
+  },
+  "4P:normal:202": {
+    "final_state_hash": "6f4a5ef74eee583016a2fe79787fc2ec20eff08fe4eb6d9cd49965308ce93ed5",
+    "frame_hashes": [
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "14a166584ff39b19dec399cb2d00bd634e3d026f081bd73302b2ab5af33c7b71",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "89d1b0c715361fc5d43600edea6cd56ceb6d399cbf14d7f2050cca8ea8ff728c",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "7b681c9b6f5fcc296c383b24f212858a2a155ab07218f60b5033688ebd51d69c",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "fd75b8575632eec238dbdb84e8c38a42bd67b7e538b9b72191c670f4ee848de9",
+        "hacker": "23ad7bb813763c8dd8f50a3f7ad88c77a26260c26c3c4683965d36a2dc6444a7"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "b2015d437b0f25d5e6f633151684688db749ea4386b954fcf492f6612c27826a",
+        "hacker": "009ba125ea9fde3419726876c75021560e5fd20d39f11b109a13edcfd5799fa5"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "62bfc8edb82ba54784479306e6f64422e33b268fb69c012c50c4b49a947a2f70",
+        "hacker": "11d1705f6b0e814f0c638219aaf9828d2b07e02ce322f9ae05b471ffe85d0ebd"
+      },
+      {
+        "agent": "7cafe924ec45d6cc56e4659e2eb7d23f40d9d92d5daaa22a288c4561c5262d2f",
+        "analyst": "70b7103aec638234e88b34202760430831ad24001a0f5eda9984d338aa4a6bbe",
+        "coordinator": "1e4630d37976d69f81944fca70e9fc92b4de4e694f9592c2b4d20a1ba20959d9",
+        "hacker": "38166d68c32ff64d01ae94ab356139b8303e9e116c2bc75205c75d2886e2c78a"
+      },
+      {
+        "agent": "f9e89b04c5e2637ea6308fcf0ec9c8fb988cfb33cdb3da2deed824021f06c102",
+        "analyst": "33ca4e9701347ab562bbe0dabac697b36469db744ee58d12691977622a4be86c",
+        "coordinator": "a00905fda72dab39be0861bca15439f02bce813dd8b1a66cbd44891c9b6fb0f6",
+        "hacker": "fb11e63e9268b1744ecf08060600a143fe91adaf555f1cf0577348517734d25d"
+      },
+      {
+        "agent": "cd7e5ce00d048864510f3f541bf174b788262c2cc98739cd8fdbbcf2424bf9fb",
+        "analyst": "33ca4e9701347ab562bbe0dabac697b36469db744ee58d12691977622a4be86c",
+        "coordinator": "5485d7506b9a1a35351435140998634ca95829bda8e7363b5fae168bd9493100",
+        "hacker": "fb11e63e9268b1744ecf08060600a143fe91adaf555f1cf0577348517734d25d"
+      },
+      {
+        "agent": "737ea3e05389a941fc4db72018d094fcb0dffa1b8e2a369a10cdf73b51bf3ebe",
+        "analyst": "0ac184d1444a02f54ecfcc9e84462e512f7b9d24bcc30db6e4c7975aee7151d3",
+        "coordinator": "4a816f6ee84f9a54a23188d9d8ed29b2fe2aa7d3dad1a37de1e9a9f7e29b259b",
+        "hacker": "59b65756cfc2813a4983cf106cdd787d0c2df4a07fac90b412f17ecdb917e7e8"
+      }
+    ],
+    "outcome": "WON"
+  }
+}

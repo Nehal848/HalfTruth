@@ -1,0 +1,22 @@
+{
+  "_comment": "Shrinking ratchet of pre-existing layer/boundary exceptions. Never add new entries; remove items as they are fixed.",
+  "l0_imports": [
+    "apps/core/ratelimit.py -> apps.game.models",
+    "apps/core/ratelimit.py -> apps.game.presence",
+    "apps/core/ws.py -> apps.game.presence"
+  ],
+  "l1_clock_or_uuid": [
+    "apps/game/projector.py -> timezone.now"
+  ],
+  "l3_cross_feature_imports": [
+    "apps/demo/views.py -> apps.lobby.services",
+    "apps/replay/services.py -> apps.spectate.security",
+    "apps/spectate/consumers.py -> apps.lobby.services"
+  ],
+  "l4_direct_world_state_access": [
+    "apps/game/consumers.py:world_state",
+    "apps/game/views.py:world_state",
+    "apps/lobby/views.py:world_state",
+    "apps/replay/views.py:world_state"
+  ]
+}

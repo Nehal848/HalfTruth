@@ -60,13 +60,8 @@ document.addEventListener("alpine:init", () => {
                     this.missionRounds = [3, 5, 7].includes(Number(rawMission.rounds))
                         ? Number(rawMission.rounds)
                         : 5;
-                } else if (rawMission && rawMission.type === "education") {
-                    this.missionType = "education";
-                    this.missionTopic = String(rawMission.topic || "Networking").slice(0, 40);
-                    this.missionRounds = [3, 5, 7].includes(Number(rawMission.rounds))
-                        ? Number(rawMission.rounds)
-                        : 5;
-                    this.missionRelaxed = Boolean(rawMission.relaxed);
+                } else {
+                    this.missionType = "classic";
                 }
             } catch (_err) {
                 // Ignore storage errors

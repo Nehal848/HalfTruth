@@ -82,13 +82,6 @@
                 ></button>
                 <button
                     type="button"
-                    @click="$store.voice.togglePtt()"
-                    class="ht-comms-ctrl"
-                    :class="$store.voice.ptt ? 'border-emerald-500 text-emerald-300' : ''"
-                    x-text="$store.voice.ptt ? 'PTT: ON' : 'PTT: OFF'"
-                ></button>
-                <button
-                    type="button"
                     @click="$store.voice.leave()"
                     class="ht-comms-ctrl ht-comms-ctrl-leave ml-auto"
                 >

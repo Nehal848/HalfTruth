@@ -44,7 +44,7 @@
                 <span
                     class="px-badge"
                     style="--c:#38e1ff"
-                    x-text="snapshot.mission && snapshot.mission.type === 'system_rescue' ? ('SYSTEM RESCUE · ' + (snapshot.mission.subject || 'MIXED').toUpperCase() + ' (' + (snapshot.mission.rounds || 5) + ')') : (snapshot.mission && snapshot.mission.type === 'education' ? ('EDUCATION · ' + (snapshot.mission.topic || 'TOPIC').toUpperCase()) : 'CLASSIC')"
+                    x-text="snapshot.mission && snapshot.mission.type === 'system_rescue' ? ('SYSTEM RESCUE · ' + (snapshot.mission.subject || 'MIXED').toUpperCase() + ' (' + (snapshot.mission.rounds || 5) + ')') : 'CLASSIC'"
                 ></span>
                 <button type="button" @click="copyCode()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedCode ? 'Copied ✓' : 'Copy Code'"></span>
@@ -97,16 +97,16 @@
 
                     <div class="space-y-1.5 my-2">
                         <div class="font-mono text-xs leading-relaxed" :style="'color:' + (role === 'hacker' ? '#3dff9a' : (role === 'analyst' ? '#7da2ff' : (role === 'agent' ? '#ffb020' : '#00d4ff')))">
-                            <template x-if="role === 'hacker'"><span>4F A1 0C 9B 7E<br>22 D4 5A 01 9C</span></template>
-                            <template x-if="role === 'analyst'"><span>IF odd + 2 red<br>&rarr; cut first black</span></template>
-                            <template x-if="role === 'agent'"><span>4&ndash;6 wires. 1 keypad.<br>Your hands, their eyes.</span></template>
-                            <template x-if="role === 'coordinator'"><span>Comms/Vault grid<br>&amp; cooling vents</span></template>
+                            <template x-if="role === 'hacker'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'diag / net-trace\nlogs & terminal clues' : '4F A1 0C 9B 7E\n22 D4 5A 01 9C'" class="whitespace-pre-line"></span></template>
+                            <template x-if="role === 'analyst'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Reference tables,\npolicies & specs' : 'IF odd + 2 red\n\u2192 cut first black'" class="whitespace-pre-line"></span></template>
+                            <template x-if="role === 'agent'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Interactive mission\nboard & submissions' : '4\u20136 wires. 1 keypad.\nYour hands, their eyes.'" class="whitespace-pre-line"></span></template>
+                            <template x-if="role === 'coordinator'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Power grid, cooling\n& emergency boosts' : 'Comms/Vault grid\n& cooling vents'" class="whitespace-pre-line"></span></template>
                         </div>
                         <p class="font-sans text-xs leading-snug" style="color: #d6d6e6;">
-                            <template x-if="role === 'hacker'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the clue' : 'Runs terminal scans &amp; reads serial/OTP feeds (cannot touch wires).'"></span></template>
-                            <template x-if="role === 'analyst'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the question' : 'Holds the defusal rulebook &amp; Ops Manual (advisory only).'"></span></template>
-                            <template x-if="role === 'agent'"><span x-text="snapshot.mission?.type === 'education' ? 'Holds the answer' : 'Cuts physical wires &amp; enters keypad/OTP codes.'"></span></template>
-                            <template x-if="role === 'coordinator'"><span>Routes Comms/Vault power, cools reactor &amp; relays Auth code.</span></template>
+                            <template x-if="role === 'hacker'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Runs terminal diagnostics, inspects system logs, and reveals encrypted clues.' : 'Runs terminal scans &amp; reads serial/OTP feeds (cannot touch wires).'"></span></template>
+                            <template x-if="role === 'analyst'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Holds technical documentation, policies, rules, and system reference specs.' : 'Holds the defusal rulebook &amp; Ops Manual (advisory only).'"></span></template>
+                            <template x-if="role === 'agent'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Operates the interactive mission board to apply repairs and submit solutions.' : 'Cuts physical wires &amp; enters keypad/OTP codes.'"></span></template>
+                            <template x-if="role === 'coordinator'"><span x-text="snapshot.mission?.type === 'system_rescue' ? 'Stabilizes facility cooling, monitors system health, and triggers emergency overrides.' : 'Routes Comms/Vault power, cools reactor &amp; relays Auth code.'"></span></template>
                         </p>
                     </div>
 

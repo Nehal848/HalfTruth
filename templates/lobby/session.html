@@ -4,7 +4,7 @@
 {% block title %}HalfTruth &middot; Initialize session{% endblock %}
 
 {% block head_scripts %}
-<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/session_entry.js' %}?v=3"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/session_entry.js' %}?v=4"></script>
 {% endblock %}
 
 {% block main_container_class %}w-full px-4 sm:px-8 lg:px-12 pb-16 px-subpage-main{% endblock %}
@@ -43,7 +43,7 @@
                 </span>
                 <span
                     class="font-mono text-xs px-2.5 py-1 border border-cyan-400/50 bg-cyan-950/50 text-cyan-200 uppercase"
-                    x-text="missionType === 'education' ? ('EDUCATION · ' + (missionTopic || 'NETWORKING') + ' · ' + missionRounds + ' GATES' + (missionRelaxed ? ' · RELAXED' : '')) : 'CLASSIC MISSION'"
+                    x-text="missionType === 'system_rescue' ? ('SYSTEM RESCUE · ' + (missionSubject || 'MIXED').toUpperCase() + ' · ' + missionRounds + ' CHALLENGES') : 'CLASSIC MISSION'"
                 ></span>
             </div>
             <h1 class="px-init-title">Initialize <span style="color:#ff2e88">session</span></h1>

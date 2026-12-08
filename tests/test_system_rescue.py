@@ -219,7 +219,11 @@ def test_system_rescue_gameplay_permissions_hints_and_replay() -> None:
 def test_system_rescue_4p_support_and_mission_http_create() -> None:
     host = Client()
     host.get("/")
-    assert host.get("/mission/").status_code == 200
+    mission_resp = host.get("/mission/")
+    assert mission_resp.status_code == 200
+    assert b"mission-rescue-panel" in mission_resp.content
+    assert b"mission-topic-panel" not in mission_resp.content
+    assert b"ATLAS EXPEDITION" not in mission_resp.content
 
     resp = host.post(
         "/room/create/",
@@ -242,6 +246,11 @@ def test_system_rescue_4p_support_and_mission_http_create() -> None:
     sess, parts, _ = _setup_rescue_match(subject="python", rounds=3, mode="4P", difficulty="hard")
     # Hard timer = 12 minutes (720s)
     assert int((sess.expires_at - sess.started_at).total_seconds()) == 720
+    coord_before = project(sess.world_state, role="coordinator")
+    assert coord_before["puzzles"]["rescue"]["support_left"] == 1
     sup = process_action(sess.id, parts["coordinator"].id, "rescue_support", {"kind": "stabilize"}, 1)
     assert sup.feedback["bonus_s"] == 15
     assert sup.feedback["support_left"] == 0  # Hard gets 1 emergency support use
+    sess.refresh_from_db()
+    coord_after = project(sess.world_state, role="coordinator")
+    assert coord_after["puzzles"]["rescue"]["support_left"] == 0

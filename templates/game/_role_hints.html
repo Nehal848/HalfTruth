@@ -33,11 +33,17 @@
 
         {% if role == "hacker" %}
         <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
-            <template x-if="!$store.ht.state?.puzzles?.quiz">
+            <template x-if="!$store.ht.state?.puzzles?.quiz && !$store.ht.state?.puzzles?.rescue">
                 <div class="space-y-1.5">
                     <li>Type <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">help</code>, <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">diag</code>, and <code class="px-1.5 py-0.5 rounded bg-neutral-900 text-emerald-300 font-mono">scan</code> (or click the Quick Command buttons) to reveal the serial number and OTP feed.</li>
                     <li>Read the serial number aloud for <strong>Wires</strong>. For <strong>OTP</strong>, read the 3-letter <strong>HDR</strong> and the <code class="font-mono text-emerald-300">30–39</code> hex bytes (hint: <code class="font-mono text-emerald-300">34</code> = <code class="font-mono text-emerald-300">4</code>, just drop the <code class="font-mono text-emerald-300">3</code>!).</li>
                     <li>In 4P mode, if <span class="text-rose-300 font-semibold">SIGNAL: OFFLINE</span> appears, ask your <strong>Coordinator</strong> to route power to <strong>Comms</strong>.</li>
+                </div>
+            </template>
+            <template x-if="$store.ht.state?.puzzles?.rescue">
+                <div class="space-y-1.5">
+                    <li><strong>System Rescue Ops Terminal:</strong> Click the diagnostic command buttons (or type commands) to run live inspections and reveal hidden server logs, packets, or trace errors.</li>
+                    <li>Share the exact diagnostic values aloud with the <strong>Analyst</strong> (who checks rules) and <strong>Field Agent</strong> (who wires, patches, or locks targets), or spend a squad <strong>Hint</strong> above if stuck.</li>
                 </div>
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
@@ -49,11 +55,17 @@
         </ol>
         {% elif role == "analyst" %}
         <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
-            <template x-if="!$store.ht.state?.puzzles?.quiz">
+            <template x-if="!$store.ht.state?.puzzles?.quiz && !$store.ht.state?.puzzles?.rescue">
                 <div class="space-y-1.5">
                     <li>You hold the <strong>defusal rules</strong> (Wires &amp; OTP tabs) &mdash; you cannot press buttons or cut wires yourself.</li>
                     <li>Ask the <strong>Hacker</strong> for the serial number and feed header, and ask the <strong>Agent</strong> what wire colours, patterns, and LED colour they see.</li>
                     <li>Use the <strong>Wires</strong> tab for wire cuts. For <strong>OTP</strong>: convert Hacker&rsquo;s <code class="font-mono text-sky-300">3X</code> hex bytes to digits (<code class="font-mono text-sky-300">34</code>&rarr;<code class="font-mono text-sky-300">4</code>), reverse the Header shift (mod 10), then apply Agent&rsquo;s LED rule.</li>
+                </div>
+            </template>
+            <template x-if="$store.ht.state?.puzzles?.rescue">
+                <div class="space-y-1.5">
+                    <li><strong>System Rescue Intel Dossier:</strong> Open the <strong>System Rescue Intel</strong> tab below to read rules, reference tables, and verification formulas for the active sector.</li>
+                    <li>Combine your rules with the <strong>Hacker&rsquo;s</strong> live terminal logs and guide the <strong>Field Agent</strong> before they submit a repair.</li>
                 </div>
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
@@ -65,11 +77,17 @@
         </ol>
         {% elif role == "agent" %}
         <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
-            <template x-if="!$store.ht.state?.puzzles?.quiz">
+            <template x-if="!$store.ht.state?.puzzles?.quiz && !$store.ht.state?.puzzles?.rescue">
                 <div class="space-y-1.5">
                     <li>You operate the physical <strong>Wire Harness</strong> and <strong>OTP Keypad</strong> &mdash; never cut or guess blindly (every wrong move adds a strike!).</li>
                     <li>Describe your wires (number, colour, pattern) and <strong>LED colour</strong> to the <strong>Analyst</strong>. Wait for their exact wire cut or 6-digit OTP code before pressing Enter.</li>
                     <li>In 4P mode, ask the <strong>Coordinator</strong> for <strong>Vault Power</strong> and the 3-digit <strong>Auth Code</strong> when required.</li>
+                </div>
+            </template>
+            <template x-if="$store.ht.state?.puzzles?.rescue">
+                <div class="space-y-1.5">
+                    <li><strong>System Rescue Interactive Console:</strong> Connect network nodes, inspect security evidence, patch Python lines, match SVG labels, or order timeline blocks on the mission board.</li>
+                    <li>Verify every change with your <strong>Analyst</strong> (specs) and <strong>Hacker</strong> (terminal diagnostics) before clicking <strong>Submit</strong> &mdash; wrong submissions cost a strike.</li>
                 </div>
             </template>
             <template x-if="$store.ht.state?.puzzles?.quiz">
@@ -81,9 +99,19 @@
         </ol>
         {% elif role == "coordinator" %}
         <ol class="list-decimal list-inside space-y-1.5 font-sans leading-relaxed">
-            <li>Use the <strong>Power Grid Router</strong> slider to balance power between <strong>Comms (Hacker)</strong> and <strong>Vault (Agent)</strong>.</li>
-            <li>Watch <strong>Reactor Heat</strong> and toggle <strong>Vents</strong> or engage the <strong>Override</strong> before an overheat lockout freezes Hacker &amp; Agent.</li>
-            <li>Read the <strong>3-digit Auth Code</strong> aloud to the <strong>Agent</strong> when they need authorization.</li>
+            <template x-if="!$store.ht.state?.puzzles?.rescue">
+                <div class="space-y-1.5">
+                    <li>Use the <strong>Power Grid Router</strong> slider to balance power between <strong>Comms (Hacker)</strong> and <strong>Vault (Agent)</strong>.</li>
+                    <li>Watch <strong>Reactor Heat</strong> and toggle <strong>Vents</strong> or engage the <strong>Override</strong> before an overheat lockout freezes Hacker &amp; Agent.</li>
+                    <li>Read the <strong>3-digit Auth Code</strong> aloud to the <strong>Agent</strong> when they need authorization.</li>
+                </div>
+            </template>
+            <template x-if="$store.ht.state?.puzzles?.rescue">
+                <div class="space-y-1.5">
+                    <li><strong>Facility Support Console:</strong> Monitor sector stability, relay critical coordinator briefing notes, and trigger limited emergency boosts to stabilize time or clear system lockouts.</li>
+                    <li>Check with your squad before triggering single-use support actions, and keep reactor heat and comms stable across Classic or 4P challenges.</li>
+                </div>
+            </template>
         </ol>
         {% endif %}
     </div>

@@ -39,6 +39,7 @@ class ChallengeProjector:
             "failed_count": int(pstate.get("failed_count", 0)),
             "hints_used": int(pstate.get("hints_used", 0)),
             "hints_left": int(pstate.get("hints_left", 0)),
+            "support_left": int(pstate.get("support_left", 0)),
             "unlocked_hints": list(pstate.get("unlocked_hints", [])),
             "inspected_cmds": list(pstate.get("inspected_cmds", [])),
             "draft": copy.deepcopy(pstate.get("draft", {})),

@@ -36,7 +36,7 @@
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
         <div class="px-card space-y-2" style="--c:#34f5a1">
             <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#34f5a1">01. Choose Mission</span>
-            <p class="leading-relaxed" style="color:#d4d2dc">Pick <strong>Classic</strong> (Wires + OTP) or <strong>Education</strong> (topic quiz rounds + clues).</p>
+            <p class="leading-relaxed" style="color:#d4d2dc">Pick <strong>Classic</strong> (Wires + OTP) or <strong>Mission: System Rescue</strong> (interactive multi-subject puzzles).</p>
         </div>
         <div class="px-card space-y-2" style="--c:#7da2ff">
             <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#7da2ff">02. Create or Join</span>
@@ -48,7 +48,7 @@
         </div>
         <div class="px-card space-y-2" style="--c:#38e1ff">
             <span class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#38e1ff">04. Solve Together</span>
-            <p class="leading-relaxed" style="color:#d4d2dc">Share clues aloud to disarm modules or pass quiz rounds before time or strikes run out.</p>
+            <p class="leading-relaxed" style="color:#d4d2dc">Share clues aloud to disarm modules or restore facility systems before time or strikes run out.</p>
         </div>
     </section>
 
@@ -84,27 +84,27 @@
         </div>
 
         <div x-show="roleTab === 'hacker'" class="rounded-xl border border-[#34f5a1]/35 bg-[#34f5a1]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Encrypted feed and hardware serial (Classic), or quiz clues via <code>hint</code> (Education).</p></div>
-            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">CLI terminal with <code>help</code>, <code>diag</code>, <code>scan</code>, and <code>hint</code>.</p></div>
-            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact serial number, feed header/digits, or quiz clue read aloud clearly.</p></div>
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Encrypted feed and hardware serial (Classic), or live logs and terminal diagnostics (System Rescue).</p></div>
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">CLI terminal with <code>help</code>, <code>diag</code>, <code>scan</code>, and System Rescue diagnostic commands.</p></div>
+            <div><span class="block font-mono text-[#34f5a1] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact serial number, feed header/digits, or inspected log findings read aloud clearly.</p></div>
         </div>
 
         <div x-show="roleTab === 'analyst'" class="rounded-xl border border-[#7da2ff]/35 bg-[#7da2ff]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Wire rulebook, OTP decode tables, 4P Ops Manual, and Education quiz question stems + glossary.</p></div>
+            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Wire rulebook, OTP decode tables, 4P Ops Manual (Classic), or technical specs, policies &amp; reference tables (System Rescue).</p></div>
             <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Advisory only — local rule strikethrough and private scratchpad notes.</p></div>
-            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">The first matching wire rule, decoded OTP digits, 4P thresholds, or quiz question stem.</p></div>
+            <div><span class="block font-mono text-[#7da2ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">The first matching wire rule, decoded OTP digits, 4P thresholds, or the exact policy/spec rule for the sector.</p></div>
         </div>
 
         <div x-show="roleTab === 'agent'" class="rounded-xl border border-[#ffb547]/35 bg-[#ffb547]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">4–6 coloured/patterned wires, status LED, numeric keypad, and quiz answer options (A–D).</p></div>
-            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Cutting wires (with confirm step), entering 4P auth / OTP codes, and submitting quiz answers.</p></div>
-            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact wire colours, patterns, count, LED colour, and answer options read aloud.</p></div>
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">4–6 coloured/patterned wires, status LED, keypad (Classic), or interactive System Rescue repair boards.</p></div>
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Cutting wires (with confirm step), entering auth/OTP codes, or wiring topologies, patching code, and locking intruders.</p></div>
+            <div><span class="block font-mono text-[#ffb547] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Exact wire colours, patterns, count, LED colour, or board options and SVG labels read aloud.</p></div>
         </div>
 
         <div x-show="roleTab === 'coordinator'" class="rounded-xl border border-[#38e1ff]/35 bg-[#38e1ff]/5 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Comms/Vault power split, reactor heat, 3 vents, and 3-digit auth code when Vault is boosted high.</p></div>
-            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Power split slider, cooling vents (max 2 open), Dead-Man Override, and Education Review tokens.</p></div>
-            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Comms for Hacker terminal, Vault boost for auth code &amp; OTP, and heat kept under 100.</p></div>
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You See</span><p class="text-neutral-200 leading-relaxed">Comms/Vault power split, reactor heat, 3 vents, 3-digit auth code, and System Rescue facility telemetry.</p></div>
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">You Control</span><p class="text-neutral-200 leading-relaxed">Power split slider, cooling vents (max 2 open), Dead-Man Override, and System Rescue emergency support actions.</p></div>
+            <div><span class="block font-mono text-[#38e1ff] font-bold uppercase mb-1.5">Teammates Need</span><p class="text-neutral-200 leading-relaxed">Comms for Hacker terminal, Vault boost for auth code &amp; OTP, and heat/timer stabilization.</p></div>
         </div>
     </section>
 

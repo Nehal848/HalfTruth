@@ -1,0 +1,406 @@
+{
+  "subject": "biology",
+  "challenges": [
+    {
+      "id": "bio-01",
+      "subject": "biology",
+      "title": "Label the Eukaryotic Cell Diagram",
+      "description": "Place the four organelle labels onto the correct targets inside the cell diagram.",
+      "story": "The bio-dome cell monitor lost organelle overlays after a sensor reboot.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "easy",
+      "learning_objectives": ["Identify Nucleus, Mitochondria, Ribosome, and Cell Membrane functions"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "eukaryotic_cell",
+        "caption": "Eukaryotic Cell Schematic (Target Zones 1-4)",
+        "slots": [
+          {"id": "org_nuc", "label": "Central Genetic Core (DNA Control)", "x": 280, "y": 115},
+          {"id": "org_mito", "label": "Bean-Shaped ATP Generator", "x": 145, "y": 155},
+          {"id": "org_ribo", "label": "Protein Synthesis Granule", "x": 405, "y": 85},
+          {"id": "org_mem", "label": "Outer Selective Boundary", "x": 455, "y": 190}
+        ],
+        "options": ["Nucleus", "Mitochondria", "Ribosome", "Cell Membrane", "Vacuole"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Fluorescence markers detected 4 bio-tags: GEN=Nuc, ATP=Mito, PROT=Ribo, BOUND=Membrane.",
+          "commands": {
+            "lablog": "TAG-1 (center): DNA transcription | TAG-2 (cristae): ATP synthase | TAG-3: mRNA translation | TAG-4: phospholipid bilayer"
+          }
+        },
+        "analyst": {
+          "title": "Cell Structure Reference Sheet",
+          "rules": [
+            "Nucleus stores genetic DNA and coordinates gene expression.",
+            "Mitochondria convert chemical nutrients into ATP energy.",
+            "Ribosomes assemble amino acids into proteins from mRNA.",
+            "Cell Membrane is the semi-permeable outer lipid boundary."
+          ],
+          "reference_table": [
+            {"key": "ATP Site", "value": "Mitochondria"},
+            {"key": "Protein Site", "value": "Ribosome"}
+          ]
+        },
+        "agent": {
+          "instruction": "Label each organelle hotspot on the cell diagram."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "org_nuc": "Nucleus",
+          "org_mito": "Mitochondria",
+          "org_ribo": "Ribosome",
+          "org_mem": "Cell Membrane"
+        }
+      },
+      "hint_data": [
+        "Match DNA genetic control to Nucleus and outer selective boundary to Cell Membrane.",
+        "ATP production takes place inside Mitochondria.",
+        "Protein synthesis happens on Ribosomes."
+      ],
+      "explanation": "Eukaryotic cells compartmentalize tasks: the Nucleus houses DNA, Mitochondria synthesize ATP, Ribosomes translate proteins, and the Cell Membrane regulates transport.",
+      "source": "OpenStax Biology 2e — Cell Structure (Ch. 4)"
+    },
+    {
+      "id": "bio-02",
+      "subject": "biology",
+      "title": "DNA Complementary Base-Pair Repair",
+      "description": "Wire each template DNA base to its matching Watson-Crick complementary base on the opposite strand.",
+      "story": "The synthetic bio-filter gene sequence disconnected; re-pair complementary bases cleanly.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "easy",
+      "learning_objectives": ["Apply DNA complementary base-pairing rules (A-T, C-G)"],
+      "challenge_type": "topology_connect",
+      "initial_data": {
+        "nodes": [
+          {"id": "t_a", "label": "5' Adenine (A)", "kind": "host", "x": 110, "y": 55, "ip": "Purine"},
+          {"id": "t_c", "label": "5' Cytosine (C)", "kind": "host", "x": 110, "y": 115, "ip": "Pyrimidine"},
+          {"id": "t_g", "label": "5' Guanine (G)", "kind": "host", "x": 110, "y": 175, "ip": "Purine"},
+          {"id": "t_t", "label": "5' Thymine (T)", "kind": "host", "x": 110, "y": 235, "ip": "Pyrimidine"},
+          {"id": "c_t", "label": "3' Thymine (T)", "kind": "server", "x": 450, "y": 55, "ip": "2 H-bonds"},
+          {"id": "c_g", "label": "3' Guanine (G)", "kind": "server", "x": 450, "y": 115, "ip": "3 H-bonds"},
+          {"id": "c_c", "label": "3' Cytosine (C)", "kind": "server", "x": 450, "y": 175, "ip": "3 H-bonds"},
+          {"id": "c_a", "label": "3' Adenine (A)", "kind": "server", "x": 450, "y": 235, "ip": "2 H-bonds"}
+        ],
+        "initial_edges": [["t_a", "c_g"]]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Sequencer detected mismatched A-G hydrogen bonding!",
+          "commands": {
+            "sample": "ERROR: t_a wired to c_g (steric clash!). DNA uses Chargaff complementary pairing only."
+          }
+        },
+        "analyst": {
+          "title": "Chargaff Base-Pairing Law",
+          "rules": [
+            "Adenine (A) pairs exclusively with Thymine (T) in DNA via 2 hydrogen bonds.",
+            "Cytosine (C) pairs exclusively with Guanine (G) via 3 hydrogen bonds.",
+            "Remove any mismatched A-G wire."
+          ],
+          "reference_table": [
+            {"key": "DNA Pairs", "value": "A <-> T  and  C <-> G"}
+          ]
+        },
+        "agent": {
+          "instruction": "Remove the invalid A-G link and connect all 4 bases on the left to their complement on the right."
+        }
+      },
+      "validation_rules": {
+        "expected_edges": [["t_a", "c_t"], ["t_c", "c_g"], ["t_g", "c_c"], ["t_t", "c_a"]]
+      },
+      "hint_data": [
+        "First disconnect the mismatched wire between 5' Adenine (A) and 3' Guanine (G).",
+        "A pairs only with T; C pairs only with G.",
+        "Connect A-T, C-G, G-C, and T-A across left and right strands."
+      ],
+      "explanation": "Double-stranded DNA maintains uniform helix width because two-ring purines (A, G) pair with specific single-ring pyrimidines (T, C).",
+      "source": "OpenStax Biology 2e — Nucleic Acids (Ch. 14)"
+    },
+    {
+      "id": "bio-03",
+      "subject": "biology",
+      "title": "Match Life-Support Organ Systems",
+      "description": "Pair the four life-support subsystem monitors with their corresponding biological organ system.",
+      "story": "The habitat bioregenerative loop mirrors human physiology; remap its subsystem alarms.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "normal",
+      "learning_objectives": ["Connect major organ systems to gas exchange, circulation, filtration, and coordination"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "organ_systems",
+        "caption": "Habitat Bioregenerative Physiology Map",
+        "slots": [
+          {"id": "sys_o2", "label": "O2/CO2 Gas Exchange Chamber", "x": 140, "y": 75},
+          {"id": "sys_pump", "label": "Nutrient & Blood Transport Pump", "x": 420, "y": 75},
+          {"id": "sys_filt", "label": "Nitrogenous Waste Osmotic Filter", "x": 140, "y": 175},
+          {"id": "sys_ctrl", "label": "Rapid Electrical Reflex Grid", "x": 420, "y": 175}
+        ],
+        "options": ["Respiratory System", "Circulatory System", "Excretory System", "Nervous System", "Skeletal System"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Bio-controller flags missing labels for Gas, Transport, Filtration, and Signal modules.",
+          "commands": {
+            "lablog": "MOD-1: Alveolar diffusion | MOD-2: Vascular pressure | MOD-3: Nephron filtration | MOD-4: Action potentials"
+          }
+        },
+        "analyst": {
+          "title": "Organ Systems Reference",
+          "rules": [
+            "Respiratory System handles alveolar O2 uptake and CO2 release.",
+            "Circulatory System pumps nutrients, gases, and wastes through vessels.",
+            "Excretory (Renal) System filters blood plasma through nephrons to remove nitrogenous waste.",
+            "Nervous System coordinates rapid electrochemical signaling."
+          ],
+          "reference_table": [
+            {"key": "Nephrons", "value": "Excretory System"},
+            {"key": "Alveoli", "value": "Respiratory System"}
+          ]
+        },
+        "agent": {
+          "instruction": "Map each life-support module to the matching biological system."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "sys_o2": "Respiratory System",
+          "sys_pump": "Circulatory System",
+          "sys_filt": "Excretory System",
+          "sys_ctrl": "Nervous System"
+        }
+      },
+      "hint_data": [
+        "Match gas exchange to Respiratory and blood transport to Circulatory.",
+        "Osmotic waste filtration corresponds to the Excretory System.",
+        "Rapid electrical signaling belongs to the Nervous System."
+      ],
+      "explanation": "Homeostasis relies on coordinated Respiratory gas exchange, Circulatory delivery, Excretory filtration, and Nervous regulation.",
+      "source": "OpenStax Anatomy & Physiology"
+    },
+    {
+      "id": "bio-04",
+      "subject": "biology",
+      "title": "Interpret Enzyme pH Experiment",
+      "description": "Review simulated bio-reactor experiment logs, flag the two anomalous readings, and restore neutral pH.",
+      "story": "Biocatalytic scrubbers collapsed after acid contamination altered reactor pH.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "normal",
+      "learning_objectives": ["Interpret enzyme activity vs pH experimental results and denaturation"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "exp_1", "title": "Sample A · pH 7.0 · 37 C", "meta": "Substrate turnover: 98% (Optimal active site shape)"},
+          {"id": "exp_2", "title": "Sample B · pH 2.1 · 37 C", "meta": "Substrate turnover: 4% (Spectroscopy shows protein unfolding)"},
+          {"id": "exp_3", "title": "Sample C · pH 7.2 · 37 C", "meta": "Substrate turnover: 96% (Steady catalytic rate)"},
+          {"id": "exp_4", "title": "Sample D · pH 11.4 · 37 C", "meta": "Substrate turnover: 2% (Denatured quaternary structure)"}
+        ],
+        "actions": [
+          {"id": "buffer_ph7", "label": "Inject Neutral pH 7.0 Phosphate Buffer"},
+          {"id": "boil_95c", "label": "Heat Reactor to 95 C"},
+          {"id": "add_hcl", "label": "Add Strong HCl Acid"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Spectrometer reports extreme pH shifts in Samples B and D collapsing reaction rates.",
+          "commands": {
+            "lablog": "Sample B (pH 2.1) and Sample D (pH 11.4): enzyme active sites denatured (<5% activity)."
+          }
+        },
+        "analyst": {
+          "title": "Enzyme Kinetics Interpretation Guide",
+          "rules": [
+            "Flag the 2 experimental trials where extreme acidity or alkalinity denatured the enzyme (<10% rate).",
+            "Do NOT boil at 95 C (thermal denaturation) or add more acid; restore optimal neutral pH 7.0."
+          ],
+          "reference_table": [
+            {"key": "Optimal Catalase pH", "value": "pH 7.0"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 denatured experimental samples and restore pH 7.0."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["exp_2", "exp_4"],
+        "expected_action": "buffer_ph7"
+      },
+      "hint_data": [
+        "Compare turnover percentages across all four experimental runs.",
+        "Both extreme acid (pH 2.1) and extreme base (pH 11.4) unfolded the enzyme.",
+        "Flag Samples B and D, then inject Neutral pH 7.0 Phosphate Buffer."
+      ],
+      "explanation": "Enzymes depend on hydrogen bonds and ionic interactions sensitive to pH; extreme pH alters active-site geometry and stops catalysis.",
+      "source": "OpenStax Biology 2e — Metabolism & Enzymes (Ch. 6)"
+    },
+    {
+      "id": "bio-05",
+      "subject": "biology",
+      "title": "Order Mitosis Cell Division Stages",
+      "description": "Arrange the five mitotic cell-cycle stages in biological order and enter the checkpoint code.",
+      "story": "Tissue-culture bioreactor growth stalled mid-division; restore the phase sequencer.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "normal",
+      "learning_objectives": ["Sequence Interphase and PMAT mitotic phases accurately"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": true,
+        "cipher_label": "Number of Daughter Cells Per Mitosis",
+        "cipher_placeholder": "e.g. 2",
+        "items": [
+          {"id": "m_meta", "label": "Metaphase (Chromosomes align at equator)"},
+          {"id": "m_inter", "label": "Interphase (DNA replication before division)"},
+          {"id": "m_telo", "label": "Telophase (Nuclear envelopes reform)"},
+          {"id": "m_pro", "label": "Prophase (Chromatin condenses, spindle forms)"},
+          {"id": "m_ana", "label": "Anaphase (Sister chromatids pull apart)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Microscope sequencer expects Interphase -> PMAT order and diploid daughter count.",
+          "commands": {
+            "sample": "Mnemonic: I-P-M-A-T | Diploid mitosis produces 2 identical daughter cells (meiosis produces 4)."
+          }
+        },
+        "analyst": {
+          "title": "Mitosis Phase Guide",
+          "rules": [
+            "1. Interphase duplicates DNA before mitosis starts.",
+            "2. Prophase condenses chromatin.",
+            "3. Metaphase aligns chromosomes along the Middle plate.",
+            "4. Anaphase pulls sister chromatids Apart.",
+            "5. Telophase forms Two new nuclei -> 2 daughter cells."
+          ],
+          "reference_table": [
+            {"key": "Mitosis Output", "value": "2 genetically identical daughter cells"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the 5 cell-division stages and enter how many daughter cells mitosis yields."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["m_inter", "m_pro", "m_meta", "m_ana", "m_telo"],
+        "expected_cipher": "2"
+      },
+      "hint_data": [
+        "Recall I-P-M-A-T: Interphase -> Prophase -> Metaphase (Middle) -> Anaphase (Apart) -> Telophase (Two).",
+        "Mitosis produces 2 identical daughter cells.",
+        "Set order I-P-M-A-T and enter 2."
+      ],
+      "explanation": "Cells replicate DNA during Interphase and separate sister chromatids through Prophase, Metaphase, Anaphase, and Telophase to form 2 identical cells.",
+      "source": "OpenStax Biology 2e — Cell Reproduction (Ch. 10)"
+    },
+    {
+      "id": "bio-06",
+      "subject": "biology",
+      "title": "Identify Mystery Photosynthesis Culture",
+      "description": "Use microscope & pigment evidence to identify the failing oxygen-producing organism and restore growth light.",
+      "story": "The oxygen algae-scrubber tank slowed down; inspect the culture records to verify what is growing.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "hard",
+      "learning_objectives": ["Distinguish eukaryotic photosynthetic cells from fungi/animalia/prokaryotes"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "obs_1", "title": "Slide Feature: Cellulose Cell Wall", "meta": "Rigid outer matrix observed under 400x phase"},
+          {"id": "obs_2", "title": "Slide Feature: Membrane-Bound Chloroplasts", "meta": "Chlorophyll a/b absorption peaks at 450nm & 680nm"},
+          {"id": "obs_3", "title": "Control Tank B: Yeast Fungi", "meta": "Chitin cell wall, zero chlorophyll, CO2 output only"},
+          {"id": "obs_4", "title": "Control Tank C: E. coli Culture", "meta": "Prokaryotic, lacks membrane-bound organelles"}
+        ],
+        "actions": [
+          {"id": "restore_par_light", "label": "Restore Photosynthetic Algae Tank Light (450/680nm)"},
+          {"id": "turn_off_lights", "label": "Seal Tank In Total Darkness"},
+          {"id": "add_antibiotics", "label": "Dump Broad-Spectrum Fungicide"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Spectrophotometer detects chlorophyll a/b + rigid cellulose walls inside failing O2 Tank A.",
+          "commands": {
+            "sample": "Tank A markers: cellulose wall + membrane-bound chloroplasts -> Eukaryotic Photosynthetic Algae."
+          }
+        },
+        "analyst": {
+          "title": "Microscopy Taxonomy Rules",
+          "rules": [
+            "Flag the 2 microscopy observations that confirm a photosynthetic plant/algae eukaryote (cellulose wall + chloroplasts).",
+            "Chlorophyll converts CO2 + water + light (450nm/680nm) into glucose and O2."
+          ],
+          "reference_table": [
+            {"key": "O2 Tank Needs", "value": "Light + CO2 + Water"}
+          ]
+        },
+        "agent": {
+          "instruction": "Select the 2 evidence traits identifying Tank A as photosynthetic algae and restore growth light."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["obs_1", "obs_2"],
+        "expected_action": "restore_par_light"
+      },
+      "hint_data": [
+        "Yeast (chitin) and E. coli (prokaryotic) are other tanks; find the 2 traits of photosynthetic eukaryotes.",
+        "Photosynthetic eukaryotes need light in the blue/red spectrum to split water and release O2.",
+        "Select Cellulose Wall & Chloroplasts, then click 'Restore Photosynthetic Algae Tank Light'."
+      ],
+      "explanation": "Chloroplasts perform photosynthesis inside eukaryotic algae/plant cells (characterized by cellulose cell walls), consuming CO2 and releasing O2 under light.",
+      "source": "OpenStax Biology 2e — Photosynthesis (Ch. 8)"
+    },
+    {
+      "id": "bio-07",
+      "subject": "biology",
+      "title": "Sequence Cellular Respiration Pathway",
+      "description": "Order the four stages of aerobic cellular respiration from glucose breakdown to maximum ATP yield.",
+      "story": "Bio-fuel metabolic telemetry requires exact stage alignment to restart ATP power monitors.",
+      "disclaimer": "Simulated educational laboratory model — for STEM learning only, not a medical diagnosis tool.",
+      "difficulty": "hard",
+      "learning_objectives": ["Order Glycolysis, Pyruvate Oxidation, Citric Acid Cycle, and Oxidative Phosphorylation"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": false,
+        "items": [
+          {"id": "resp_krebs", "label": "Citric Acid (Krebs) Cycle (Mitochondrial Matrix)"},
+          {"id": "resp_gly", "label": "Glycolysis (Cytoplasm: Glucose -> Pyruvate)"},
+          {"id": "resp_etc", "label": "Electron Transport Chain & Chemiosmosis (~28-32 ATP)"},
+          {"id": "resp_pyr", "label": "Pyruvate Oxidation (Pyruvate -> Acetyl-CoA)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Metabolic tracer shows cytoplasm step first, inner-membrane ATP synthase last.",
+          "commands": {
+            "lablog": "Step 1 occurs outside mitochondria (Glycolysis); final mass ATP occurs at ETC."
+          }
+        },
+        "analyst": {
+          "title": "Aerobic Respiration Stages",
+          "rules": [
+            "1. Glycolysis splits 6-carbon glucose into two pyruvates in the cytoplasm.",
+            "2. Pyruvate Oxidation converts pyruvate to Acetyl-CoA entering the matrix.",
+            "3. Citric Acid Cycle harvests NADH/FADH2.",
+            "4. Electron Transport Chain uses O2 as final electron acceptor to generate bulk ATP."
+          ],
+          "reference_table": [
+            {"key": "Final Acceptor", "value": "Oxygen (O2) in ETC"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the four aerobic cellular respiration stages from first to last."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["resp_gly", "resp_pyr", "resp_krebs", "resp_etc"]
+      },
+      "hint_data": [
+        "Glucose is first split in the cytoplasm via Glycolysis.",
+        "Pyruvate must convert to Acetyl-CoA before entering the Citric Acid Cycle.",
+        "Order: Glycolysis -> Pyruvate Oxidation -> Citric Acid Cycle -> Electron Transport Chain."
+      ],
+      "explanation": "Aerobic respiration proceeds Glycolysis (cytoplasm) -> Pyruvate Oxidation -> Citric Acid Cycle -> Electron Transport Chain (highest ATP yield).",
+      "source": "OpenStax Biology 2e — Cellular Respiration (Ch. 7)"
+    }
+  ]
+}

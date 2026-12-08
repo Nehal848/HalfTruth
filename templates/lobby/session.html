@@ -4,7 +4,7 @@
 {% block title %}HalfTruth &middot; Initialize session{% endblock %}
 
 {% block head_scripts %}
-<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/session_entry.js' %}?v=2"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/session_entry.js' %}?v=3"></script>
 {% endblock %}
 
 {% block main_container_class %}w-full px-4 sm:px-8 lg:px-12 pb-16 px-subpage-main{% endblock %}
@@ -91,9 +91,17 @@
                     <input type="hidden" name="mode" :value="createMode">
                     <input type="hidden" name="difficulty" :value="createDifficulty">
                     <input type="hidden" name="mission_type" :value="missionType">
+                    <input type="hidden" name="mission_subject" :value="missionSubject">
                     <input type="hidden" name="mission_topic" :value="missionTopic">
                     <input type="hidden" name="mission_rounds" :value="missionRounds">
                     <input type="hidden" name="mission_relaxed" :value="missionRelaxed ? 'true' : ''">
+
+                    <template x-if="missionType === 'system_rescue'">
+                        <div class="rounded-lg border border-cyan-500/45 bg-cyan-950/35 px-3 py-2 text-xs text-cyan-200 font-mono">
+                            SYSTEM RESCUE &middot; <span class="uppercase font-bold" x-text="missionSubject"></span> &middot; <span x-text="missionRounds + ' challenges'"></span>
+                            <span class="block text-[11px] text-cyan-300/80 mt-0.5">Timer: Easy 20m · Normal 15m · Hard 12m</span>
+                        </div>
+                    </template>
 
                     <div>
                         <label for="create-nickname" class="font-mono flex justify-between text-xs mb-1.5" style="color: #a8a6b3;">

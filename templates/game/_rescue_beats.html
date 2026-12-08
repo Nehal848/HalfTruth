@@ -1,0 +1,104 @@
+<template x-if="$store.ht.isSystemRescue && !$store.ht.isFinished">
+    <div class="space-y-3 mb-4">
+        <!-- Challenge Explanation Recap Banner (after solving a sector) -->
+        <template x-if="$store.ht.rescue?.last_explanation">
+            <section
+                role="status"
+                aria-live="polite"
+                class="rescue-explanation-banner p-4 sm:p-5 space-y-2.5 text-slate-100"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-mono text-[11px] font-bold uppercase tracking-wider"
+                            x-text="'SECTOR ' + $store.ht.rescue.last_explanation.index + ' RESTORED +150 PTS'"></span>
+                        <span class="font-mono text-xs uppercase text-emerald-200" x-text="$store.ht.rescue.last_explanation.subject"></span>
+                    </div>
+                    <button
+                        type="button"
+                        @click="$store.ht.rescueStart()"
+                        class="px-3 py-1 rounded-lg bg-emerald-300 hover:bg-emerald-200 text-slate-950 font-mono text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                    >
+                        Dismiss Recap
+                    </button>
+                </div>
+                <h2 class="text-base sm:text-lg font-bold text-white" x-text="$store.ht.rescue.last_explanation.title"></h2>
+                <p class="text-xs sm:text-sm text-emerald-50/90 leading-relaxed" x-text="$store.ht.rescue.last_explanation.explanation"></p>
+                <p class="font-mono text-[10px] text-emerald-300/80" x-text="'Source: ' + $store.ht.rescue.last_explanation.source"></p>
+            </section>
+        </template>
+
+        <!-- Mission Control Progress + Active Challenge Briefing Strip -->
+        <section class="rescue-console-panel p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/20 pb-2.5">
+                <div class="space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-[11px] uppercase tracking-widest text-cyan-300 font-bold"
+                            x-text="'SYSTEM RESCUE · ' + ($store.ht.rescue.mission_title || 'Emergency Protocol')"></span>
+                        <template x-if="$store.ht.rescue.challenge">
+                            <span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 font-mono text-[10px] uppercase text-cyan-200"
+                                x-text="$store.ht.rescue.challenge.subject_name + ' · ' + $store.ht.rescue.challenge.difficulty"></span>
+                        </template>
+                    </div>
+                    <p class="text-xs text-slate-300" x-text="$store.ht.rescue.mission_story"></p>
+                </div>
+
+                <!-- Challenge Step Progress Pips -->
+                <div class="flex items-center gap-1.5" aria-label="Mission challenge progress">
+                    <template x-for="(st, idx) in ($store.ht.rescue.challenge_states || [])" :key="idx">
+                        <span
+                            class="px-2 py-1 rounded font-mono text-[10px] font-bold uppercase border"
+                            :class="st === 'solved'
+                                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                                : (st === 'active'
+                                    ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100 ring-1 ring-cyan-300'
+                                    : (st === 'failed'
+                                        ? 'bg-rose-500/20 border-rose-400 text-rose-200'
+                                        : 'bg-slate-900/70 border-slate-700 text-slate-400'))"
+                            x-text="'#' + (idx + 1)"
+                        ></span>
+                    </template>
+                </div>
+            </div>
+
+            <template x-if="$store.ht.rescue.challenge">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1 flex-1 min-w-0">
+                            <h2 class="text-base sm:text-xl font-extrabold text-white"
+                                x-text="'Challenge ' + ($store.ht.rescue.current_index + 1) + ' of ' + $store.ht.rescue.total_challenges + ': ' + $store.ht.rescue.challenge.title"></h2>
+                            <p class="text-xs sm:text-sm text-cyan-100/85" x-text="$store.ht.rescue.challenge.story"></p>
+                            <p class="text-xs text-slate-300" x-text="$store.ht.rescue.challenge.description"></p>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="$store.ht.rescueHint()"
+                            :disabled="$store.ht.controlsDisabled || ($store.ht.rescue.hints_left || 0) <= 0 || ($store.ht.rescue.unlocked_hints || []).length >= 3 || $store.ht.isBusy('rescue_hint')"
+                            class="px-3 py-2 rounded-xl border border-amber-400/60 bg-amber-950/50 hover:bg-amber-900/60 text-amber-200 font-mono text-xs font-bold uppercase shrink-0 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                        >
+                            <span x-text="'Request Hint (' + ($store.ht.rescue.hints_left || 0) + ' left)'"></span>
+                        </button>
+                    </div>
+
+                    <!-- Educational Disclaimer (e.g. Biology fictional lab note) -->
+                    <template x-if="$store.ht.rescue.challenge.disclaimer">
+                        <p class="font-mono text-[11px] px-2.5 py-1 rounded bg-teal-950/60 border border-teal-500/35 text-teal-200"
+                            x-text="$store.ht.rescue.challenge.disclaimer"></p>
+                    </template>
+
+                    <!-- Shared Unlocked Hints Drawer -->
+                    <template x-if="($store.ht.rescue.unlocked_hints || []).length > 0">
+                        <div class="space-y-1.5 pt-1">
+                            <template x-for="(hintText, hIdx) in ($store.ht.rescue.unlocked_hints || [])" :key="hIdx">
+                                <div class="rounded-lg border border-amber-400/40 bg-amber-950/35 px-3 py-2 text-xs text-amber-100">
+                                    <span class="font-mono font-bold text-amber-300 mr-1.5" x-text="'HINT #' + (hIdx + 1) + ':'"></span>
+                                    <span x-text="hintText"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </section>
+    </div>
+</template>

@@ -1388,11 +1388,11 @@ document.addEventListener("alpine:init", () => {
 
             // 5-Act Scroll Poses: Overview -> Hacker -> Analyst -> Agent -> Coordinator
             const POSE = [
-                [2.1, 0.25, 0.98, -0.52, 0.36, 11.8],
-                [-1.85, 0.32, 0.96, 0.15, 0.32, 12.2],
-                [2.15, 0.42, 0.92, -1.57, 0.32, 12.4],
-                [-1.9, 0.32, 0.94, -3.14, 0.32, 12.2],
-                [2.15, 0.40, 0.94, -4.712, 0.34, 12.2],
+                [2.85, 0.18, 0.98, -0.52, 0.36, 11.6],
+                [-2.65, 0.24, 0.96, 0.15, 0.32, 12.0],
+                [2.85, 0.32, 0.94, -1.57, 0.32, 12.0],
+                [-2.65, 0.24, 0.96, -3.14, 0.32, 12.0],
+                [2.85, 0.30, 0.96, -4.712, 0.34, 12.0],
             ];
 
             let drag = 0;
@@ -1506,13 +1506,13 @@ document.addEventListener("alpine:init", () => {
 
                 const isStacked = W < 860;
                 const aspect = W / Math.max(1, H);
-                const xs = isStacked ? 0 : Math.min(1.12, aspect / 1.6);
+                const xs = isStacked ? 0 : Math.min(1.16, aspect / 1.55);
                 const yOff = isStacked ? -0.55 : 0;
                 const sMul = isStacked
-                    ? 0.43
+                    ? Math.min(0.52, Math.max(0.44, aspect * 0.82))
                     : W < 1024
-                      ? 0.46
-                      : Math.min(0.56, 0.46 + (W - 1024) * 0.00024);
+                      ? 0.58
+                      : Math.min(0.75, 0.58 + (W - 1024) * 0.00038);
                 world.position.set(Lp(0) * xs, Lp(1) + yOff + Math.sin(t * 1.1) * 0.06, 0);
                 world.scale.setScalar(Lp(2) * sMul);
 

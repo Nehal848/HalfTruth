@@ -16,8 +16,25 @@ export function registerAgentRole(Alpine) {
         commitPending: false,
         commitCountdownS: 2,
         _commitTimer: null,
+        selectedNodeId: null,
+        rescueEdges: [],
+        rescueAssignments: {},
+        rescueSelectedIds: [],
+        rescueActionId: "",
+        rescueBugLine: null,
+        rescueFixId: "",
+        rescueOutputText: "",
+        rescueLineOrder: [],
+        rescueMapping: {},
+        rescueOrder: [],
+        rescueCipherText: "",
+        rescueDiagnostic: "",
 
         init() {
+            this.syncFromRescueState();
+            this.$watch("$store.ht.state?.puzzles?.rescue?.current_index", () => {
+                this.syncFromRescueState();
+            });
             this.$watch("$store.ht.state?.puzzles?.quiz?.current_round", () => {
                 this.resetGateInputs();
             });
@@ -111,6 +128,175 @@ export function registerAgentRole(Alpine) {
 
         get quiz() {
             return Alpine.store("ht").state?.puzzles?.quiz || null;
+        },
+
+        get rescue() {
+            return Alpine.store("ht").state?.puzzles?.rescue || null;
+        },
+
+        get rescueChallenge() {
+            return this.rescue?.challenge || null;
+        },
+
+        get rescueWs() {
+            return this.rescue?.workspace || {};
+        },
+
+        syncFromRescueState() {
+            const draft = this.rescue?.draft || {};
+            this.selectedNodeId = null;
+            this.rescueDiagnostic = "";
+            this.rescueEdges = Array.isArray(draft.edges) ? draft.edges.map((e) => [...e]) : [];
+            this.rescueAssignments = draft.assignments ? { ...draft.assignments } : {};
+            this.rescueSelectedIds = Array.isArray(draft.selected_ids) ? [...draft.selected_ids] : [];
+            this.rescueActionId = draft.action_id || "";
+            this.rescueBugLine = draft.bug_line ?? null;
+            this.rescueFixId = draft.fix_id || "";
+            this.rescueOutputText = draft.output_text || "";
+            this.rescueLineOrder = Array.isArray(draft.line_order) ? [...draft.line_order] : [];
+            this.rescueMapping = draft.mapping ? { ...draft.mapping } : {};
+            this.rescueOrder = Array.isArray(draft.order) ? [...draft.order] : [];
+            this.rescueCipherText = draft.cipher_text || "";
+        },
+
+        rescueNodeById(id) {
+            return (this.rescueWs.nodes || []).find((n) => n.id === id) || null;
+        },
+
+        clickRescueNode(nodeId) {
+            if (this.isLocked || Alpine.store("ht").controlsDisabled) return;
+            if (!this.selectedNodeId) {
+                this.selectedNodeId = nodeId;
+                return;
+            }
+            if (this.selectedNodeId === nodeId) {
+                this.selectedNodeId = null;
+                return;
+            }
+            const a = this.selectedNodeId;
+            const b = nodeId;
+            this.selectedNodeId = null;
+            const idx = this.rescueEdges.findIndex(
+                (e) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a)
+            );
+            if (idx >= 0) {
+                this.rescueEdges = this.rescueEdges.filter((_, i) => i !== idx);
+            } else {
+                this.rescueEdges = [...this.rescueEdges, [a, b]];
+            }
+            this._pushRescueDraft({ edges: this.rescueEdges });
+        },
+
+        removeRescueEdge(idx) {
+            this.rescueEdges = this.rescueEdges.filter((_, i) => i !== idx);
+            this._pushRescueDraft({ edges: this.rescueEdges });
+        },
+
+        setRescueAssignment(nodeId, val) {
+            this.rescueAssignments = { ...this.rescueAssignments, [nodeId]: val };
+            this._pushRescueDraft({ assignments: this.rescueAssignments });
+        },
+
+        toggleRescueEvidence(itemId) {
+            if (this.rescueSelectedIds.includes(itemId)) {
+                this.rescueSelectedIds = this.rescueSelectedIds.filter((x) => x !== itemId);
+            } else {
+                this.rescueSelectedIds = [...this.rescueSelectedIds, itemId];
+            }
+            this._pushRescueDraft({ selected_ids: this.rescueSelectedIds });
+        },
+
+        setRescueAction(actionId) {
+            this.rescueActionId = actionId;
+            this._pushRescueDraft({ action_id: actionId });
+        },
+
+        moveRescueCodeLine(pos, dir) {
+            const nxt = pos + dir;
+            if (nxt < 0 || nxt >= this.rescueLineOrder.length) return;
+            const copy = [...this.rescueLineOrder];
+            const tmp = copy[pos];
+            copy[pos] = copy[nxt];
+            copy[nxt] = tmp;
+            this.rescueLineOrder = copy;
+            this._pushRescueDraft({ line_order: copy });
+        },
+
+        rescueCodeLineText(lineId) {
+            const ln = (this.rescueWs.code_lines || []).find((c) => String(c.id) === String(lineId));
+            return ln ? ln.text : lineId;
+        },
+
+        setRescueMapping(slotId, val) {
+            this.rescueMapping = { ...this.rescueMapping, [slotId]: val };
+            this._pushRescueDraft({ mapping: this.rescueMapping });
+        },
+
+        moveRescueSeq(pos, dir) {
+            const nxt = pos + dir;
+            if (nxt < 0 || nxt >= this.rescueOrder.length) return;
+            const copy = [...this.rescueOrder];
+            const tmp = copy[pos];
+            copy[pos] = copy[nxt];
+            copy[nxt] = tmp;
+            this.rescueOrder = copy;
+            this._pushRescueDraft({ order: copy });
+        },
+
+        rescueSeqLabel(itemId) {
+            const it = (this.rescueWs.items || []).find((i) => String(i.id) === String(itemId));
+            return it ? it.label : itemId;
+        },
+
+        async _pushRescueDraft(partial) {
+            const ht = Alpine.store("ht");
+            if (ht.controlsDisabled || this.isLocked) return;
+            try {
+                await ht.act("rescue_connect", partial, "rescue_connect");
+            } catch (_err) {
+                // Non-fatal draft sync error
+            }
+        },
+
+        async submitRescue() {
+            const ht = Alpine.store("ht");
+            if (!this.rescueChallenge || this.isLocked || ht.controlsDisabled || ht.isBusy("rescue_submit")) {
+                return;
+            }
+            const ctype = this.rescueChallenge.challenge_type;
+            let payload = {};
+            if (ctype === "topology_connect") {
+                payload = { edges: this.rescueEdges, assignments: this.rescueAssignments };
+            } else if (ctype === "evidence_board") {
+                payload = { selected_ids: this.rescueSelectedIds, action_id: this.rescueActionId };
+            } else if (ctype === "code_repair") {
+                const mode = this.rescueWs.repair_mode || "fix_and_output";
+                if (mode === "reorder_lines") {
+                    payload = { line_order: this.rescueLineOrder };
+                } else if (mode === "predict_output") {
+                    payload = { bug_line: this.rescueBugLine, output_text: this.rescueOutputText };
+                } else {
+                    payload = { bug_line: this.rescueBugLine, fix_id: this.rescueFixId };
+                }
+            } else if (ctype === "diagram_hotspot") {
+                payload = { mapping: this.rescueMapping };
+            } else if (ctype === "sequence_arrange") {
+                payload = { order: this.rescueOrder, cipher_text: this.rescueCipherText };
+            }
+
+            this.rescueDiagnostic = "";
+            try {
+                const fb = await ht.act("rescue_submit", payload, "rescue_submit");
+                if (fb?.correct) {
+                    ht.playSuccess();
+                    ht.pushToast(fb.diagnostic || "Challenge restored!", "success");
+                } else if (fb?.diagnostic) {
+                    this.rescueDiagnostic = fb.diagnostic;
+                    ht.pushToast(fb.diagnostic, "error", 5000);
+                }
+            } catch (_err) {
+                // Toast handled in store
+            }
         },
 
         get quizSolved() {

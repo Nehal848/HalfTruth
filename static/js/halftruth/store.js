@@ -189,7 +189,22 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
         get isEducation() {
             return Boolean(this.quiz);
         },
+        get rescue() {
+            return this.state?.puzzles?.rescue || null;
+        },
+        get isSystemRescue() {
+            return Boolean(this.rescue);
+        },
         get roleLabel() {
+            if (this.rescue) {
+                const rescueRoles = {
+                    hacker: "Ops Terminal",
+                    analyst: "Intel Dossier",
+                    agent: "Field Ops",
+                    coordinator: "Facility Grid",
+                };
+                return rescueRoles[this.role] || this.role;
+            }
             if (!this.quiz) {
                 return this.role;
             }
@@ -230,6 +245,39 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                         choice === "time" ? "Sync Bonus: +10s added!" : "Sync Bonus: +1 free hint unlocked!",
                         "success"
                     );
+                }
+            } catch (_err) {
+                // Handled in store toast
+            }
+        },
+
+        async rescueStart() {
+            try {
+                await this.act("rescue_start", {}, "rescue_start");
+            } catch (_err) {
+                // Handled in store toast
+            }
+        },
+
+        async rescueHint() {
+            try {
+                const fb = await this.act("rescue_hint", {}, "rescue_hint");
+                if (fb?.hint) {
+                    this.playSuccess();
+                    const cost = fb.hint_cost_s ? ` (-${fb.hint_cost_s}s)` : "";
+                    this.pushToast(`Hint #${fb.level} unlocked${cost}`, "info", 5000);
+                }
+            } catch (_err) {
+                // Handled in store toast
+            }
+        },
+
+        async rescueSupport(kind) {
+            try {
+                const fb = await this.act("rescue_support", { kind }, "rescue_support");
+                if (fb?.result === "support_used") {
+                    this.playSuccess();
+                    this.pushToast(`Facility Support '${kind}' deployed!`, "success");
                 }
             } catch (_err) {
                 // Handled in store toast

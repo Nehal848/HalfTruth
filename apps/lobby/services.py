@@ -103,6 +103,18 @@ def _normalize_mission(mission: dict[str, Any] | None) -> dict[str, Any]:
     if not isinstance(mission, dict):
         return {"type": "classic"}
     m_type = str(mission.get("type", "classic")).strip().lower()
+    if m_type == "system_rescue":
+        from apps.game.rescue.schemas import MISSION_SUBJECT_CHOICES
+
+        raw_subj = str(mission.get("subject") or mission.get("topic") or "networking").strip().lower()
+        clean_subj = raw_subj if raw_subj in MISSION_SUBJECT_CHOICES else "networking"
+        try:
+            rounds = int(mission.get("rounds", 5))
+        except (TypeError, ValueError):
+            rounds = 5
+        if rounds not in (3, 5, 7):
+            rounds = 5
+        return {"type": "system_rescue", "subject": clean_subj, "rounds": rounds}
     if m_type != "education":
         return {"type": "classic"}
     raw_topic = unicodedata.normalize("NFKC", str(mission.get("topic", "") or ""))
@@ -144,17 +156,30 @@ def create_room(
     clean_mission = _normalize_mission(mission)
 
     is_edu = clean_mission.get("type") == "education"
+    is_rescue = clean_mission.get("type") == "system_rescue"
+    mission_type_choice = (
+        GameSession.MissionType.SYSTEM_RESCUE
+        if is_rescue
+        else (
+            GameSession.MissionType.EDUCATION if is_edu else GameSession.MissionType.CLASSIC
+        )
+    )
+    topic_label = (
+        str(clean_mission.get("subject", ""))[:40]
+        if is_rescue
+        else (str(clean_mission.get("topic", ""))[:40] if is_edu else "")
+    )
+    quiz_rounds = int(clean_mission.get("rounds", 0)) if (is_edu or is_rescue) else 0
     with transaction.atomic():
         room_code = generate_room_code()
         session = GameSession.objects.create(
             room_code=room_code,
             mode=mode,
             difficulty=difficulty,
-            mission_type=(
-                GameSession.MissionType.EDUCATION if is_edu else GameSession.MissionType.CLASSIC
-            ),
-            topic_label=str(clean_mission.get("topic", ""))[:40] if is_edu else "",
-            quiz_rounds=int(clean_mission.get("rounds", 0)) if is_edu else 0,
+            mission_type=mission_type_choice,
+            topic_id=str(clean_mission.get("subject", ""))[:32] if is_rescue else "",
+            topic_label=topic_label,
+            quiz_rounds=quiz_rounds,
             host_session_key=host_session_key,
             world_state={"mission": clean_mission},
         )
@@ -318,7 +343,13 @@ def start_game(session: GameSession, host_session_key: str) -> GameSession:
             locked_session.difficulty
         ]
         mission_cfg = (locked_session.world_state or {}).get("mission")
-        if isinstance(mission_cfg, dict) and mission_cfg.get("type") == "education":
+        if isinstance(mission_cfg, dict) and mission_cfg.get("type") == "system_rescue":
+            duration_seconds = int(
+                getattr(settings, "SYSTEM_RESCUE_DURATION_SECONDS", {}).get(
+                    locked_session.difficulty, 900
+                )
+            )
+        elif isinstance(mission_cfg, dict) and mission_cfg.get("type") == "education":
             try:
                 edu_rounds = int(mission_cfg.get("rounds", 5))
             except (TypeError, ValueError):

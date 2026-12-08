@@ -13,9 +13,25 @@
         <div class="bg-neutral-950 border-b border-emerald-900/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.quiz ? ('Decoder Bench · ' + puzzles.quiz.topic) : 'Hacker Terminal'">
+                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.rescue ? ('Ops Terminal · ' + (puzzles.rescue.mission_title || 'System Rescue')) : (puzzles.quiz ? ('Decoder Bench · ' + puzzles.quiz.topic) : 'Hacker Terminal')">
                     Hacker Terminal
                 </h1>
+                <template x-if="puzzles.rescue && puzzles.rescue.challenge">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <template x-for="cmdName in Object.keys(puzzles.rescue.role_data?.commands || {})" :key="cmdName">
+                            <button
+                                type="button"
+                                @click="runRescueCmd(cmdName)"
+                                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('rescue_inspect')"
+                                class="px-2.5 py-1 rounded-lg border font-mono text-xs transition disabled:opacity-40"
+                                :class="(puzzles.rescue.inspected_cmds || []).includes(cmdName)
+                                    ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                    : 'bg-neutral-900 border-cyan-500/60 text-cyan-200 hover:bg-cyan-950'"
+                                x-text="(puzzles.rescue.inspected_cmds || []).includes(cmdName) ? (cmdName + ' ✓') : cmdName"
+                            ></button>
+                        </template>
+                    </div>
+                </template>
                 <template x-if="puzzles.quiz && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
                     <span class="hidden sm:inline text-[11px] text-teal-200/80">
                         &mdash; Unlock Hint Ladder signals or read your Decoder Data Card aloud.
@@ -128,6 +144,22 @@
                         </button>
                     </div>
                 </template>
+                <template x-if="puzzles.rescue && puzzles.rescue.challenge">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <template x-for="cmdName in Object.keys(puzzles.rescue.role_data?.commands || {})" :key="cmdName">
+                            <button
+                                type="button"
+                                @click="runRescueCmd(cmdName)"
+                                :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('rescue_inspect')"
+                                class="px-2.5 py-1 rounded-lg border font-mono text-xs transition disabled:opacity-40"
+                                :class="(puzzles.rescue.inspected_cmds || []).includes(cmdName)
+                                    ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                    : 'bg-neutral-900 border-cyan-500/60 text-cyan-200 hover:bg-cyan-950'"
+                                x-text="(puzzles.rescue.inspected_cmds || []).includes(cmdName) ? (cmdName + ' ✓') : cmdName"
+                            ></button>
+                        </template>
+                    </div>
+                </template>
                 <template x-if="puzzles.quiz && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button
@@ -178,7 +210,7 @@
     </div>
 
     <!-- Revealed Telemetry Panel (Classic Bomb Defusal or active Wires/OTP in Education) -->
-    <template x-if="!puzzles.quiz || $store.ht.state?.sequence?.active_item === 'wires' || $store.ht.state?.sequence?.active_item === 'otp'">
+    <template x-if="!puzzles.quiz && !puzzles.rescue || $store.ht.state?.sequence?.active_item === 'wires' || $store.ht.state?.sequence?.active_item === 'otp'">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
                 <h2 class="text-xs uppercase tracking-widest text-emerald-500" x-text="($store.ht.state?.theme_pack?.serial_label || 'Hardware Serial') + ' (diag)'"></h2>
@@ -209,6 +241,30 @@
                     <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
                 </template>
             </div>
+        </div>
+    </template>
+
+    <!-- System Rescue Ops Telemetry Panel -->
+    <template x-if="puzzles.rescue && puzzles.rescue.challenge">
+        <div class="rescue-console-panel p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/25 pb-2">
+                <span class="font-mono text-xs font-bold uppercase tracking-wider text-cyan-300">Ops Diagnostic Feed</span>
+                <span class="font-mono text-[11px] text-slate-300">Run terminal commands above and share output aloud</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-200" x-text="puzzles.rescue.role_data?.summary || ''"></p>
+            <template x-if="(puzzles.rescue.role_data?.terminal_outputs || []).length > 0">
+                <div class="space-y-2">
+                    <template x-for="entry in puzzles.rescue.role_data.terminal_outputs" :key="entry.cmd">
+                        <div class="rounded-lg bg-black/80 border border-emerald-500/40 p-3 font-mono text-xs space-y-1">
+                            <span class="text-cyan-300 font-bold uppercase" x-text="'$ ' + entry.cmd"></span>
+                            <p class="text-emerald-300 select-text leading-relaxed" x-text="entry.output"></p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template x-if="(puzzles.rescue.role_data?.terminal_outputs || []).length === 0">
+                <p class="text-xs text-slate-400">No diagnostics scanned yet — click a command chip above or type <code class="font-mono text-cyan-300">help</code>.</p>
+            </template>
         </div>
     </template>
 

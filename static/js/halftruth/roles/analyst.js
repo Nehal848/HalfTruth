@@ -19,6 +19,8 @@ export function registerAnalystRole(Alpine) {
                 this.activeTab = "wires";
             } else if (activeItem === "otp") {
                 this.activeTab = "otp";
+            } else if (ht.state?.puzzles?.rescue) {
+                this.activeTab = "rescue";
             } else if (ht.state?.puzzles?.quiz) {
                 this.activeTab = "quiz";
             }
@@ -55,6 +57,10 @@ export function registerAnalystRole(Alpine) {
 
         get puzzles() {
             return Alpine.store("ht").state?.puzzles || {};
+        },
+
+        get rescue() {
+            return this.puzzles.rescue || null;
         },
 
         get analystWords() {

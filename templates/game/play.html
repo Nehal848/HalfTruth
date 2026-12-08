@@ -9,6 +9,8 @@
 {% block head_extra %}
 {% if game_session.mission_type == 'education' %}
 <link rel="stylesheet" href="{% static 'css/atlas.css' %}?v=1">
+{% elif game_session.mission_type == 'system_rescue' %}
+<link rel="stylesheet" href="{% static 'css/rescue.css' %}?v=1">
 {% endif %}
 {% endblock %}
 
@@ -71,6 +73,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <section id="ht-role-main" class="lg:col-span-8 min-w-0">
             {% include "game/_atlas_beats.html" %}
+            {% include "game/_rescue_beats.html" %}
             {% include "game/_role_hints.html" %}
             {% include role_template %}
         </section>

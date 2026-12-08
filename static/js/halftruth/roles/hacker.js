@@ -40,6 +40,10 @@ export function registerHackerRole(Alpine) {
             return Alpine.store("ht").state?.puzzles || {};
         },
 
+        get rescue() {
+            return this.puzzles.rescue || null;
+        },
+
         get systems() {
             return Alpine.store("ht").state?.systems || null;
         },
@@ -107,6 +111,11 @@ export function registerHackerRole(Alpine) {
             await this.submit();
         },
 
+        async runRescueCmd(cmd) {
+            this.input = cmd;
+            await this.submit();
+        },
+
         async runHintLevel(level) {
             const ht = Alpine.store("ht");
             if (ht.controlsDisabled || this.isLocked || ht.isBusy("terminal_cmd")) {
@@ -138,6 +147,27 @@ export function registerHackerRole(Alpine) {
 
             if (cmd === "clear") {
                 this.lines = [];
+                return;
+            }
+
+            if (this.rescue) {
+                if (cmd === "hint" || cmd === "clue") {
+                    await ht.rescueHint();
+                    const unlocked = ht.rescue?.unlocked_hints || [];
+                    if (unlocked.length > 0) {
+                        this.appendLine("out", `[HINT #${unlocked.length}] ${unlocked[unlocked.length - 1]}`);
+                    }
+                    return;
+                }
+                try {
+                    const fb = await ht.act("rescue_inspect", { command: cmd }, "rescue_inspect");
+                    if (fb?.output) {
+                        ht.playSuccess();
+                        this.appendLine("out", `[${String(fb.command || cmd).toUpperCase()}] ${fb.output}`);
+                    }
+                } catch (err) {
+                    this.appendLine("err", `Error: ${err?.msg || "Diagnostic failed."}`);
+                }
                 return;
             }
 

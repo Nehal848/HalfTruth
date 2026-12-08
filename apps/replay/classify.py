@@ -80,6 +80,21 @@ def event_summary(
         return "time bank (+10s)"
     if action_type == "sync_bonus":
         return f"sync bonus ({p.get('choice', '')})"
+    if action_type == "rescue_start":
+        return "system rescue: started challenge"
+    if action_type == "rescue_inspect":
+        return f"rescue cmd '{p.get('command', '')}'"
+    if action_type == "rescue_connect":
+        return "updated interactive workspace"
+    if action_type == "rescue_submit":
+        ch = r.get("challenge_number", "?")
+        tot = r.get("total_challenges", "?")
+        res = "solved" if r.get("correct") else "strike"
+        return f"challenge {ch}/{tot} -> {res}"
+    if action_type == "rescue_hint":
+        return f"rescue hint #{r.get('level', '?')}"
+    if action_type == "rescue_support":
+        return f"coordinator support ({p.get('kind', 'stabilize')})"
     if action_type == "game_started":
         return f"game started ({p.get('mode', '?')}/{p.get('difficulty', '?')})"
     if action_type == "game_ended":

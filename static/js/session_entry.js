@@ -16,6 +16,7 @@ document.addEventListener("alpine:init", () => {
         createMode: "3P",
         createDifficulty: "normal",
         missionType: "classic",
+        missionSubject: "networking",
         missionTopic: "",
         missionRounds: 5,
         missionRelaxed: false,
@@ -53,7 +54,13 @@ document.addEventListener("alpine:init", () => {
             }
             try {
                 const rawMission = JSON.parse(window.sessionStorage.getItem("halftruth_mission") || "{}").mission;
-                if (rawMission && rawMission.type === "education") {
+                if (rawMission && rawMission.type === "system_rescue") {
+                    this.missionType = "system_rescue";
+                    this.missionSubject = String(rawMission.subject || "networking").toLowerCase();
+                    this.missionRounds = [3, 5, 7].includes(Number(rawMission.rounds))
+                        ? Number(rawMission.rounds)
+                        : 5;
+                } else if (rawMission && rawMission.type === "education") {
                     this.missionType = "education";
                     this.missionTopic = String(rawMission.topic || "Networking").slice(0, 40);
                     this.missionRounds = [3, 5, 7].includes(Number(rawMission.rounds))

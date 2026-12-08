@@ -3,105 +3,154 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="ht-end-title"
-        class="fixed inset-0 z-50 bg-neutral-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+        class="fixed inset-0 z-50 ht-end-backdrop flex items-center justify-center p-4"
     >
         <div
-            class="w-full max-w-2xl space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto"
-            :class="$store.ht.isEducation ? 'atlas-paper p-6 sm:p-7' : 'px-card'"
-            :style="$store.ht.isEducation ? '' : ($store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f')"
+            class="ht-end-card space-y-5"
+            :style="$store.ht.result === 'WON' ? '--c:#34f5a1' : '--c:#ff5d8f'"
         >
             <!-- Classic End Header -->
-            <template x-if="!$store.ht.isEducation">
-                <div class="space-y-2 text-center">
-                    <p class="text-xs uppercase tracking-widest text-neutral-400">
+            <template x-if="!$store.ht.isEducation && !$store.ht.isSystemRescue">
+                <div class="space-y-2 text-center ht-end-divider pb-4">
+                    <p class="ht-end-eyebrow">
                         Room {{ game_session.room_code }} // Mission Complete
                     </p>
                     <h2
                         id="ht-end-title"
                         class="text-4xl font-extrabold tracking-widest"
-                        :class="$store.ht.result === 'WON' ? 'text-emerald-400' : 'text-rose-400'"
+                        :class="$store.ht.result === 'WON' ? 'ht-end-title-won' : 'ht-end-title-lost'"
                         x-text="$store.ht.result"
                     ></h2>
-                    <p class="text-sm text-neutral-300" x-text="$store.ht.endReasonText"></p>
+                    <p class="text-sm ht-end-subtitle" x-text="$store.ht.endReasonText"></p>
                 </div>
             </template>
 
             <!-- Education "Your Atlas" Header -->
             <template x-if="$store.ht.isEducation">
-                <div class="space-y-2 text-center border-b border-slate-300 pb-4">
-                    <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
+                <div class="space-y-2 text-center ht-end-divider pb-4">
+                    <p class="ht-end-eyebrow">
                         YOUR ATLAS &middot; <span x-text="($store.ht.quiz?.atlas?.setting || $store.ht.quiz?.topic)"></span> &middot; Room {{ game_session.room_code }}
                     </p>
                     <h2
                         id="ht-end-title"
-                        class="atlas-serif text-3xl sm:text-4xl font-extrabold"
-                        :class="$store.ht.result === 'WON' ? 'text-teal-800' : 'text-rose-700'"
+                        class="text-3xl sm:text-4xl font-extrabold tracking-tight"
+                        :class="$store.ht.result === 'WON' ? 'ht-end-title-won' : 'ht-end-title-lost'"
                         x-text="$store.ht.result === 'WON' ? 'Expedition Complete' : 'Archive Gate Locked'"
                     ></h2>
-                    <p class="text-sm text-slate-700" x-text="$store.ht.endReasonText"></p>
+                    <p class="text-sm ht-end-subtitle" x-text="$store.ht.endReasonText"></p>
+                </div>
+            </template>
+
+            <!-- System Rescue End Header -->
+            <template x-if="$store.ht.isSystemRescue">
+                <div class="space-y-2 text-center ht-end-divider pb-4">
+                    <p class="ht-end-eyebrow">
+                        MISSION: SYSTEM RESCUE &middot; <span x-text="$store.ht.rescue?.mission_title || 'FACILITY'"></span> &middot; Room {{ game_session.room_code }}
+                    </p>
+                    <h2
+                        id="ht-end-title"
+                        class="text-3xl sm:text-4xl font-extrabold uppercase tracking-wider"
+                        :class="$store.ht.result === 'WON' ? 'ht-end-title-won' : 'ht-end-title-lost'"
+                        x-text="$store.ht.result === 'WON' ? 'Facility Restored' : 'System Failure'"
+                    ></h2>
+                    <p class="text-sm ht-end-subtitle" x-text="$store.ht.endReasonText"></p>
                 </div>
             </template>
 
             <!-- Summary Metrics -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
-                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-[#1c2033]' : 'bg-neutral-950 border-neutral-800 text-neutral-100'">
-                    <span class="block text-[10px] uppercase mb-1 opacity-70">Time Used</span>
+                <div class="ht-end-metric text-neutral-100">
+                    <span class="ht-end-metric-label">Time Used</span>
                     <span
-                        class="text-base font-bold"
+                        class="text-base font-bold tabular-nums"
                         x-text="$htFormatTime(Math.max(0, $store.ht.durationMs - $store.ht.remainingMs))"
                     ></span>
                 </div>
-                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-[#1c2033]' : 'bg-neutral-950 border-neutral-800 text-amber-300'">
-                    <span class="block text-[10px] uppercase mb-1 opacity-70" x-text="$store.ht.isEducation ? 'Slips' : 'Strikes'"></span>
+                <div class="ht-end-metric text-amber-300">
+                    <span class="ht-end-metric-label" x-text="$store.ht.isEducation ? 'Slips' : 'Strikes'"></span>
                     <span
-                        class="text-base font-bold"
+                        class="text-base font-bold tabular-nums"
                         x-text="$store.ht.strikes + ' / ' + $store.ht.maxStrikes"
                     ></span>
                 </div>
-                <div class="rounded-xl border p-3" :class="$store.ht.isEducation ? 'bg-white/75 border-slate-300 text-teal-800' : 'bg-neutral-950 border-neutral-800 text-emerald-300'">
-                    <span class="block text-[10px] uppercase mb-1 opacity-70" x-text="$store.ht.isEducation ? 'Gates' : 'Modules'"></span>
+                <div class="ht-end-metric text-emerald-300">
+                    <span class="ht-end-metric-label" x-text="$store.ht.isSystemRescue ? 'Systems' : ($store.ht.isEducation ? 'Gates' : 'Modules')"></span>
                     <span
-                        class="text-base font-bold"
+                        class="text-base font-bold tabular-nums"
                         x-text="$store.ht.progress.solved + ' / ' + $store.ht.progress.required"
                     ></span>
                 </div>
                 <template x-if="$store.ht.isEducation">
-                    <div class="rounded-xl border border-amber-400/60 bg-amber-100/75 text-[#1c2033] p-3">
-                        <span class="block text-[10px] uppercase mb-1 opacity-75">Knowledge Score</span>
-                        <span class="text-base font-extrabold" x-text="($store.ht.quiz?.knowledge_score || 0) + ' pts'"></span>
+                    <div class="ht-end-metric text-cyan-300">
+                        <span class="ht-end-metric-label">Knowledge Score</span>
+                        <span class="text-base font-extrabold tabular-nums" x-text="($store.ht.quiz?.knowledge_score || 0) + ' pts'"></span>
+                    </div>
+                </template>
+                <template x-if="$store.ht.isSystemRescue">
+                    <div class="ht-end-metric text-cyan-300">
+                        <span class="ht-end-metric-label">Rescue Score</span>
+                        <span class="text-base font-extrabold tabular-nums" x-text="($store.ht.rescue?.score || 0) + ' pts'"></span>
                     </div>
                 </template>
             </div>
 
+            <!-- System Rescue Learning Outcomes Report -->
+            <template x-if="$store.ht.isSystemRescue">
+                <div class="space-y-3 text-xs">
+                    <div class="ht-end-banner flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono uppercase tracking-wider font-bold">
+                            Mission Learning Summary &middot;
+                            <span x-text="($store.ht.rescue?.solved_count || 0) + ' / ' + ($store.ht.rescue?.total_challenges || 0) + ' Restored'"></span>
+                        </span>
+                        <span class="font-mono text-[11px] text-amber-300" x-text="'Hints used: ' + ($store.ht.rescue?.hints_used || 0)"></span>
+                    </div>
+
+                    <template x-if="($store.ht.rescue?.results || []).length > 0">
+                        <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                            <template x-for="(item, idx) in ($store.ht.rescue?.results || [])" :key="idx">
+                                <div class="p-3 space-y-1" :class="item.solved ? 'ht-end-concept-ok' : 'ht-end-concept-miss'">
+                                    <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase">
+                                        <span class="font-bold text-emerald-300" x-text="'#' + item.index + ' · ' + item.title"></span>
+                                        <span class="text-cyan-300" x-text="item.subject"></span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-200 leading-snug" x-text="item.explanation"></p>
+                                    <p class="font-mono text-[10px] text-slate-400" x-text="'Source: ' + item.source"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
             <!-- Your Atlas: Concept Cards Grid (Education Mode) -->
             <template x-if="$store.ht.isEducation">
                 <div class="space-y-3 text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-600/35 bg-teal-50 px-3.5 py-2.5 text-[#1c2033]">
-                        <span class="font-mono uppercase tracking-wider font-bold text-teal-900">
+                    <div class="ht-end-banner flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono uppercase tracking-wider font-bold">
                             Pass Mark Score:
                             <span x-text="Math.round((($store.ht.quiz?.correct_count || 0) / Math.max(1, $store.ht.quiz?.rounds || 1)) * 100) + '% (' + ($store.ht.quiz?.correct_count || 0) + '/' + ($store.ht.quiz?.rounds || 1) + ')'"></span>
                         </span>
                         <template x-if="($store.ht.quiz?.strong_hints_used || 0) > 0">
-                            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-200 text-amber-950 font-semibold" x-text="'Strong hints used: ' + $store.ht.quiz?.strong_hints_used"></span>
+                            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-semibold" x-text="'Strong hints used: ' + $store.ht.quiz?.strong_hints_used"></span>
                         </template>
                     </div>
 
                     <template x-if="($store.ht.quiz?.concept_cards || []).length > 0">
                         <div class="space-y-2">
-                            <h3 class="atlas-serif text-base font-bold text-[#1c2033]">Concept Cards Collected</h3>
+                            <h3 class="font-mono text-xs uppercase tracking-wider font-bold text-cyan-300">Concept Cards Collected</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
                                 <template x-for="(card, idx) in ($store.ht.quiz?.concept_cards || [])" :key="idx">
                                     <div
                                         class="p-3 space-y-1.5"
-                                        :class="card.collected ? 'atlas-concept-collected' : 'atlas-concept-missed'"
+                                        :class="card.collected ? 'ht-end-concept-ok' : 'ht-end-concept-miss'"
                                     >
                                         <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase">
-                                            <span class="font-bold" :class="card.collected ? 'text-teal-800' : 'text-rose-300'" x-text="'Gate ' + card.round + ' · ' + (card.collected ? 'Collected' : 'Missed')"></span>
+                                            <span class="font-bold" :class="card.collected ? 'text-emerald-300' : 'text-rose-300'" x-text="'Gate ' + card.round + ' · ' + (card.collected ? 'Collected' : 'Missed')"></span>
                                             <span class="opacity-70" x-text="card.format"></span>
                                         </div>
-                                        <h4 class="atlas-serif text-sm font-bold" x-text="card.title"></h4>
-                                        <p class="text-[11px] font-semibold" x-text="'Answer: ' + card.right_answer"></p>
-                                        <p class="text-[11px] leading-snug opacity-85" x-text="card.recap || card.one_line"></p>
+                                        <h4 class="text-sm font-bold text-white" x-text="card.title"></h4>
+                                        <p class="text-[11px] font-semibold text-cyan-200" x-text="'Answer: ' + card.right_answer"></p>
+                                        <p class="text-[11px] leading-snug text-slate-300" x-text="card.recap || card.one_line"></p>
                                     </div>
                                 </template>
                             </div>
@@ -109,7 +158,7 @@
                     </template>
 
                     <template x-if="$store.ht.quiz?.atlas?.topic_id === 'custom'">
-                        <p class="text-[11px] italic text-slate-600 text-center">
+                        <p class="text-[11px] italic text-slate-400 text-center">
                             Custom topic cards may be AI-generated &mdash; double-check facts before using as study notes.
                         </p>
                     </template>
@@ -119,14 +168,13 @@
             <div class="flex flex-col sm:flex-row gap-3 pt-1">
                 <a
                     href="{% url 'mission_select' %}"
-                    class="flex-1 text-center py-2.5 px-4 rounded-xl bg-[#2fd3c0] hover:bg-teal-300 text-[#0e1330] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-teal-300"
+                    class="ht-end-btn-primary focus:outline-none focus:ring-2 focus:ring-emerald-300"
                 >
                     Play Again
                 </a>
                 <a
                     href="/replay/{{ game_session.room_code }}/"
-                    class="flex-1 text-center py-2.5 px-4 rounded-xl border border-slate-500/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400"
-                    :class="$store.ht.isEducation ? 'bg-[#1c2033] text-[#f4efe2] hover:bg-slate-800' : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-100'"
+                    class="ht-end-btn-secondary focus:outline-none focus:ring-2 focus:ring-sky-400"
                 >
                     View Replay
                 </a>

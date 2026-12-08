@@ -266,6 +266,7 @@ def room_create(request: HttpRequest) -> HttpResponse:
     difficulty = request.POST.get("difficulty", GameSession.Difficulty.NORMAL)
     mission = {
         "type": request.POST.get("mission_type", "classic"),
+        "subject": request.POST.get("mission_subject", ""),
         "topic": request.POST.get("mission_topic", ""),
         "rounds": request.POST.get("mission_rounds", "5"),
         "relaxed": request.POST.get("mission_relaxed", ""),

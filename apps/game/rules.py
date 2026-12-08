@@ -35,7 +35,15 @@ COORDINATOR_ACTIONS = frozenset(
     {"set_power", "toggle_vent", "override", "review_token", "time_bank"}
 )
 FOUR_P_ONLY_ACTIONS = frozenset(
-    {"set_power", "toggle_vent", "override", "enter_auth", "review_token", "time_bank"}
+    {
+        "set_power",
+        "toggle_vent",
+        "override",
+        "enter_auth",
+        "review_token",
+        "time_bank",
+        "rescue_support",
+    }
 )
 SYNC_BONUS_ACTIONS = frozenset({"sync_bonus"})
 
@@ -405,7 +413,28 @@ def apply(
         )
         new_state["puzzles"][puzzle.key] = new_pstate
 
-        if "sequence" in new_state:
+        if puzzle.key == "rescue":
+            if action == "rescue_support" and "environment" in new_state:
+                kind = str(payload.get("kind", "stabilize")).strip().lower()
+                if kind == "restart":
+                    new_state["environment"]["lockout_until_ms"] = None
+                    new_state["environment"]["heat"]["value"] = max(
+                        0.0, float(new_state["environment"]["heat"]["value"]) - 20.0
+                    )
+                elif kind == "isolate":
+                    new_state["environment"]["heat"]["value"] = max(
+                        0.0, float(new_state["environment"]["heat"]["value"]) - 25.0
+                    )
+            if "rescue_meta" in new_state:
+                new_state["rescue_meta"]["hints_left"] = int(new_pstate.get("hints_left", 0))
+                new_state["rescue_meta"]["support_left"] = (
+                    int(new_pstate.get("support_left", 0)) if resolved.mode == "4P" else 0
+                )
+            new_state["progress"]["solved"] = int(new_pstate.get("solved_count", 0))
+            new_state["progress"]["required"] = len(
+                new_pstate.get("secrets", {}).get("challenges", [])
+            )
+        elif "sequence" in new_state:
             item_done = (
                 (action == "cut_wire" and new_pstate.get("status") == "solved")
                 or (action == "enter_otp" and new_pstate.get("status") == "solved")
@@ -439,7 +468,7 @@ def apply(
     if resolved.mode == "4P" and "environment" in new_state and role in ("hacker", "agent"):
         config = environment.get_env_config(resolved.difficulty)
         new_state, _ = environment.add_activity_heat(new_state, config, resolved.now_ms)
-        if action == "terminal_cmd" and feedback.get("hint_cost_s", 0) > 0:
+        if action in ("terminal_cmd", "rescue_hint") and feedback.get("hint_cost_s", 0) > 0:
             extra_hint_heat = max(0.0, float(settings.HT_HEAT_HINT) - float(config["action_heat"]))
             if extra_hint_heat > 0:
                 heat_val = float(new_state["environment"]["heat"]["value"])

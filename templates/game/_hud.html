@@ -39,6 +39,10 @@
             <span class="hidden md:inline-block px-2 py-0.5 rounded border border-amber-400/40 bg-indigo-950/70 text-[11px] text-amber-200 font-semibold" x-text="$store.ht.quiz.atlas.setting"></span>
         </template>
 
+        <template x-if="$store.ht.isSystemRescue && $store.ht.rescue?.mission_title">
+            <span class="hidden md:inline-block px-2 py-0.5 rounded border border-cyan-400/45 bg-cyan-950/70 text-[11px] text-cyan-200 font-semibold" x-text="$store.ht.rescue.mission_title"></span>
+        </template>
+
         <span class="text-xs text-neutral-400">
             Room <strong class="text-neutral-200 tracking-widest">{{ game_session.room_code }}</strong>
         </span>
@@ -99,9 +103,9 @@
         <!-- Progress Pips -->
         <div
             class="flex items-center gap-1.5"
-            :aria-label="($store.ht.isEducation ? 'Gates unlocked: ' : 'Modules solved: ') + $store.ht.progress.solved + ' of ' + $store.ht.progress.required"
+            :aria-label="($store.ht.isSystemRescue ? 'Challenges restored: ' : ($store.ht.isEducation ? 'Gates unlocked: ' : 'Modules solved: ')) + $store.ht.progress.solved + ' of ' + $store.ht.progress.required"
         >
-            <span class="text-[11px] uppercase tracking-wider text-neutral-400 mr-1" x-text="$store.ht.isEducation ? 'Gates' : 'Modules'">Modules</span>
+            <span class="text-[11px] uppercase tracking-wider text-neutral-400 mr-1" x-text="$store.ht.isSystemRescue ? 'Systems' : ($store.ht.isEducation ? 'Gates' : 'Modules')">Modules</span>
             <template x-for="idx in ($store.ht.progress.required || 2)" :key="idx">
                 <span
                     class="w-3.5 h-3.5 rounded-sm border"

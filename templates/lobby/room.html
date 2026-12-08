@@ -44,7 +44,7 @@
                 <span
                     class="px-badge"
                     style="--c:#38e1ff"
-                    x-text="snapshot.mission && snapshot.mission.type === 'education' ? ('EDUCATION · ' + (snapshot.mission.topic || 'TOPIC').toUpperCase()) : 'CLASSIC'"
+                    x-text="snapshot.mission && snapshot.mission.type === 'system_rescue' ? ('SYSTEM RESCUE · ' + (snapshot.mission.subject || 'MIXED').toUpperCase() + ' (' + (snapshot.mission.rounds || 5) + ')') : (snapshot.mission && snapshot.mission.type === 'education' ? ('EDUCATION · ' + (snapshot.mission.topic || 'TOPIC').toUpperCase()) : 'CLASSIC')"
                 ></span>
                 <button type="button" @click="copyCode()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedCode ? 'Copied ✓' : 'Copy Code'"></span>

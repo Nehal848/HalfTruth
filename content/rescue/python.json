@@ -1,0 +1,412 @@
+{
+  "subject": "python",
+  "challenges": [
+    {
+      "id": "py-01",
+      "subject": "python",
+      "title": "Fix Syntax Error in Threshold Guard",
+      "description": "Locate the defective line in the thermal monitor function and apply the valid Python patch.",
+      "story": "The Python emergency cooling trigger fails to parse on startup due to a syntax error.",
+      "difficulty": "easy",
+      "learning_objectives": ["Recognize Python block header syntax (: and ==)"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "fix_and_output",
+        "filename": "thermal_guard.py",
+        "code_lines": [
+          {"id": 1, "text": "def check_alarm(temp):"},
+          {"id": 2, "text": "    limit = 80"},
+          {"id": 3, "text": "    if temp >= limit"},
+          {"id": 4, "text": "        return 'ALERT'"},
+          {"id": 5, "text": "    return 'NOMINAL'"}
+        ],
+        "fix_options": [
+          {"id": "fix_colon", "label": "if temp >= limit:"},
+          {"id": "fix_assign", "label": "if temp = limit:"},
+          {"id": "fix_semi", "label": "if temp >= limit;"},
+          {"id": "fix_paren", "label": "if (temp >= limit)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Python interpreter raised a SyntaxError during module load.",
+          "commands": {
+            "pytest": "SyntaxError: expected ':' (thermal_guard.py, line 3)",
+            "lint": "E999 SyntaxError on compound 'if' statement line 3"
+          }
+        },
+        "analyst": {
+          "title": "Python Control-Flow Specification",
+          "rules": [
+            "Every Python compound header (if, elif, else, for, while, def) must end with a colon ':'.",
+            "Single '=' is assignment; '>=' or '==' is comparison."
+          ],
+          "reference_table": [
+            {"key": "Expected check_alarm(85)", "value": "'ALERT'"},
+            {"key": "Expected check_alarm(70)", "value": "'NOMINAL'"}
+          ]
+        },
+        "agent": {
+          "instruction": "Select the broken line number and apply the correct syntax patch."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "fix_and_output",
+        "expected_bug_line": 3,
+        "expected_fix_id": "fix_colon"
+      },
+      "hint_data": [
+        "Inspect the conditional header line for missing block punctuation.",
+        "Python does not use semicolons or bare parentheses without a trailing colon to start an indented block.",
+        "Pick Line 3 and patch it to 'if temp >= limit:'."
+      ],
+      "explanation": "In Python, every compound statement header (`if`, `for`, `while`, `def`) requires a trailing colon `:` before its indented block.",
+      "source": "Python 3.12 Language Reference — Compound Statements"
+    },
+    {
+      "id": "py-02",
+      "subject": "python",
+      "title": "Predict Loop Accumulator Output",
+      "description": "Trace the step-size range loop without running arbitrary code and predict the exact printed output.",
+      "story": "The valve pulse counter outputs an unexpected value; verify what the script actually prints.",
+      "difficulty": "easy",
+      "learning_objectives": ["Trace range(start, stop, step) bounds and accumulator loops"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "predict_output",
+        "filename": "pulse_counter.py",
+        "output_placeholder": "Enter exact integer output (e.g. 10)",
+        "code_lines": [
+          {"id": 1, "text": "total = 0"},
+          {"id": 2, "text": "for i in range(1, 7, 2):"},
+          {"id": 3, "text": "    total += i"},
+          {"id": 4, "text": "print(total)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Loop stepper is configured with start=1, stop=7, step=2.",
+          "commands": {
+            "trace": "Iteration values of i are odd numbers strictly less than 7."
+          }
+        },
+        "analyst": {
+          "title": "Python range(start, stop, step) Rules",
+          "rules": [
+            "range(1, 7, 2) starts at 1 and increments by 2 while strictly less than 7.",
+            "7 itself is NOT included because `stop` is exclusive.",
+            "Trace: 1, then 3, then 5 — sum them into `total`."
+          ],
+          "reference_table": [
+            {"key": "Loop Bounds", "value": "stop is exclusive"}
+          ]
+        },
+        "agent": {
+          "instruction": "Compute the exact final printed integer and select the loop line (line 2)."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "predict_output",
+        "expected_bug_line": 2,
+        "expected_output": "9"
+      },
+      "hint_data": [
+        "List every number produced by range(1, 7, 2) before summing.",
+        "1 + 3 + 5 = ?",
+        "Select line 2 (the range statement) and enter 9 as the printed output."
+      ],
+      "explanation": "`range(1, 7, 2)` yields `1, 3, 5` (stopping before `7`), so `total` becomes `1 + 3 + 5 = 9`.",
+      "source": "Python Built-in Functions — range()"
+    },
+    {
+      "id": "py-03",
+      "subject": "python",
+      "title": "Repair Inverted Conditional Check",
+      "description": "Fix the inverted boolean operator that keeps the oxygen valve shut during low oxygen alerts.",
+      "story": "Life support triggers oxygen flow only when oxygen is ALREADY high, starving the room when oxygen drops.",
+      "difficulty": "normal",
+      "learning_objectives": ["Correct relational operators (< vs >=) and boolean guards"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "fix_and_output",
+        "filename": "o2_regulator.py",
+        "code_lines": [
+          {"id": 1, "text": "def manage_o2(o2_pct):"},
+          {"id": 2, "text": "    safe_min = 19.5"},
+          {"id": 3, "text": "    if o2_pct > safe_min:"},
+          {"id": 4, "text": "        return 'OPEN_VALVE'"},
+          {"id": 5, "text": "    return 'STANDBY'"}
+        ],
+        "fix_options": [
+          {"id": "fix_lt", "label": "if o2_pct < safe_min:"},
+          {"id": "fix_ge", "label": "if o2_pct >= safe_min:"},
+          {"id": "fix_ne", "label": "if o2_pct != safe_min:"},
+          {"id": "fix_eq", "label": "if o2_pct == safe_min:"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Unit test failed on o2_pct = 18.0 (returned 'STANDBY' instead of 'OPEN_VALVE').",
+          "commands": {
+            "pytest": "AssertionError: manage_o2(18.0) == 'STANDBY' != 'OPEN_VALVE'"
+          }
+        },
+        "analyst": {
+          "title": "Oxygen Valve Specification",
+          "rules": [
+            "Open the reserve valve whenever o2_pct drops BELOW safe_min (19.5).",
+            "When o2_pct is 19.5 or above, return 'STANDBY'."
+          ],
+          "reference_table": [
+            {"key": "manage_o2(18.0)", "value": "'OPEN_VALVE'"},
+            {"key": "manage_o2(21.0)", "value": "'STANDBY'"}
+          ]
+        },
+        "agent": {
+          "instruction": "Pick the inverted condition line and choose the correct comparison operator."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "fix_and_output",
+        "expected_bug_line": 3,
+        "expected_fix_id": "fix_lt"
+      },
+      "hint_data": [
+        "Compare the expected behavior when o2_pct is 18.0 vs safe_min 19.5.",
+        "Line 3 checks `>`, which triggers when oxygen is high instead of low.",
+        "Select Line 3 and patch it to `if o2_pct < safe_min:`."
+      ],
+      "explanation": "Relational bugs often invert `<` and `>`; checking `o2_pct < safe_min` ensures reserve valves open whenever levels fall below 19.5%.",
+      "source": "Python Comparisons & Unit Test Debugging"
+    },
+    {
+      "id": "py-04",
+      "subject": "python",
+      "title": "Fix Infinite While Loop",
+      "description": "Locate why the retry loop never terminates and apply the loop-update repair.",
+      "story": "The pump retry script hung forever during recovery because the counter never progresses.",
+      "difficulty": "normal",
+      "learning_objectives": ["Prevent infinite while loops by updating loop state"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "fix_and_output",
+        "filename": "pump_retry.py",
+        "code_lines": [
+          {"id": 1, "text": "def retry_pump(max_tries):"},
+          {"id": 2, "text": "    tries = 0"},
+          {"id": 3, "text": "    while tries < max_tries:"},
+          {"id": 4, "text": "        tries = tries - 1"},
+          {"id": 5, "text": "    return tries"}
+        ],
+        "fix_options": [
+          {"id": "fix_noop", "label": "No change"},
+          {"id": "fix_inc", "label": "        tries += 1"},
+          {"id": "fix_zero", "label": "        tries = 0"},
+          {"id": "fix_mul", "label": "        tries *= 2"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Timeout! Loop stuck in negative numbers: tries=-1, -2, -3...",
+          "commands": {
+            "trace": "retry_pump(3): tries went 0 -> -1 -> -2 -> infinite loop!"
+          }
+        },
+        "analyst": {
+          "title": "Loop Termination Spec",
+          "rules": [
+            "`tries` starts at 0 and must advance toward `max_tries` (3).",
+            "Subtracting 1 moves `tries` away from `max_tries` forever; `0 * 2` also stays 0 forever."
+          ],
+          "reference_table": [
+            {"key": "Expected return for retry_pump(3)", "value": "3"}
+          ]
+        },
+        "agent": {
+          "instruction": "Pick the line updating `tries` and patch it so `retry_pump(3)` terminates and returns 3."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "fix_and_output",
+        "expected_bug_line": 4,
+        "expected_fix_id": "fix_inc"
+      },
+      "hint_data": [
+        "Check line 4: what direction does `tries - 1` move relative to `max_tries`?",
+        "Multiplying `0 * 2` keeps `tries` stuck at 0 too.",
+        "Select Line 4 and apply `tries += 1`."
+      ],
+      "explanation": "A `while` loop requires progress toward its termination condition; decrementing from `0` keeps `tries < max_tries` permanently `True`.",
+      "source": "Python Control Flow — while Loops"
+    },
+    {
+      "id": "py-05",
+      "subject": "python",
+      "title": "Fix TypeError & Missing Return",
+      "description": "Identify the broken string-to-integer conversion line so sensor deltas calculate cleanly.",
+      "story": "Sensor readings arrive as text strings, causing a TypeError during arithmetic.",
+      "difficulty": "normal",
+      "learning_objectives": ["Convert string inputs with int()/float() before arithmetic"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "fix_and_output",
+        "filename": "sensor_parse.py",
+        "code_lines": [
+          {"id": 1, "text": "def delta_voltage(raw_str, baseline):"},
+          {"id": 2, "text": "    reading = raw_str"},
+          {"id": 3, "text": "    return reading - baseline"}
+        ],
+        "fix_options": [
+          {"id": "fix_int", "label": "    reading = int(raw_str)"},
+          {"id": "fix_str", "label": "    reading = str(raw_str)"},
+          {"id": "fix_bool", "label": "    reading = bool(raw_str)"},
+          {"id": "fix_list", "label": "    reading = list(raw_str)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Runtime crash when raw_str='42' and baseline=30.",
+          "commands": {
+            "pytest": "TypeError: unsupported operand type(s) for -: 'str' and 'int' at line 3"
+          }
+        },
+        "analyst": {
+          "title": "Type Conversion Rules",
+          "rules": [
+            "raw_str comes in as numeric text like '42'.",
+            "Convert raw_str to an integer on line 2 before subtracting baseline (30)."
+          ],
+          "reference_table": [
+            {"key": "delta_voltage('42', 30)", "value": "12"}
+          ]
+        },
+        "agent": {
+          "instruction": "Pick the variable assignment line that fails to cast `raw_str` and fix it."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "fix_and_output",
+        "expected_bug_line": 2,
+        "expected_fix_id": "fix_int"
+      },
+      "hint_data": [
+        "Line 3 crashes because `reading` is still a `str`, not an `int`.",
+        "Fix line 2 where `reading` is assigned from `raw_str`.",
+        "Select Line 2 and apply `reading = int(raw_str)`."
+      ],
+      "explanation": "Python is strongly typed and refuses to subtract an `int` from a `str` implicitly; explicit conversion with `int()` is required.",
+      "source": "Python Data Types & Explicit Type Casting"
+    },
+    {
+      "id": "py-06",
+      "subject": "python",
+      "title": "Reorder Broken Average Function",
+      "description": "Arrange the 5 scrambled Python lines so the function safely computes the mean of readings.",
+      "story": "Merge conflict scrambled the calibration helper's statements out of execution order.",
+      "difficulty": "hard",
+      "learning_objectives": ["Structure Python function headers, initialization, loop accumulation, and return"],
+      "challenge_type": "code_repair",
+      "initial_data": {
+        "repair_mode": "reorder_lines",
+        "filename": "mean_calc.py",
+        "code_lines": [
+          {"id": "ln_add", "text": "        total += val"},
+          {"id": "ln_ret", "text": "    return total / len(readings)"},
+          {"id": "ln_def", "text": "def mean_reading(readings):"},
+          {"id": "ln_init", "text": "    total = 0"},
+          {"id": "ln_for", "text": "    for val in readings:"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "UnboundLocalError & wrong indentation order in mean_calc.py.",
+          "commands": {
+            "lint": "Function header -> accumulator init -> loop header -> loop body -> final return"
+          }
+        },
+        "analyst": {
+          "title": "Execution Flow Rules",
+          "rules": [
+            "Initialize `total = 0` BEFORE the `for` loop (not inside it).",
+            "Accumulate inside the indented loop, and `return` only AFTER the loop completes."
+          ],
+          "reference_table": [
+            {"key": "mean_reading([10, 20, 30])", "value": "20.0"}
+          ]
+        },
+        "agent": {
+          "instruction": "Move the 5 code lines up/down into valid top-to-bottom Python order."
+        }
+      },
+      "validation_rules": {
+        "repair_mode": "reorder_lines",
+        "expected_order": ["ln_def", "ln_init", "ln_for", "ln_add", "ln_ret"]
+      },
+      "hint_data": [
+        "Start with `def mean_reading(readings):`, followed by `total = 0`.",
+        "Put `for val in readings:` right above `total += val`.",
+        "Finish with `return total / len(readings)` outside the loop."
+      ],
+      "explanation": "Accumulators must be initialized before a loop and returned after all iterations finish; returning inside the loop would exit after only the first element.",
+      "source": "Python Functions & Iteration Control Flow"
+    },
+    {
+      "id": "py-07",
+      "subject": "python",
+      "title": "Match Snippets to Outputs",
+      "description": "Pair each short Python expression with its exact evaluated result.",
+      "story": "Verify the telemetry parser outputs after restoring the Python runtime.",
+      "difficulty": "hard",
+      "learning_objectives": ["Evaluate list slicing, modulo, dict lookup, and len()"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "python_eval",
+        "caption": "Static Python Output Verification",
+        "slots": [
+          {"id": "expr_slice", "label": "[10, 20, 30, 40][1:3]", "x": 140, "y": 75},
+          {"id": "expr_mod", "label": "17 % 5", "x": 420, "y": 75},
+          {"id": "expr_len", "label": "len({'a': 1, 'b': 2})", "x": 140, "y": 175},
+          {"id": "expr_comp", "label": "[x * 2 for x in [1, 3]]", "x": 420, "y": 175}
+        ],
+        "options": ["[20, 30]", "2", "[2, 6]", "3", "[20, 30, 40]"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Parser test assertions expect exact matches for slicing, modulo, len, and listcomp.",
+          "commands": {
+            "pytest": "Note: slice [1:3] stops BEFORE index 3; % returns remainder."
+          }
+        },
+        "analyst": {
+          "title": "Expression Evaluation Rules",
+          "rules": [
+            "List slicing `[start:stop]` includes `start` (0-indexed) and excludes `stop`.",
+            "`len(dict)` counts key-value pairs.",
+            "`17 = 5 * 3 + remainder`."
+          ],
+          "reference_table": [
+            {"key": "Zero-indexed", "value": "Index 1 = 20, Index 2 = 30"}
+          ]
+        },
+        "agent": {
+          "instruction": "Match each Python snippet to its exact evaluated output."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "expr_slice": "[20, 30]",
+          "expr_mod": "2",
+          "expr_len": "2",
+          "expr_comp": "[2, 6]"
+        }
+      },
+      "hint_data": [
+        "Index 1 is 20 and stop index 3 (40) is excluded, giving [20, 30].",
+        "17 divided by 5 leaves remainder 2; the dictionary also has 2 keys.",
+        "Doubling [1, 3] yields [2, 6]."
+      ],
+      "explanation": "Python half-open slicing `[1:3]` returns elements at indices 1 and 2, `%` gives integer remainder, and `len(dict)` counts keys.",
+      "source": "Python Standard Types — Sequence & Mapping Operations"
+    }
+  ]
+}

@@ -38,8 +38,30 @@
         },
     };
 
+    const RESCUE_SUBJECTS = [
+        { id: "networking", label: "Networking", title: "Mission 1 · Restore the Network", story: "Reconnect routers, switches, and servers; inspect IP subnets and repair broken packet routes." },
+        { id: "cybersecurity", label: "Cybersecurity", title: "Mission 2 · Find the Intruder", story: "Investigate login forensics, spot phishing lures, audit permissions, and lock compromised accounts." },
+        { id: "python", label: "Python", title: "Mission 3 · Repair the Code", story: "Trace runtime bugs, fix conditionals/loops, reorder broken statements, and verify exact outputs safely." },
+        { id: "biology", label: "Biology", title: "Mission 4 · Save Life Support", story: "Label SVG cell diagrams, wire DNA base pairs, interpret pH kinetics, and order biological pathways." },
+        { id: "history", label: "History", title: "Mission 5 · Decode the Past", story: "Reconstruct chronologies, map ancient river basins, vet forged ledgers, and decode archive ciphers." },
+        { id: "mixed", label: "Mixed Mission", title: "Full Facility Rescue · Mixed", story: "Cross-sector emergency rotating interactive challenges across Networking, Cybersecurity, Python, Biology, and History." },
+    ];
     const TOPICS = ["Networking", "Cybersecurity", "Python", "Biology", "History", "Custom"];
     const MODES = [
+        {
+            k: "rescue",
+            c: "#00e5ff",
+            bg: "#071a2b",
+            tag: "INTERACTIVE CO-OP",
+            name: "Mission: System Rescue",
+            desc: "An emergency research facility failure across 5 subjects. Solve live topology, forensics, code repair, SVG diagram, and timeline puzzles — no plain MCQ quizzes.",
+            b: [
+                "5 interactive puzzle engines (Networking, Cyber, Python, Bio, History)",
+                "3 (Short), 5 (Standard), or 7 (Extended) challenge missions",
+                "Server-enforced timers (Easy 20m / Normal 15m / Hard 12m)",
+            ],
+            dir: 3,
+        },
         {
             k: "edu",
             c: "#2fd3c0",
@@ -72,7 +94,16 @@
 
     const getNav = () => (window.HalfTruthStepNav ? window.HalfTruthStepNav.controller : null);
     let navBound = false;
-    const S = { mode: "edu", topic: "Networking", custom: "", rounds: 5, relaxed: false, pa: -1 };
+    const S = {
+        mode: "edu",
+        topic: "Networking",
+        custom: "",
+        rounds: 5,
+        relaxed: false,
+        pa: -1,
+        rescueSubject: "networking",
+        rescueRounds: 5,
+    };
     try {
         const saved = JSON.parse(window.sessionStorage.getItem(STORE_KEY) || "{}").ui;
         if (saved && typeof saved === "object") {
@@ -91,7 +122,8 @@
     };
 
     const topicName = () => (S.topic === "Custom" ? S.custom.trim() || "your topic" : S.topic);
-    const canContinue = () => S.mode === "classic" || S.topic !== "Custom" || S.custom.trim().length > 0;
+    const canContinue = () =>
+        S.mode === "classic" || S.mode === "rescue" || S.topic !== "Custom" || S.custom.trim().length > 0;
 
     function renderCards() {
         const host = $("mission-cards");
@@ -152,6 +184,37 @@
         });
         $("mission-rounds").replaceChildren(...roundNodes);
         $("mission-custom-box").hidden = S.topic !== "Custom";
+
+        const rescueSubjEl = $("rescue-subjects");
+        if (rescueSubjEl) {
+            const subjNodes = RESCUE_SUBJECTS.map((sub) => {
+                const btn = el("button", `px-mchip${S.rescueSubject === sub.id ? " on" : ""}`, sub.label);
+                btn.type = "button";
+                btn.dataset.rsubject = sub.id;
+                btn.setAttribute("aria-pressed", String(S.rescueSubject === sub.id));
+                return btn;
+            });
+            rescueSubjEl.replaceChildren(...subjNodes);
+        }
+        const rescueRoundsEl = $("rescue-rounds");
+        if (rescueRoundsEl) {
+            const lenLabels = { 3: "Short (3)", 5: "Standard (5)", 7: "Extended (7)" };
+            const rNodes = [3, 5, 7].map((n) => {
+                const btn = el("button", `px-mchip sm font-mono${S.rescueRounds === n ? " on" : ""}`, lenLabels[n]);
+                btn.type = "button";
+                btn.dataset.rrounds = String(n);
+                btn.setAttribute("aria-pressed", String(S.rescueRounds === n));
+                return btn;
+            });
+            rescueRoundsEl.replaceChildren(...rNodes);
+        }
+        const activeSubj = RESCUE_SUBJECTS.find((x) => x.id === S.rescueSubject) || RESCUE_SUBJECTS[0];
+        if ($("rescue-mission-name")) $("rescue-mission-name").textContent = activeSubj.title;
+        if ($("rescue-mission-story")) $("rescue-mission-story").textContent = activeSubj.story;
+        if ($("rescue-timer-note")) {
+            $("rescue-timer-note").textContent =
+                `Selected: ${activeSubj.label} · ${S.rescueRounds} challenges · Recommended timer: Easy 20m (3 hints) / Normal 15m (2 hints) / Hard 12m (1 hint)`;
+        }
     }
 
     function renderPreview() {
@@ -185,10 +248,13 @@
     }
 
     function renderSummary() {
+        const activeSubj = RESCUE_SUBJECTS.find((x) => x.id === S.rescueSubject) || RESCUE_SUBJECTS[0];
         $("mission-sum").textContent =
             S.mode === "classic"
                 ? "Classic mission"
-                : `Education \u00B7 ${topicName()} \u00B7 ${S.rounds} gates${S.relaxed ? " \u00B7 Relaxed" : ""}`;
+                : S.mode === "rescue"
+                  ? `System Rescue \u00B7 ${activeSubj.label} \u00B7 ${S.rescueRounds} challenges`
+                  : `Education \u00B7 ${topicName()} \u00B7 ${S.rounds} gates${S.relaxed ? " \u00B7 Relaxed" : ""}`;
         const relaxedBtn = $("mission-relaxed-btn");
         if (relaxedBtn) {
             relaxedBtn.setAttribute("aria-pressed", String(Boolean(S.relaxed)));
@@ -205,19 +271,28 @@
         go.setAttribute("aria-disabled", String(!ok));
         $("mission-custom-n").textContent = `${S.custom.length}/40`;
         $("mission-topic-panel").hidden = S.mode !== "edu";
+        if ($("mission-rescue-panel")) {
+            $("mission-rescue-panel").hidden = S.mode !== "rescue";
+        }
     }
 
     function save() {
         const mission =
             S.mode === "classic"
                 ? { type: "classic" }
-                : {
-                    type: "education",
-                    topic: topicName(),
-                    preset: S.topic !== "Custom",
-                    rounds: S.rounds,
-                    relaxed: Boolean(S.relaxed),
-                };
+                : S.mode === "rescue"
+                  ? {
+                      type: "system_rescue",
+                      subject: S.rescueSubject,
+                      rounds: S.rescueRounds,
+                  }
+                  : {
+                      type: "education",
+                      topic: topicName(),
+                      preset: S.topic !== "Custom",
+                      rounds: S.rounds,
+                      relaxed: Boolean(S.relaxed),
+                  };
         try {
             window.sessionStorage.setItem(STORE_KEY, JSON.stringify({ mission, ui: S }));
         } catch (_err) {
@@ -281,17 +356,29 @@
             renderAll();
             return;
         }
-        const t = e.target.closest("[data-mode],[data-topic],[data-rounds],[data-opt]");
+        const t = e.target.closest("[data-mode],[data-topic],[data-rounds],[data-opt],[data-rsubject],[data-rrounds]");
         if (!t) return;
         const prev = { ...S };
         if (t.dataset.mode && t.dataset.mode !== S.mode) {
             S.mode = t.dataset.mode;
-            pushStep("mission-mode", prev.mode === "classic" ? "Classic" : "Education", `mode:${prev.mode}->${S.mode}`, prev, `[data-mode="${prev.mode}"]`);
+            const prevLbl = prev.mode === "classic" ? "Classic" : (prev.mode === "rescue" ? "System Rescue" : "Education");
+            pushStep("mission-mode", prevLbl, `mode:${prev.mode}->${S.mode}`, prev, `[data-mode="${prev.mode}"]`);
         }
         if (t.dataset.topic && t.dataset.topic !== S.topic) {
             S.topic = t.dataset.topic;
             S.pa = -1;
             pushStep("mission-topic", prev.topic, `topic:${prev.topic}->${S.topic}`, prev, `[data-topic="${prev.topic}"]`);
+        }
+        if (t.dataset.rsubject && t.dataset.rsubject !== S.rescueSubject) {
+            S.rescueSubject = t.dataset.rsubject;
+            pushStep("mission-rsubject", prev.rescueSubject, `rsubject:${prev.rescueSubject}->${S.rescueSubject}`, prev, `[data-rsubject="${prev.rescueSubject}"]`);
+        }
+        if (t.dataset.rrounds) {
+            const nr = Number(t.dataset.rrounds);
+            if (nr !== S.rescueRounds) {
+                S.rescueRounds = nr;
+                pushStep("mission-rrounds", `${prev.rescueRounds} challenges`, `rrounds:${prev.rescueRounds}->${S.rescueRounds}`, prev, `[data-rrounds="${prev.rescueRounds}"]`);
+            }
         }
         if (t.dataset.rounds) {
             const nextRounds = Number(t.dataset.rounds);

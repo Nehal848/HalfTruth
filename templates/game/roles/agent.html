@@ -11,12 +11,12 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-800/50 pb-3">
             <div>
-                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400" x-text="quiz ? ('Gate Console · ' + quiz.topic) : 'Field Hardware Deck'">
+                <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-amber-400" x-text="rescue ? ('Field Ops · ' + (rescue.mission_title || 'System Rescue')) : (quiz ? ('Gate Console · ' + quiz.topic) : 'Field Hardware Deck')">
                     Field Hardware Deck
                 </h1>
-                <p class="text-xs text-neutral-400" x-text="quiz ? 'Your console adapts to each Gate format. Discuss aloud before committing.' : 'Physical wire harness and numeric OTP keypad.'">Physical wire harness and numeric OTP keypad.</p>
+                <p class="text-xs text-neutral-400" x-text="rescue ? (rescueChallenge?.role_clues?.instruction || rescue.role_data?.instruction || 'Operate physical controls based on team intel.') : (quiz ? 'Your console adapts to each Gate format. Discuss aloud before committing.' : 'Physical wire harness and numeric OTP keypad.')">Physical wire harness and numeric OTP keypad.</p>
             </div>
-            <template x-if="is4P && (!quiz || activeItem === 'wires' || activeItem === 'otp')">
+            <template x-if="is4P && ((!quiz && !rescue) || activeItem === 'wires' || activeItem === 'otp')">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span
                         id="ht-agent-vault-power"
@@ -38,7 +38,7 @@
             </template>
         </div>
 
-        <template x-if="!quiz || activeItem === 'wires' || activeItem === 'otp'">
+        <template x-if="(!quiz && !rescue) || activeItem === 'wires' || activeItem === 'otp'">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <!-- WIRES MODULE -->
             <section
@@ -259,6 +259,361 @@
                 </div>
             </section>
             </div>
+        </template>
+
+        <!-- System Rescue Interactive Field Ops Workspaces -->
+        <template x-if="rescue && rescueChallenge">
+            <section class="rescue-console-panel p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/25 pb-2.5">
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider text-cyan-300"
+                        x-text="'ACTIVE MODULE · ' + rescueChallenge.challenge_type.replace('_', ' ').toUpperCase()"></span>
+                    <span class="font-mono text-xs text-amber-300"
+                        x-text="rescue.role_data?.instruction || 'Collaborate with Ops Terminal & Intel Dossier'"></span>
+                </div>
+
+                <!-- 1. TOPOLOGY CONNECT WORKSPACE -->
+                <template x-if="rescueChallenge.challenge_type === 'topology_connect'">
+                    <div class="space-y-4">
+                        <div class="rescue-svg-stage p-2 overflow-hidden">
+                            <svg viewBox="0 0 600 280" class="w-full h-auto max-h-[280px]" role="img" aria-label="Interactive network and system topology diagram">
+                                <!-- Active Edges -->
+                                <template x-for="(edge, eIdx) in rescueEdges" :key="'e-' + eIdx">
+                                    <g>
+                                        <template x-if="rescueNodeById(edge[0]) && rescueNodeById(edge[1])">
+                                            <line
+                                                :x1="rescueNodeById(edge[0]).x"
+                                                :y1="rescueNodeById(edge[0]).y"
+                                                :x2="rescueNodeById(edge[1]).x"
+                                                :y2="rescueNodeById(edge[1]).y"
+                                                stroke="#00e5ff"
+                                                stroke-width="3.5"
+                                                stroke-linecap="round"
+                                            />
+                                        </template>
+                                    </g>
+                                </template>
+                                <!-- Interactive Nodes -->
+                                <template x-for="node in (rescueWs.nodes || [])" :key="node.id">
+                                    <g
+                                        class="cursor-pointer"
+                                        @click="clickRescueNode(node.id)"
+                                    >
+                                        <circle
+                                            :cx="node.x"
+                                            :cy="node.y"
+                                            r="24"
+                                            :fill="selectedNodeId === node.id ? '#f59e0b' : '#0f172a'"
+                                            :stroke="selectedNodeId === node.id ? '#fde68a' : '#00e5ff'"
+                                            stroke-width="2.5"
+                                        />
+                                        <text
+                                            :x="node.x"
+                                            :y="node.y + 4"
+                                            text-anchor="middle"
+                                            fill="#e6f4ff"
+                                            font-size="10"
+                                            font-weight="bold"
+                                            x-text="node.id.toUpperCase()"
+                                        ></text>
+                                        <text
+                                            :x="node.x"
+                                            :y="node.y + 39"
+                                            text-anchor="middle"
+                                            fill="#cbd5e1"
+                                            font-size="10"
+                                            x-text="node.label"
+                                        ></text>
+                                    </g>
+                                </template>
+                            </svg>
+                        </div>
+
+                        <!-- Keyboard-accessible Node & Edge Buttons -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <template x-for="node in (rescueWs.nodes || [])" :key="'btn-' + node.id">
+                                <button
+                                    type="button"
+                                    @click="clickRescueNode(node.id)"
+                                    :aria-pressed="String(selectedNodeId === node.id)"
+                                    class="p-2.5 rounded-lg border text-left text-xs transition focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                                    :class="selectedNodeId === node.id ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950/80 border-cyan-500/35 text-slate-100 hover:border-cyan-300'"
+                                >
+                                    <span class="block font-bold" x-text="node.label"></span>
+                                    <span class="font-mono text-[10px] text-cyan-300" x-text="node.ip || node.kind"></span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-mono text-[11px] uppercase text-slate-400">Active Links:</span>
+                            <template x-for="(edge, eIdx) in rescueEdges" :key="'pill-' + eIdx">
+                                <button
+                                    type="button"
+                                    @click="removeRescueEdge(eIdx)"
+                                    class="px-2.5 py-1 rounded-full bg-cyan-950 border border-cyan-400/50 text-cyan-200 font-mono text-[11px] hover:bg-rose-950 hover:border-rose-400"
+                                    x-text="edge[0] + ' <-> ' + edge[1] + ' ×'"
+                                ></button>
+                            </template>
+                            <template x-if="rescueEdges.length === 0">
+                                <span class="text-slate-500 font-mono text-[11px]">None (click 2 nodes to wire)</span>
+                            </template>
+                        </div>
+
+                        <template x-if="(rescueWs.assignment_nodes || []).length > 0">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <template x-for="anode in (rescueWs.assignment_nodes || [])" :key="anode.id">
+                                    <div class="rounded-lg border border-cyan-500/35 bg-slate-950/80 p-3 space-y-1.5">
+                                        <label :for="'assign-' + anode.id" class="block font-mono text-[11px] text-cyan-300 font-bold" x-text="anode.label"></label>
+                                        <select
+                                            :id="'assign-' + anode.id"
+                                            :value="rescueAssignments[anode.id] || ''"
+                                            @change="setRescueAssignment(anode.id, $event.target.value)"
+                                            class="w-full rounded bg-slate-900 border border-cyan-500/40 px-2.5 py-2 text-xs text-white"
+                                        >
+                                            <option value="">-- Select IP / Config --</option>
+                                            <template x-for="chOpt in anode.choices" :key="chOpt">
+                                                <option :value="chOpt" x-text="chOpt"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- 2. EVIDENCE BOARD WORKSPACE -->
+                <template x-if="rescueChallenge.challenge_type === 'evidence_board'">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <template x-for="item in (rescueWs.items || [])" :key="item.id">
+                                <button
+                                    type="button"
+                                    @click="toggleRescueEvidence(item.id)"
+                                    :aria-pressed="String(rescueSelectedIds.includes(item.id))"
+                                    class="p-3 rounded-xl border text-left space-y-1 transition focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                                    :class="rescueSelectedIds.includes(item.id)
+                                        ? 'border-rose-400 bg-rose-950/45 ring-2 ring-rose-400 text-white'
+                                        : 'border-cyan-500/30 bg-slate-950/80 text-slate-200 hover:border-cyan-300'"
+                                >
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold" x-text="item.title"></span>
+                                        <span class="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded"
+                                            :class="rescueSelectedIds.includes(item.id) ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-400'"
+                                            x-text="rescueSelectedIds.includes(item.id) ? 'FLAGGED' : 'SELECT'"></span>
+                                    </div>
+                                    <p class="font-mono text-[11px] text-cyan-200/80" x-text="item.meta"></p>
+                                </button>
+                            </template>
+                        </div>
+
+                        <template x-if="(rescueWs.actions || []).length > 0">
+                            <div class="space-y-2">
+                                <span class="block font-mono text-[11px] uppercase tracking-wider text-amber-300 font-bold">Select Corrective Action:</span>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <template x-for="actItem in (rescueWs.actions || [])" :key="actItem.id">
+                                        <button
+                                            type="button"
+                                            @click="setRescueAction(actItem.id)"
+                                            :aria-pressed="String(rescueActionId === actItem.id)"
+                                            class="p-2.5 rounded-lg border text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-300"
+                                            :class="rescueActionId === actItem.id
+                                                ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200 ring-1 ring-emerald-400'
+                                                : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-400'"
+                                            x-text="actItem.label"
+                                        ></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- 3. SAFE CODE REPAIR WORKSPACE -->
+                <template x-if="rescueChallenge.challenge_type === 'code_repair'">
+                    <div class="space-y-4">
+                        <div class="rounded-xl border border-emerald-500/40 bg-black/90 p-3 font-mono text-xs space-y-1.5">
+                            <div class="text-[11px] text-emerald-400 uppercase font-bold border-b border-emerald-900 pb-1"
+                                x-text="rescueWs.filename || 'module.py'"></div>
+
+                            <template x-if="rescueWs.repair_mode !== 'reorder_lines'">
+                                <div class="space-y-1">
+                                    <template x-for="ln in (rescueWs.code_lines || [])" :key="ln.id">
+                                        <button
+                                            type="button"
+                                            @click="rescueBugLine = ln.id"
+                                            class="w-full text-left px-2.5 py-1.5 rounded flex items-center gap-3 transition"
+                                            :class="Number(rescueBugLine) === Number(ln.id)
+                                                ? 'bg-amber-500/20 border border-amber-400 text-amber-200'
+                                                : 'hover:bg-slate-900 text-emerald-200'"
+                                        >
+                                            <span class="w-5 text-slate-500 shrink-0" x-text="ln.id"></span>
+                                            <pre class="whitespace-pre font-mono" x-text="ln.text"></pre>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <template x-if="rescueWs.repair_mode === 'reorder_lines'">
+                                <div class="space-y-1.5">
+                                    <template x-for="(lid, pos) in rescueLineOrder" :key="lid">
+                                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border border-emerald-500/30 bg-slate-950">
+                                            <pre class="whitespace-pre font-mono text-emerald-200" x-text="rescueCodeLineText(lid)"></pre>
+                                            <div class="flex gap-1 shrink-0">
+                                                <button type="button" @click="moveRescueCodeLine(pos, -1)" :disabled="pos === 0"
+                                                    class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white disabled:opacity-30">&uarr;</button>
+                                                <button type="button" @click="moveRescueCodeLine(pos, 1)" :disabled="pos === rescueLineOrder.length - 1"
+                                                    class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white disabled:opacity-30">&darr;</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        <template x-if="rescueWs.repair_mode === 'fix_and_output'">
+                            <div class="space-y-2">
+                                <span class="block font-mono text-[11px] uppercase text-cyan-300 font-bold">Select Patch For Flagged Line:</span>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <template x-for="fopt in (rescueWs.fix_options || [])" :key="fopt.id">
+                                        <button
+                                            type="button"
+                                            @click="rescueFixId = fopt.id"
+                                            class="p-2.5 rounded-lg border font-mono text-xs text-left transition"
+                                            :class="rescueFixId === fopt.id
+                                                ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200 ring-1 ring-emerald-400'
+                                                : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-400'"
+                                            x-text="fopt.label"
+                                        ></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="rescueWs.repair_mode === 'predict_output'">
+                            <div class="space-y-1.5">
+                                <label for="rescue-py-output" class="block font-mono text-[11px] uppercase text-cyan-300 font-bold">Predicted Program Output:</label>
+                                <input
+                                    id="rescue-py-output"
+                                    type="text"
+                                    x-model="rescueOutputText"
+                                    :placeholder="rescueWs.output_placeholder || 'Enter exact output'"
+                                    class="w-full rounded-lg bg-slate-950 border border-cyan-500/50 px-3 py-2 font-mono text-sm text-white focus:outline-none focus:border-emerald-400"
+                                >
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- 4. DIAGRAM HOTSPOT WORKSPACE -->
+                <template x-if="rescueChallenge.challenge_type === 'diagram_hotspot'">
+                    <div class="space-y-4">
+                        <div class="rescue-svg-stage p-3">
+                            <svg viewBox="0 0 600 240" class="w-full h-auto max-h-[240px]" role="img" :aria-label="rescueWs.caption || 'Interactive diagram'">
+                                <!-- Cell oval or map frame -->
+                                <template x-if="rescueWs.diagram_kind === 'eukaryotic_cell'">
+                                    <g>
+                                        <ellipse cx="300" cy="120" rx="220" ry="96" fill="rgba(20,184,166,0.12)" stroke="#2fd3c0" stroke-width="3"/>
+                                        <circle cx="280" cy="115" r="36" fill="rgba(143,124,255,0.22)" stroke="#8f7cff" stroke-width="2"/>
+                                        <ellipse cx="145" cy="155" rx="26" ry="14" fill="rgba(242,184,75,0.25)" stroke="#f2b84b" stroke-width="2"/>
+                                    </g>
+                                </template>
+                                <template x-if="rescueWs.diagram_kind === 'world_map'">
+                                    <g>
+                                        <rect x="20" y="20" width="560" height="200" rx="14" fill="rgba(14,116,144,0.14)" stroke="rgba(0,229,255,0.3)"/>
+                                        <path d="M60 120 Q160 65 260 110 T460 105 T540 130" fill="none" stroke="rgba(56,189,248,0.4)" stroke-width="2" stroke-dasharray="5 4"/>
+                                    </g>
+                                </template>
+                                <template x-for="(slot, sIdx) in (rescueWs.slots || [])" :key="slot.id">
+                                    <g>
+                                        <circle
+                                            :cx="slot.x"
+                                            :cy="slot.y"
+                                            r="17"
+                                            :fill="rescueMapping[slot.id] ? '#10b981' : '#0f172a'"
+                                            stroke="#00e5ff"
+                                            stroke-width="2"
+                                        />
+                                        <text :x="slot.x" :y="slot.y + 4" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" x-text="sIdx + 1"></text>
+                                        <text :x="slot.x" :y="slot.y + 32" text-anchor="middle" fill="#a5f3fc" font-size="10" x-text="rescueMapping[slot.id] || '?'"></text>
+                                    </g>
+                                </template>
+                            </svg>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <template x-for="(slot, sIdx) in (rescueWs.slots || [])" :key="'sel-' + slot.id">
+                                <div class="rounded-lg border border-cyan-500/35 bg-slate-950/80 p-3 space-y-1.5">
+                                    <label :for="'slot-' + slot.id" class="block text-xs font-semibold text-cyan-200" x-text="(sIdx + 1) + '. ' + slot.label"></label>
+                                    <select
+                                        :id="'slot-' + slot.id"
+                                        :value="rescueMapping[slot.id] || ''"
+                                        @change="setRescueMapping(slot.id, $event.target.value)"
+                                        class="w-full rounded bg-slate-900 border border-cyan-500/40 px-2.5 py-2 text-xs text-white"
+                                    >
+                                        <option value="">-- Select Label --</option>
+                                        <template x-for="opt in (rescueWs.options || [])" :key="opt">
+                                            <option :value="opt" x-text="opt"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- 5. SEQUENCE ARRANGE WORKSPACE -->
+                <template x-if="rescueChallenge.challenge_type === 'sequence_arrange'">
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <template x-for="(sid, pos) in rescueOrder" :key="sid">
+                                <div class="rounded-xl border border-cyan-500/35 bg-slate-950/85 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-7 h-7 rounded-full bg-cyan-500/20 border border-cyan-400 font-mono text-xs font-bold text-cyan-200 flex items-center justify-center shrink-0" x-text="pos + 1"></span>
+                                        <span class="text-xs sm:text-sm text-white" x-text="rescueSeqLabel(sid)"></span>
+                                    </div>
+                                    <div class="flex gap-1.5 shrink-0">
+                                        <button type="button" @click="moveRescueSeq(pos, -1)" :disabled="pos === 0"
+                                            class="w-10 h-10 rounded-lg border border-cyan-500/40 bg-slate-900 hover:bg-slate-800 text-white font-bold disabled:opacity-30">&uarr;</button>
+                                        <button type="button" @click="moveRescueSeq(pos, 1)" :disabled="pos === rescueOrder.length - 1"
+                                            class="w-10 h-10 rounded-lg border border-cyan-500/40 bg-slate-900 hover:bg-slate-800 text-white font-bold disabled:opacity-30">&darr;</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <template x-if="rescueWs.requires_cipher">
+                            <div class="space-y-1.5">
+                                <label for="rescue-seq-cipher" class="block font-mono text-[11px] uppercase text-amber-300 font-bold"
+                                    x-text="rescueWs.cipher_label || 'Verification Key'"></label>
+                                <input
+                                    id="rescue-seq-cipher"
+                                    type="text"
+                                    x-model="rescueCipherText"
+                                    :placeholder="rescueWs.cipher_placeholder || 'Enter key'"
+                                    class="w-full rounded-lg bg-slate-950 border border-amber-400/50 px-3 py-2 font-mono text-sm uppercase text-white focus:outline-none focus:border-cyan-400"
+                                >
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <template x-if="rescueDiagnostic">
+                    <div role="alert" class="rounded-lg border border-rose-500/60 bg-rose-950/60 px-3.5 py-2 text-xs text-rose-200" x-text="rescueDiagnostic"></div>
+                </template>
+
+                <div class="pt-3 border-t border-cyan-500/25 flex flex-wrap items-center justify-between gap-3">
+                    <span class="font-mono text-[11px] text-slate-400">Server validates every submission &mdash; coordinate with your squad first.</span>
+                    <button
+                        type="button"
+                        @click="submitRescue()"
+                        :disabled="isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('rescue_submit')"
+                        class="min-h-[44px] px-6 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold text-sm uppercase tracking-wider transition focus:outline-none focus:ring-2 focus:ring-cyan-200"
+                    >
+                        Submit &amp; Verify
+                    </button>
+                </div>
+            </section>
         </template>
 
         <!-- Education Expedition: 6-Format Adaptive Gate Console -->

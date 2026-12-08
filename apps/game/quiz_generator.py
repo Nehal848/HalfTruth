@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import unicodedata
 from abc import ABC, abstractmethod
@@ -18,6 +19,7 @@ from apps.game.presence import get_redis_client
 MAX_TOPIC_LEN = 40
 MAX_QUESTIONS_PER_REQUEST = 20
 GENERATION_CACHE_TTL_SECONDS = 86400
+logger = logging.getLogger(__name__)
 
 _ALLOWED_TOPIC_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\s\-_/+&.,:()]{0,39}$")
 _HARMFUL_TOPIC_RE = re.compile(
@@ -139,7 +141,7 @@ def generate_custom_topic_questions(
             if isinstance(parsed, list) and len(parsed) >= rounds + 2:
                 return parsed
     except Exception:
-        pass
+        logger.debug("Question generator cache read failed", exc_info=True)
     finally:
         if client is not None:
             client.close()
@@ -157,7 +159,7 @@ def generate_custom_topic_questions(
         client = get_redis_client()
         client.set(cache_key, json.dumps(valid), ex=GENERATION_CACHE_TTL_SECONDS)
     except Exception:
-        pass
+        logger.debug("Question generator cache read failed", exc_info=True)
     finally:
         if client is not None:
             client.close()

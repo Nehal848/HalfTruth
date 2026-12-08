@@ -23,7 +23,8 @@ def _optional_in_memory_channel_layer(settings):
 
 
 def _cleanup_ratelimit_keys() -> None:
-    if os.environ.get("USE_IN_MEMORY_CHANNEL_LAYER") == "1":
+    redis_url = str(os.environ.get("REDIS_URL", ""))
+    if os.environ.get("USE_IN_MEMORY_CHANNEL_LAYER") == "1" and not redis_url.startswith("memory://"):
         return
     try:
         from apps.game.presence import get_redis_client

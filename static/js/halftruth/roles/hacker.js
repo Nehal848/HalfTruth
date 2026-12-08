@@ -141,6 +141,22 @@ export function registerHackerRole(Alpine) {
                 return;
             }
 
+            const hintMatch = cmd.match(/^(?:hint|clue)(?:\s+--level)?\s+([123])$/);
+            if (hintMatch) {
+                const level = Number(hintMatch[1]);
+                try {
+                    const fb = await ht.act("terminal_cmd", { cmd: "hint", level }, "terminal_cmd");
+                    if (fb) {
+                        ht.playSuccess();
+                        const costNote = fb.hint_cost_s ? ` (-${fb.hint_cost_s}s, ${fb.hints_left} uses left)` : ` (${fb.hints_left} uses left)`;
+                        this.appendLine("out", `[HINT L${fb.level || level}] ${fb.clue}${costNote}`);
+                    }
+                } catch (err) {
+                    this.appendLine("err", `Error: ${err?.msg || "Hint failed."}`);
+                }
+                return;
+            }
+
             if (!ALLOWED_COMMANDS.includes(cmd)) {
                 this.appendLine(
                     "err",

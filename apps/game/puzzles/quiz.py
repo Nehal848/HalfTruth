@@ -36,8 +36,8 @@ def _right_answer_display(card: dict[str, Any]) -> str:
         return str(card.get("answer", ""))
     if fmt == "odd_one_out":
         items = card.get("agent", {}).get("items", [])
-        ans = [int(i) for i in card.get("answer", [])]
-        return ", ".join(str(items[i]) for i in ans if 0 <= i < len(items))
+        odd_ans = [int(i) for i in card.get("answer", [])]
+        return ", ".join(str(items[i]) for i in odd_ans if 0 <= i < len(items))
     if fmt == "match_pairs":
         terms = card.get("analyst", {}).get("terms", [])
         defs = card.get("agent", {}).get("definitions", [])

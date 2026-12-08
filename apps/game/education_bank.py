@@ -198,7 +198,7 @@ def get_theme_pack(topic: str) -> dict[str, Any]:
     if norm in PRESET_TOPIC_IDS:
         bank = load_bank(norm)
         pack = bank.get("theme_pack")
-        if validate_theme_pack(pack):
+        if isinstance(pack, dict) and validate_theme_pack(pack):
             return dict(pack)
     return dict(CLASSIC_THEME_PACK)
 

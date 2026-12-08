@@ -463,48 +463,55 @@ def test_backfill_migration_0004_from_0002() -> None:
     migrate_from = [(app, "0002_gamesession_env_next_at")]
     migrate_to = [(app, "0004_backfill_replay_chain")]
 
-    executor.migrate(migrate_from)
-    old_apps = executor.loader.project_state(migrate_from).apps
-    OldSession = old_apps.get_model(app, "GameSession")
-    OldEvent = old_apps.get_model(app, "GameEventLog")
+    try:
+        executor.migrate(migrate_from)
+        old_apps = executor.loader.project_state(migrate_from).apps
+        OldSession = old_apps.get_model(app, "GameSession")
+        OldEvent = old_apps.get_model(app, "GameEventLog")
 
-    started = timezone.now()
-    s = OldSession.objects.create(
-        room_code="MIG801",
-        mode="3P",
-        status="WON",
-        seed=1,
-        host_session_key="hk",
-        started_at=started,
-        ended_at=started + timedelta(seconds=10),
-    )
-    pre_ev = OldEvent.objects.create(
-        session=s,
-        seq=1,
-        role="",
-        action_type="pre_start_note",
-        payload={},
-        result={},
-    )
-    post_ev = OldEvent.objects.create(
-        session=s,
-        seq=2,
-        role="",
-        action_type="game_started",
-        payload={"duration_ms": 600000, "expires_ms": 600000},
-        result={},
-    )
-    # Adjust created_at deterministically: pre_ev before start, post_ev 5s after start
-    OldEvent.objects.filter(pk=pre_ev.pk).update(created_at=started - timedelta(seconds=5))
-    OldEvent.objects.filter(pk=post_ev.pk).update(created_at=started + timedelta(seconds=5))
+        started = timezone.now()
+        s = OldSession.objects.create(
+            room_code="MIG801",
+            mode="3P",
+            status="WON",
+            seed=1,
+            host_session_key="hk",
+            started_at=started,
+            ended_at=started + timedelta(seconds=10),
+        )
+        pre_ev = OldEvent.objects.create(
+            session=s,
+            seq=1,
+            role="",
+            action_type="pre_start_note",
+            payload={},
+            result={},
+        )
+        post_ev = OldEvent.objects.create(
+            session=s,
+            seq=2,
+            role="",
+            action_type="game_started",
+            payload={"duration_ms": 600000, "expires_ms": 600000},
+            result={},
+        )
+        # Adjust created_at deterministically: pre_ev before start, post_ev 5s after start
+        OldEvent.objects.filter(pk=pre_ev.pk).update(created_at=started - timedelta(seconds=5))
+        OldEvent.objects.filter(pk=post_ev.pk).update(created_at=started + timedelta(seconds=5))
 
-    executor.loader.build_graph()
-    executor.migrate(migrate_to)
+        executor.loader.build_graph()
+        executor.migrate(migrate_to)
+
+        post_apps = executor.loader.project_state(migrate_to).apps
+        MidEvent = post_apps.get_model(app, "GameEventLog")
+        mid_events = list(MidEvent.objects.filter(session_id=s.id).order_by("seq"))
+        assert mid_events[0].at_ms is None  # pre-start stays null
+        assert mid_events[1].at_ms == 5000  # created_at - started_at
+        assert len(mid_events[1].hash) == 64
+    finally:
+        call_command("migrate", app, verbosity=0)
 
     events = list(GameEventLog.objects.filter(session_id=s.id).order_by("seq"))
-    assert events[0].at_ms is None  # pre-start stays null
-    assert events[1].at_ms == 5000  # created_at - started_at
-    assert len(events[1].hash) == 64
     rep = verify_replay(GameSession.objects.get(pk=s.id), events, {})
     assert rep.chain == "verified"
 
@@ -652,7 +659,8 @@ def test_replay_http_access_caching_compression_limits_and_redaction(settings) -
 
 @pytest.mark.django_db
 def test_management_commands_verify_export_and_retention(tmp_path: Path, settings) -> None:
-    with freeze_time("2026-06-01 12:00:00") as frozen:
+    recent_start = timezone.now() - timedelta(days=2)
+    with freeze_time(recent_start) as frozen:
         s_clean, _, parts = _create_started_room(mode="3P", difficulty="normal")
         frozen.tick(delta=timedelta(seconds=2))
         wire_sol = s_clean.world_state["puzzles"]["wires"]["secrets"]["solution"]

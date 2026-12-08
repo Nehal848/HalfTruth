@@ -227,6 +227,9 @@ def test_separate_public_pages_and_deferred_step_scripts() -> None:
     landing_html = client.get("/").content.decode("utf-8")
     assert 'href="/how-to-play/"' in landing_html
     assert 'href="/mission/"' in landing_html
+    assert 'id="px-landing-nav" class="px-hud-nav-wrap ht-nav-splash-hidden"' in landing_html
+    seat_html = client.get("/?seat=1").content.decode("utf-8")
+    assert 'id="px-landing-nav" class="px-hud-nav-wrap"' in seat_html
     assert 'id="role-hacker"' in landing_html
     assert 'id="role-analyst"' in landing_html
     assert 'id="role-agent"' in landing_html
@@ -268,3 +271,42 @@ def test_separate_public_pages_and_deferred_step_scripts() -> None:
     assert 'id="session-back-btn"' in session_html
     assert "<script defer" in session_html
     assert "session_entry.js" in session_html
+
+
+@pytest.mark.django_db
+def test_share_link_does_not_auto_join_or_fill_room() -> None:
+    """GET /?code= share links must not occupy seats on preview/prefetch before POST join."""
+    host = Client()
+    create_resp = host.post(
+        "/room/create/",
+        {"nickname": "Alice", "mode": "3P", "difficulty": "normal"},
+    )
+    assert create_resp.status_code == 302
+    lobby_url = create_resp["Location"]
+    room_code = lobby_url.strip("/").split("/")[-1]
+    session = GameSession.objects.get(room_code=room_code)
+    assert session.participants.count() == 1
+
+    # Link preview bots / different browsers opening GET /?code= must NOT steal seats
+    for _ in range(5):
+        preview_client = Client()
+        resp = preview_client.get(f"/?code={room_code}")
+        assert resp.status_code == 302
+        assert resp["Location"] == f"/session/?code={room_code}"
+    assert session.participants.count() == 1
+
+    # Host opening the share link still returns straight to their lobby
+    host_reopen = host.get(f"/?code={room_code}")
+    assert host_reopen.status_code == 302
+    assert host_reopen["Location"] == lobby_url
+
+    # Two real players on other devices join via POST /room/join/
+    c2, c3, c4 = Client(), Client(), Client()
+    assert c2.post("/room/join/", {"room_code": room_code, "nickname": "Bob"}).status_code == 302
+    assert c3.post("/room/join/", {"room_code": room_code, "nickname": "Carol"}).status_code == 302
+    assert session.participants.count() == 3
+
+    # A 4th device opening the share link sees the 409 full-room page
+    blocked_share = c4.get(f"/?code={room_code}")
+    assert blocked_share.status_code == 409
+    assert "full" in blocked_share.content.decode("utf-8").lower()

@@ -211,6 +211,7 @@
   z-index: 30;
   padding: 1px;
   box-sizing: border-box;
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.1) 0%,
@@ -237,6 +238,14 @@
     0 calc(100% - 14px),
     0 14px
   );
+}
+
+.px-hud-nav-wrap.ht-nav-splash-hidden,
+body.ht-intro-active .px-hud-nav-wrap {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
 .px-hud-nav {

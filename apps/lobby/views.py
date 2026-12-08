@@ -111,35 +111,77 @@ def _get_active_membership(session_key: str) -> dict[str, Any] | None:
     }
 
 
+def _render_non_participant_room_entry(
+    request: HttpRequest,
+    session_key: str,
+    game_session: GameSession | None,
+    room_code: str,
+) -> HttpResponse:
+    """Route a visitor who is not yet a participant in `room_code` without mutating seats."""
+    if game_session is None:
+        return render(
+            request,
+            "lobby/session.html",
+            {
+                "join_error": f"Room '{room_code}' not found.",
+                "prefill_code": room_code,
+                "active_membership": _get_active_membership(session_key),
+                "modes": GameSession.Mode.choices,
+                "difficulties": GameSession.Difficulty.choices,
+            },
+            status=404,
+        )
+
+    if game_session.status == GameSession.Status.ACTIVE:
+        return render(
+            request,
+            "lobby/room_blocked.html",
+            {"game_session": game_session, "reason": "active"},
+            status=403,
+        )
+    if game_session.status in (GameSession.Status.WON, GameSession.Status.LOST):
+        return render(
+            request,
+            "lobby/room_blocked.html",
+            {
+                "game_session": game_session,
+                "reason": "finished",
+                "can_replay": bool(request.user.is_authenticated and request.user.is_staff),
+            },
+            status=403,
+        )
+    capacity = len(ROLES_BY_MODE[game_session.mode])
+    if game_session.participants.count() >= capacity:
+        return render(
+            request,
+            "lobby/room_blocked.html",
+            {"game_session": game_session, "reason": "full"},
+            status=409,
+        )
+    return redirect(f"{reverse('session_entry')}?code={game_session.room_code}")
+
+
 @require_GET
 def landing(request: HttpRequest) -> HttpResponse:
-    """Render the landing page, or auto-join and redirect when ?code= is provided."""
-    session_key = _ensure_session_key(request)
+    """Render the landing page, or route ?code= share links safely without joining on GET."""
     prefill_code = request.GET.get("code", "").strip().upper()
-    open_seat = request.GET.get("seat") == "1"
-    join_error = ""
-
     if prefill_code:
-        try:
-            with transaction.atomic():
-                game_session, _ = join_room(
-                    room_code=prefill_code,
-                    session_key=session_key,
-                    nickname=f"Operator-{session_key[:4].upper()}",
-                )
+        existing_key = request.session.session_key or ""
+        game_session, participant = _get_session_and_participant(prefill_code, existing_key)
+        if participant is not None and game_session is not None:
             return redirect("room_lobby", room_code=game_session.room_code)
-        except LobbyError as exc:
-            join_error = str(exc)
-            open_seat = True
+        return _render_non_participant_room_entry(request, existing_key, game_session, prefill_code)
 
+    session_key = _ensure_session_key(request)
+    open_seat = request.GET.get("seat") == "1"
     active_membership = _get_active_membership(session_key)
     return render(
         request,
         "lobby/landing.html",
         {
-            "prefill_code": prefill_code,
+            "prefill_code": "",
             "open_seat": open_seat,
-            "join_error": join_error,
+            "join_error": "",
             "active_membership": active_membership,
             "modes": GameSession.Mode.choices,
             "difficulties": GameSession.Difficulty.choices,
@@ -427,48 +469,8 @@ def room_lobby(request: HttpRequest, room_code: str) -> HttpResponse:
     normalized = room_code.strip().upper()
     game_session, participant = _get_session_and_participant(normalized, session_key)
 
-    if game_session is None:
-        return render(
-            request,
-            "lobby/session.html",
-            {
-                "join_error": f"Room '{normalized}' not found.",
-                "prefill_code": normalized,
-                "active_membership": _get_active_membership(session_key),
-                "modes": GameSession.Mode.choices,
-                "difficulties": GameSession.Difficulty.choices,
-            },
-            status=404,
-        )
-
-    if participant is None:
-        if game_session.status == GameSession.Status.ACTIVE:
-            return render(
-                request,
-                "lobby/room_blocked.html",
-                {"game_session": game_session, "reason": "active"},
-                status=403,
-            )
-        if game_session.status in (GameSession.Status.WON, GameSession.Status.LOST):
-            return render(
-                request,
-                "lobby/room_blocked.html",
-                {
-                    "game_session": game_session,
-                    "reason": "finished",
-                    "can_replay": bool(request.user.is_authenticated and request.user.is_staff),
-                },
-                status=403,
-            )
-        capacity = len(ROLES_BY_MODE[game_session.mode])
-        if game_session.participants.count() >= capacity:
-            return render(
-                request,
-                "lobby/room_blocked.html",
-                {"game_session": game_session, "reason": "full"},
-                status=409,
-            )
-        return redirect(f"{reverse('session_entry')}?code={game_session.room_code}")
+    if game_session is None or participant is None:
+        return _render_non_participant_room_entry(request, session_key, game_session, normalized)
 
     if game_session.status != GameSession.Status.WAITING:
         return redirect("play_placeholder", room_code=game_session.room_code)

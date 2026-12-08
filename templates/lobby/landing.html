@@ -5,11 +5,11 @@
 
 {% block head_scripts %}
 <script defer nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=33"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/landing.js' %}?v=34"></script>
 {% endblock %}
 
 {% block navbar %}
-<div class="px-hud-nav-wrap">
+<div id="px-landing-nav" class="px-hud-nav-wrap{% if not open_seat and not create_error and not join_error and not prefill_code %} ht-nav-splash-hidden{% endif %}">
     <nav class="px-hud-nav" aria-label="Primary">
         <div class="px-hud-left">
             <a href="{% url 'landing' %}" class="px-hud-logo">

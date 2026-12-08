@@ -231,6 +231,7 @@ document.addEventListener("alpine:init", () => {
                 this.introOpen = false;
                 this.glitchSplashOpen = false;
                 this.revealedWord = true;
+                this._syncSplashNav();
             } else {
                 if (isReload) {
                     window.scrollTo(0, 0);
@@ -300,9 +301,19 @@ document.addEventListener("alpine:init", () => {
             }
         },
 
+        _syncSplashNav() {
+            const splashActive = Boolean(this.introOpen || this.glitchSplashOpen);
+            document.body.classList.toggle("ht-intro-active", splashActive);
+            const nav = document.getElementById("px-landing-nav");
+            if (nav) {
+                nav.classList.toggle("ht-nav-splash-hidden", splashActive);
+            }
+        },
+
         _runIntroOnce() {
             this.introOpen = true;
             this.revealedWord = false;
+            this._syncSplashNav();
             const lines = [
                 "> INCOMING TRANSMISSION…",
                 "> A bomb is armed. One shared clock is running.",
@@ -330,6 +341,7 @@ document.addEventListener("alpine:init", () => {
                 this.glitchSplashOpen = true;
             }
             this.introOpen = false;
+            this._syncSplashNav();
             for (const t of this._introTimers) {
                 clearTimeout(t);
             }
@@ -492,6 +504,7 @@ document.addEventListener("alpine:init", () => {
                 this.glitchSplashOpen = false;
                 this.glitchFading = false;
                 this.revealedWord = true;
+                this._syncSplashNav();
             }, 550);
         },
 

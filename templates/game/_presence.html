@@ -64,9 +64,12 @@
             <button
                 type="button"
                 @click="$store.voice.join()"
-                class="px-btn px-btn-pri text-[11px] py-1 px-2.5"
+                class="ht-comms-join"
             >
-                Join Comms
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3zm-5 8a1 1 0 10-2 0 7 7 0 006 6.92V19H7a1 1 0 100 2h6a1 1 0 100-2h-2v-2.08A7 7 0 0017 10a1 1 0 10-2 0 5 5 0 01-10 0z"/>
+                </svg>
+                <span>Join Comms</span>
             </button>
         </template>
         <template x-if="$store.voice.joined">
@@ -74,20 +77,13 @@
                 <button
                     type="button"
                     @click="$store.voice.toggleMute()"
-                    class="px-btn text-[11px] py-1 px-2"
+                    class="ht-comms-ctrl"
                     x-text="$store.voice.muted ? 'Unmute' : 'Mute'"
                 ></button>
                 <button
                     type="button"
-                    @click="$store.voice.togglePtt()"
-                    class="px-btn text-[11px] py-1 px-2"
-                    :class="$store.voice.ptt ? 'border-emerald-500 text-emerald-300' : ''"
-                    x-text="$store.voice.ptt ? 'PTT: ON' : 'PTT: OFF'"
-                ></button>
-                <button
-                    type="button"
                     @click="$store.voice.leave()"
-                    class="px-btn text-[11px] py-1 px-2 text-rose-300 ml-auto"
+                    class="ht-comms-ctrl ht-comms-ctrl-leave ml-auto"
                 >
                     Leave
                 </button>

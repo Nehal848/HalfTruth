@@ -136,6 +136,21 @@ def build_answer_key(
             "knowledge_score": int(quiz_p.get("knowledge_score", 0)),
         }
 
+    if "rescue" in puzzles:
+        rescue_p = puzzles["rescue"]
+        chs = rescue_p.get("secrets", {}).get("challenges", [])
+        idx = int(rescue_p.get("current_index", 0))
+        active_ch = chs[idx] if 0 <= idx < len(chs) else None
+        key_summary["rescue"] = {
+            "status": rescue_p.get("status", "active"),
+            "subject": rescue_p.get("subject", ""),
+            "current_challenge": idx + 1,
+            "total_challenges": len(chs),
+            "title": active_ch.get("title") if active_ch else None,
+            "validation_rules": active_ch.get("validation_rules") if active_ch else None,
+            "score": int(rescue_p.get("score", 0)),
+        }
+
     if "environment" in state or state.get("meta", {}).get("mode") == "4P":
         secrets_block = state.get("secrets", {})
         thresholds = secrets_block.get("env_thresholds", {})

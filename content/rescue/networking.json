@@ -1,0 +1,406 @@
+{
+  "subject": "networking",
+  "challenges": [
+    {
+      "id": "net-01",
+      "subject": "networking",
+      "title": "Restore Core Topology Path",
+      "description": "Remove the rogue switching loop and link the workstation cleanly through the switch and router to the server.",
+      "story": "Emergency Control PC-1 lost connectivity after a technician created a loop cable bypassing Core Router R1.",
+      "difficulty": "easy",
+      "learning_objectives": ["Differentiate switches, routers, and end hosts", "Eliminate Layer-2 switching loops"],
+      "challenge_type": "topology_connect",
+      "initial_data": {
+        "nodes": [
+          {"id": "pc1", "label": "Control PC-1", "kind": "host", "x": 70, "y": 130, "ip": "10.0.1.10/24"},
+          {"id": "sw1", "label": "Switch S1", "kind": "switch", "x": 220, "y": 130, "ip": "L2 Bridge"},
+          {"id": "r1", "label": "Core Router R1", "kind": "router", "x": 380, "y": 130, "ip": "10.0.1.1 / 10.0.2.1"},
+          {"id": "srv1", "label": "Central Server", "kind": "server", "x": 530, "y": 130, "ip": "10.0.2.50/24"}
+        ],
+        "initial_edges": [["pc1", "sw1"], ["sw1", "srv1"]]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Terminal shows broadcast storm on Switch S1 direct uplink to Central Server.",
+          "commands": {
+            "ping": "PING 10.0.2.50: Destination Host Unreachable (gateway 10.0.1.1 missing in path)",
+            "netstat": "ETH0 UP | LINK S1->SRV1 flagged ROGUE_BYPASS | R1 interfaces idle",
+            "arp": "ARP cache flooded from direct L2 bypass between S1 and SRV1"
+          }
+        },
+        "analyst": {
+          "title": "Facility Network Architecture Policy",
+          "rules": [
+            "Workstations on subnet 10.0.1.0/24 must connect to Access Switch S1.",
+            "Access Switch S1 uplinks exclusively to Core Router R1 (never directly to Central Server).",
+            "Central Server (10.0.2.50/24) resides on the server segment off Core Router R1."
+          ],
+          "reference_table": [
+            {"key": "10.0.1.0/24", "value": "Control Room LAN (PC-1 -> S1)"},
+            {"key": "10.0.2.0/24", "value": "Server Segment (R1 -> SRV1)"}
+          ]
+        },
+        "agent": {
+          "instruction": "Click pairs of nodes to toggle cables until PC-1 reaches Central Server via Switch S1 and Core Router R1."
+        }
+      },
+      "validation_rules": {
+        "expected_edges": [["pc1", "sw1"], ["sw1", "r1"], ["r1", "srv1"]]
+      },
+      "hint_data": [
+        "Check which device is connected directly to the wrong segment in the initial graph.",
+        "Switches cannot route between 10.0.1.0/24 and 10.0.2.0/24; traffic must pass through Core Router R1.",
+        "Disconnect Switch S1 from Central Server, then connect S1 -> R1 and R1 -> Central Server."
+      ],
+      "explanation": "Switches forward frames within a single local subnet, whereas Routers connect separate IP subnets (10.0.1.0/24 to 10.0.2.0/24).",
+      "source": "IEEE 802.3 & RFC 1812 Routing Fundamentals"
+    },
+    {
+      "id": "net-02",
+      "subject": "networking",
+      "title": "Identify Rack Hardware Modules",
+      "description": "Label the four unmarked rack units in Sector B using their port telemetry and OSI roles.",
+      "story": "Power restoration wiped digital labels on the Sector B communications rack.",
+      "difficulty": "easy",
+      "learning_objectives": ["Distinguish Router, Switch, Firewall, and DNS Server roles"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "network_rack",
+        "caption": "Sector B Rack Schematic (Slots A-D)",
+        "slots": [
+          {"id": "slot_a", "label": "Unit A (MAC Table / 24 Ports)", "x": 140, "y": 75},
+          {"id": "slot_b", "label": "Unit B (BGP / WAN Gateways)", "x": 420, "y": 75},
+          {"id": "slot_c", "label": "Unit C (ACL / Packet Filter)", "x": 140, "y": 175},
+          {"id": "slot_d", "label": "Unit D (Port 53 Name Lookup)", "x": 420, "y": 175}
+        ],
+        "options": ["Layer-2 Switch", "Edge Router", "Stateful Firewall", "DNS Server", "Repeater Hub"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Port scanner returned active signatures for Units A through D.",
+          "commands": {
+            "scan": "Unit A: 24-port MAC CAM | Unit B: OSPF/BGP routes | Unit C: Drop/Allow ACL | Unit D: UDP/53 queries",
+            "diag": "Unit D resolves hostnames like srv1.facility.local -> 10.0.2.50"
+          }
+        },
+        "analyst": {
+          "title": "Hardware Identification Manual",
+          "rules": [
+            "MAC address forwarding tables identify a Layer-2 Switch.",
+            "WAN routing protocols (OSPF/BGP) identify an Edge Router.",
+            "Stateful ACL packet filtering identifies a Stateful Firewall.",
+            "UDP/TCP Port 53 name resolution belongs to the DNS Server."
+          ],
+          "reference_table": [
+            {"key": "Unit A Clue", "value": "Uses MAC addresses, not IPs"},
+            {"key": "Unit D Clue", "value": "Translates domain names on port 53"}
+          ]
+        },
+        "agent": {
+          "instruction": "Assign the matching device type to each unlabeled rack slot (A-D)."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "slot_a": "Layer-2 Switch",
+          "slot_b": "Edge Router",
+          "slot_c": "Stateful Firewall",
+          "slot_d": "DNS Server"
+        }
+      },
+      "hint_data": [
+        "Compare the Layer-2 MAC clue with Unit A vs IP routing on Unit B.",
+        "Port 53 is the universal standard port for Domain Name System (DNS) resolution.",
+        "Match A->Switch, B->Router, C->Firewall, D->DNS Server."
+      ],
+      "explanation": "Switches operate on MAC addresses (Layer 2), Routers forward across IP networks (Layer 3), Firewalls enforce traffic policy, and DNS translates names to IPs on port 53.",
+      "source": "OSI Model & IANA Service Port Registry"
+    },
+    {
+      "id": "net-03",
+      "subject": "networking",
+      "title": "Repair Broken IP & Gateway Config",
+      "description": "Reconnect the backup gateway and fix the misconfigured subnet IPs on Lab Nodes 1 and 2.",
+      "story": "Automated DHCP failover left two medical monitoring consoles on mismatched subnets.",
+      "difficulty": "normal",
+      "learning_objectives": ["Verify IPv4 subnet membership within /24 blocks", "Match hosts to their default gateway"],
+      "challenge_type": "topology_connect",
+      "initial_data": {
+        "nodes": [
+          {"id": "lab1", "label": "Lab Console 1", "kind": "host", "x": 85, "y": 80, "ip": "Assign IP"},
+          {"id": "lab2", "label": "Lab Console 2", "kind": "host", "x": 85, "y": 190, "ip": "Assign IP"},
+          {"id": "gw", "label": "Gateway R2 (172.16.4.1/24)", "kind": "router", "x": 310, "y": 135, "ip": "172.16.4.1/24"},
+          {"id": "core", "label": "Facility Core", "kind": "server", "x": 510, "y": 135, "ip": "172.16.99.10"}
+        ],
+        "initial_edges": [["lab1", "gw"]],
+        "assignment_nodes": [
+          {"id": "lab1", "label": "Lab Console 1 IP", "choices": ["172.16.4.15", "172.16.5.15", "172.16.4.1"]},
+          {"id": "lab2", "label": "Lab Console 2 IP", "choices": ["192.168.4.22", "172.16.4.22", "172.16.4.255"]}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Interface logs show IP conflict / wrong subnet on Lab 2 and missing uplink from R2 to Core.",
+          "commands": {
+            "ifconfig": "lab1=172.16.5.15 (WRONG SUBNET) | lab2=172.16.4.255 (BROADCAST ERR)",
+            "traceroute": "gw -> Facility Core link DOWN (missing cable)"
+          }
+        },
+        "analyst": {
+          "title": "IPv4 /24 Addressing Rules",
+          "rules": [
+            "Hosts on Gateway 172.16.4.1/24 must begin with 172.16.4.x (x between 2 and 254).",
+            ".0 is the network ID and .255 is the broadcast address (unusable for hosts).",
+            ".1 is already reserved by Gateway R2."
+          ],
+          "reference_table": [
+            {"key": "Subnet", "value": "172.16.4.0 / 255.255.255.0"},
+            {"key": "Valid Host Range", "value": "172.16.4.2 - 172.16.4.254"}
+          ]
+        },
+        "agent": {
+          "instruction": "Connect Lab 1, Lab 2, Gateway R2, and Facility Core cleanly, and set valid /24 host IPs for Lab 1 and Lab 2."
+        }
+      },
+      "validation_rules": {
+        "expected_edges": [["lab1", "gw"], ["lab2", "gw"], ["gw", "core"]],
+        "expected_assignments": {
+          "lab1": "172.16.4.15",
+          "lab2": "172.16.4.22"
+        }
+      },
+      "hint_data": [
+        "Compare the first three octets of Gateway R2 (172.16.4.x) against the host choices.",
+        "Avoid 172.16.4.1 (the gateway itself) and 172.16.4.255 (the broadcast address).",
+        "Wire both consoles to Gateway R2, wire R2 to Facility Core, and assign .15 and .22."
+      ],
+      "explanation": "A /24 subnet shares its first three octets; .1 is the router gateway and .255 is reserved for subnet broadcast.",
+      "source": "RFC 950 & CIDR Addressing Standard"
+    },
+    {
+      "id": "net-04",
+      "subject": "networking",
+      "title": "Find the Broken Link",
+      "description": "Diagnose the intermittent outage between Sector A Telemetry and Central Storage using traceroute evidence.",
+      "story": "Telemetry packets drop at 100% halfway across the tunnel trunk.",
+      "difficulty": "normal",
+      "learning_objectives": ["Interpret traceroute hop diagnostics", "Isolate physical vs routing faults"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "hop1", "title": "Hop 1: 10.1.0.1 (Switch A)", "meta": "RTT 1ms | CRC errors: 0 | Link UP"},
+          {"id": "hop2", "title": "Hop 2: 10.1.0.2 (Fiber Trunk B)", "meta": "Port Gi0/2 RX Signal: -42 dBm (NO LIGHT)"},
+          {"id": "hop3", "title": "Hop 3: 10.2.0.1 (Core Router)", "meta": "Status: Request Timed Out after Hop 1"},
+          {"id": "hop4", "title": "Hop 4: 10.2.0.9 (Storage NAS)", "meta": "RAID healthy | NIC idle"}
+        ],
+        "actions": [
+          {"id": "swap_fiber_b", "label": "Switch to Backup Fiber Trunk B"},
+          {"id": "reboot_nas", "label": "Reboot Storage NAS"},
+          {"id": "disable_dns", "label": "Disable DNS Caching"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Fiber diagnostics report total optical signal loss on Gi0/2.",
+          "commands": {
+            "traceroute": "1: 10.1.0.1 (1ms) -> 2: * * * Request timed out",
+            "diag": "Switch A Gi0/2 optical RX = -42 dBm (severed fiber). Redundant Gi0/3 standby OK."
+          }
+        },
+        "analyst": {
+          "title": "Optical & Traceroute Troubleshooting Guide",
+          "rules": [
+            "Optical RX signal below -28 dBm indicates a physical fiber break, not a storage software bug.",
+            "Flag both the failed fiber hop AND the unreachable router hop directly blocked behind it."
+          ],
+          "reference_table": [
+            {"key": "Normal Optical RX", "value": "-3 dBm to -15 dBm"},
+            {"key": "Fault Threshold", "value": "Below -28 dBm = Physical cut"}
+          ]
+        },
+        "agent": {
+          "instruction": "Select the 2 diagnostic items proving where traffic stops, then trigger the physical failover action."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["hop2", "hop3"],
+        "expected_action": "swap_fiber_b"
+      },
+      "hint_data": [
+        "Inspect the optical RX reading in Hop 2 vs normal range (-3 to -15 dBm).",
+        "Look at where traceroute stops responding (Hop 2 failed physically, starving Hop 3).",
+        "Select Hop 2 and Hop 3, then failover to Backup Fiber Trunk B."
+      ],
+      "explanation": "A -42 dBm optical loss proves a physical layer break on the fiber trunk; failing over to the backup trunk restores L1/L2 reachability.",
+      "source": "OSI Layer 1 Optical Diagnostics & Traceroute Methodology"
+    },
+    {
+      "id": "net-05",
+      "subject": "networking",
+      "title": "CIDR Subnet Capacity Matching",
+      "description": "Map each facility CIDR prefix to its correct usable host capacity and subnet mask.",
+      "story": "Address allocation tables were scrambled during controller recovery.",
+      "difficulty": "hard",
+      "learning_objectives": ["Calculate usable host addresses from CIDR prefix length"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "subnet_grid",
+        "caption": "CIDR Allocation Matrix",
+        "slots": [
+          {"id": "cidr_30", "label": "/30 Point-to-Point Link", "x": 140, "y": 75},
+          {"id": "cidr_26", "label": "/26 Lab Wing Segment", "x": 420, "y": 75},
+          {"id": "cidr_24", "label": "/24 Standard Floor LAN", "x": 140, "y": 175},
+          {"id": "cidr_28", "label": "/28 DMZ Service Block", "x": 420, "y": 175}
+        ],
+        "options": ["2 usable hosts (.252)", "14 usable hosts (.240)", "62 usable hosts (.192)", "254 usable hosts (.0)", "128 usable hosts (.128)"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Router dump shows 4 subnets using 255.255.255.x masks.",
+          "commands": {
+            "route": "WAN_P2P=/30 | LAB=/26 | FLOOR=/24 | DMZ=/28",
+            "calc": "Host bits h -> usable hosts = (2^h) - 2"
+          }
+        },
+        "analyst": {
+          "title": "CIDR Quick Reference",
+          "rules": [
+            "/30 has 2 host bits -> 2^2 - 2 = 2 hosts (mask .252).",
+            "/28 has 4 host bits -> 2^4 - 2 = 14 hosts (mask .240).",
+            "/26 has 6 host bits -> 2^6 - 2 = 62 hosts (mask .192).",
+            "/24 has 8 host bits -> 2^8 - 2 = 254 hosts (mask .0)."
+          ],
+          "reference_table": [
+            {"key": "Formula", "value": "Usable = 2^(32 - prefix) - 2"}
+          ]
+        },
+        "agent": {
+          "instruction": "Assign the right usable host count & last-octet mask to each CIDR block."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "cidr_30": "2 usable hosts (.252)",
+          "cidr_26": "62 usable hosts (.192)",
+          "cidr_24": "254 usable hosts (.0)",
+          "cidr_28": "14 usable hosts (.240)"
+        }
+      },
+      "hint_data": [
+        "Subtract the CIDR prefix from 32 to find host bits (e.g., 32 - 30 = 2 bits).",
+        "Remember to subtract 2 for the network and broadcast addresses.",
+        "/30 -> 2, /28 -> 14, /26 -> 62, /24 -> 254."
+      ],
+      "explanation": "With h host bits (32 - prefix), there are 2^h total addresses and 2^h - 2 usable host addresses.",
+      "source": "RFC 4632 Classless Inter-Domain Routing (CIDR)"
+    },
+    {
+      "id": "net-06",
+      "subject": "networking",
+      "title": "Packet-Routing Sequence",
+      "description": "Arrange the emergency telemetry packet hops in exact outbound order and verify the port key.",
+      "story": "Secure telemetry packets are bouncing due to an out-of-order routing table.",
+      "difficulty": "normal",
+      "learning_objectives": ["Trace Layer-2/Layer-3 packet encapsulation and gateway routing order"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": true,
+        "cipher_label": "Target HTTPS Port Code",
+        "cipher_placeholder": "e.g. 443",
+        "items": [
+          {"id": "step_fw", "label": "Perimeter Firewall (ACL Inspection)"},
+          {"id": "step_src", "label": "Bio-Sensor NIC (Create IP Packet)"},
+          {"id": "step_dst", "label": "Control Room HTTPS Server"},
+          {"id": "step_rtr", "label": "Default Gateway Router (Subnet Hop)"},
+          {"id": "step_sw", "label": "Local Ethernet Switch (MAC Frame)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Packet sniffer captured TLS traffic targeting the Control Server port.",
+          "commands": {
+            "tcpdump": "DST PORT = 443 (TLS/HTTPS) | SRC=Bio-Sensor -> SW -> GW -> FW -> ControlSrv"
+          }
+        },
+        "analyst": {
+          "title": "Outbound Packet Traversal Order",
+          "rules": [
+            "1. Source host creates the packet.",
+            "2. Local Switch forwards the frame within the LAN.",
+            "3. Default Gateway Router routes across subnets.",
+            "4. Perimeter Firewall inspects security ACLs before reaching the Control Room server."
+          ],
+          "reference_table": [
+            {"key": "Encrypted Telemetry Port", "value": "HTTPS = 443"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the 5 packet traversal stages from Source to Destination and enter the secure port code."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["step_src", "step_sw", "step_rtr", "step_fw", "step_dst"],
+        "expected_cipher": "443"
+      },
+      "hint_data": [
+        "Packets always originate at the Sensor NIC and travel through local Layer-2 switching before reaching a router.",
+        "Standard HTTPS uses TCP port 443.",
+        "Order: Bio-Sensor -> Switch -> Gateway Router -> Firewall -> Control Server (Port 443)."
+      ],
+      "explanation": "A packet moves from host NIC to local switch (MAC forwarding), then gateway router (IP routing), perimeter firewall (ACL), and finally the destination application port (443).",
+      "source": "TCP/IP Packet Delivery & Port Standards"
+    },
+    {
+      "id": "net-07",
+      "subject": "networking",
+      "title": "DMZ & Database Isolation",
+      "description": "Enforce network segmentation by routing external traffic through the Firewall and DMZ, isolating the internal DB.",
+      "story": "Emergency rollback exposed the internal database directly to the external WAN.",
+      "difficulty": "hard",
+      "learning_objectives": ["Implement DMZ defense-in-depth topology"],
+      "challenge_type": "topology_connect",
+      "initial_data": {
+        "nodes": [
+          {"id": "wan", "label": "External WAN", "kind": "router", "x": 70, "y": 135, "ip": "Untrusted"},
+          {"id": "fw", "label": "Edge Firewall", "kind": "switch", "x": 225, "y": 135, "ip": "3-Zone ACL"},
+          {"id": "dmz", "label": "DMZ Web Proxy", "kind": "server", "x": 385, "y": 70, "ip": "10.50.0.10"},
+          {"id": "db", "label": "Internal Bio DB", "kind": "server", "x": 385, "y": 200, "ip": "10.99.0.5"}
+        ],
+        "initial_edges": [["wan", "db"], ["wan", "fw"]]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Critical alert: Direct WAN->DB route detected!",
+          "commands": {
+            "netstat": "DANGER: wan<->db direct link! DMZ Proxy isolated.",
+            "acl": "Policy requires WAN -> Firewall -> DMZ Web Proxy -> Internal Bio DB"
+          }
+        },
+        "analyst": {
+          "title": "DMZ Segmentation Standard",
+          "rules": [
+            "Untrusted WAN must terminate ONLY at the Edge Firewall.",
+            "Edge Firewall forwards public requests only to the DMZ Web Proxy.",
+            "Internal Bio DB accepts queries only from the DMZ Web Proxy (never directly from WAN or Firewall bypass)."
+          ],
+          "reference_table": [
+            {"key": "Rule 1", "value": "No direct WAN-to-DB connection"}
+          ]
+        },
+        "agent": {
+          "instruction": "Remove the exposed WAN->DB link and enforce WAN -> Firewall -> DMZ Proxy -> Internal DB."
+        }
+      },
+      "validation_rules": {
+        "expected_edges": [["wan", "fw"], ["fw", "dmz"], ["dmz", "db"]]
+      },
+      "hint_data": [
+        "First disconnect the dangerous direct link between External WAN and Internal Bio DB.",
+        "Connect the Firewall to the DMZ Web Proxy.",
+        "Finally link DMZ Web Proxy to Internal Bio DB so traffic is mediated."
+      ],
+      "explanation": "A Demilitarized Zone (DMZ) places public-facing proxies between the firewall and sensitive internal databases so external attackers cannot reach internal storage directly.",
+      "source": "NIST SP 800-41 Firewall & Network Segmentation"
+    }
+  ]
+}

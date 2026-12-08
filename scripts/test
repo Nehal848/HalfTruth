@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile test run --rm test sh scripts/test "$@"
+fi
+
+START_TS=$(date +%s)
+STATUS=0
+PYTEST_ARGS="${*:-tests/ -m 'not slow and not e2e and not chaos' --tb=short}"
+
+if [ "${HALFTRUTH_RUNNER:-docker}" = "local" ] && [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+else
+  PY="python"
+fi
+
+echo "[test] Running pytest ($PYTEST_ARGS)..."
+if ! sh -c "$PY -m pytest $PYTEST_ARGS"; then
+  STATUS=1
+fi
+
+echo "[test] Running npm test..."
+if ! npm test; then
+  STATUS=1
+fi
+
+END_TS=$(date +%s)
+ELAPSED=$((END_TS - START_TS))
+
+if [ "$STATUS" -eq 0 ]; then
+  echo "SUMMARY: [PASS] scripts/test completed in ${ELAPSED}s"
+else
+  echo "SUMMARY: [FAIL] scripts/test failed in ${ELAPSED}s (see failures above)"
+fi
+
+exit "$STATUS"

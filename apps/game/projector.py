@@ -20,17 +20,22 @@ def compute_duration_ms(
     *,
     extended_seconds: int = 0,
     strike_penalties_ms: int = 0,
+    mission_type: str = "classic",
 ) -> int:
     """Return original configured duration in milliseconds (or derived if unextended)."""
+    if started_at is not None and expires_at is not None:
+        base = int((expires_at - started_at).total_seconds() * 1000)
+        return max(0, base - extended_seconds * 1000 + strike_penalties_ms)
+    if mission_type == "system_rescue":
+        rescue_map = getattr(settings, "SYSTEM_RESCUE_DURATION_SECONDS", {})
+        if difficulty in rescue_map:
+            return int(rescue_map[difficulty]) * 1000
     if (
         mode in settings.GAME_DURATION_SECONDS
         and difficulty in settings.GAME_DURATION_SECONDS[mode]
     ):
         return int(settings.GAME_DURATION_SECONDS[mode][difficulty]) * 1000
-    if started_at is not None and expires_at is not None:
-        base = int((expires_at - started_at).total_seconds() * 1000)
-        return max(0, base - extended_seconds * 1000 + strike_penalties_ms)
-    return 600000
+    return 720000
 
 
 def build_ops_manual(thresholds: dict[str, int]) -> dict[str, Any]:
@@ -80,8 +85,11 @@ def project(
     meta = state.get("meta", {})
     mode = meta.get("mode", "3P")
     difficulty = meta.get("difficulty", "normal")
+    mission_type = str(meta.get("mission_type") or state.get("mission", {}).get("type", "classic"))
     resolved_duration_ms = (
-        compute_duration_ms(mode, difficulty) if duration_ms is None else duration_ms
+        compute_duration_ms(mode, difficulty, mission_type=mission_type)
+        if duration_ms is None
+        else duration_ms
     )
     revealed_hacker = copy.deepcopy(state.get("revealed", {}).get("hacker", {}))
 
@@ -153,6 +161,8 @@ def project(
     }
     if "theme_pack" in state:
         projected["theme_pack"] = copy.deepcopy(state["theme_pack"])
+    if "skin" in state:
+        projected["skin"] = copy.deepcopy(state["skin"])
     if "sequence" in state:
         seq = state["sequence"]
         idx = int(seq.get("index", 0))
@@ -166,6 +176,10 @@ def project(
         }
     if "education_meta" in state:
         projected["education_meta"] = copy.deepcopy(state["education_meta"])
+    if "rescue_meta" in state:
+        projected["rescue_meta"] = copy.deepcopy(state["rescue_meta"])
+    if "mission" in state:
+        projected["mission"] = copy.deepcopy(state["mission"])
 
     env_now = timezone.now() if (started_at is not None and now is None) else now
     if "environment" in state and mode == "4P":
@@ -229,8 +243,11 @@ def project_judge(
     meta = state.get("meta", {})
     mode = meta.get("mode", "3P")
     difficulty = meta.get("difficulty", "normal")
+    mission_type = str(meta.get("mission_type") or state.get("mission", {}).get("type", "classic"))
     resolved_duration_ms = (
-        compute_duration_ms(mode, difficulty) if duration_ms is None else duration_ms
+        compute_duration_ms(mode, difficulty, mission_type=mission_type)
+        if duration_ms is None
+        else duration_ms
     )
     out: dict[str, Any] = {
         "version": version,

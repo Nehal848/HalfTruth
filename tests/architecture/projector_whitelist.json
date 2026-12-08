@@ -1,0 +1,100 @@
+{
+  "_comment": "Strict whitelist of keys permitted in projector.project(state, role) output.",
+  "top_level": [
+    "difficulty",
+    "education_meta",
+    "environment",
+    "max_strikes",
+    "mission",
+    "mode",
+    "ops_manual",
+    "private",
+    "progress",
+    "puzzles",
+    "rescue_meta",
+    "revealed",
+    "role",
+    "sequence",
+    "skin",
+    "status",
+    "strikes",
+    "systems",
+    "theme_pack",
+    "timing",
+    "version"
+  ],
+  "roles": {
+    "hacker": {
+      "top": [
+        "difficulty", "education_meta", "max_strikes", "mission", "mode",
+        "private", "progress", "puzzles", "rescue_meta", "revealed", "role",
+        "sequence", "skin", "status", "strikes", "systems", "theme_pack",
+        "timing", "version"
+      ],
+      "private": ["revealed", "serial", "header", "feed", "rescue"],
+      "systems": ["comms_online", "locked", "lockout_until_ms"],
+      "rescue": [
+        "challenge", "challenge_states", "current_index", "draft",
+        "failed_count", "hints_left", "hints_used", "inspected_cmds",
+        "last_explanation", "learning_objective", "learning_summary",
+        "mission_story", "mission_title", "phase", "results", "role_data",
+        "score", "solved_count", "status", "subject", "support_left",
+        "total_challenges", "unlocked_hints"
+      ]
+    },
+    "analyst": {
+      "top": [
+        "difficulty", "education_meta", "max_strikes", "mission", "mode",
+        "ops_manual", "private", "progress", "puzzles", "rescue_meta",
+        "revealed", "role", "sequence", "skin", "status", "strikes",
+        "systems", "theme_pack", "timing", "version"
+      ],
+      "private": ["header_table", "led_table", "rulebook", "rescue"],
+      "systems": ["locked", "lockout_until_ms"],
+      "rescue": [
+        "challenge", "challenge_states", "current_index", "draft",
+        "failed_count", "hints_left", "hints_used", "inspected_cmds",
+        "last_explanation", "learning_objective", "learning_summary",
+        "mission_story", "mission_title", "phase", "results", "role_data",
+        "score", "solved_count", "status", "subject", "support_left",
+        "total_challenges", "unlocked_hints"
+      ]
+    },
+    "agent": {
+      "top": [
+        "difficulty", "education_meta", "max_strikes", "mission", "mode",
+        "private", "progress", "puzzles", "rescue_meta", "revealed", "role",
+        "sequence", "skin", "status", "strikes", "systems", "theme_pack",
+        "timing", "version"
+      ],
+      "private": ["auth_status", "led", "otp_attempts", "otp_length", "wires", "rescue"],
+      "systems": ["auth_ok", "locked", "lockout_until_ms", "vault_online"],
+      "rescue": [
+        "challenge", "challenge_states", "current_index", "draft",
+        "failed_count", "hints_left", "hints_used", "inspected_cmds",
+        "last_explanation", "learning_objective", "learning_summary",
+        "mission_story", "mission_title", "phase", "results", "role_data",
+        "score", "solved_count", "status", "subject", "support_left",
+        "total_challenges", "unlocked_hints", "workspace"
+      ]
+    },
+    "coordinator": {
+      "top": [
+        "difficulty", "education_meta", "environment", "max_strikes",
+        "mission", "mode", "private", "progress", "puzzles", "rescue_meta",
+        "revealed", "role", "sequence", "skin", "status", "strikes",
+        "theme_pack", "timing", "version"
+      ],
+      "private": ["rescue"],
+      "systems": [],
+      "rescue": [
+        "challenge", "challenge_states", "current_index", "draft",
+        "failed_count", "hints_left", "hints_used", "inspected_cmds",
+        "last_explanation", "learning_objective", "learning_summary",
+        "mission_story", "mission_title", "phase", "results", "role_data",
+        "score", "solved_count", "status", "subject", "support_left",
+        "total_challenges", "unlocked_hints"
+      ]
+    }
+  }
+}

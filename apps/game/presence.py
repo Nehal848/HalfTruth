@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import contextlib
 import fnmatch
 import threading
@@ -191,7 +192,7 @@ class _InMemoryRedisClient:
             entry = _MEMORY_KV.get(key)
             return len(entry[0]) if entry is not None and isinstance(entry[0], set) else 0
 
-    def smembers(self, key: str) -> set[str]:
+    def smembers(self, key: str) -> builtins.set[str]:
         with _MEMORY_LOCK:
             self._prune(key)
             entry = _MEMORY_KV.get(key)

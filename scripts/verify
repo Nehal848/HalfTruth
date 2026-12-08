@@ -1,0 +1,69 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${HALFTRUTH_IN_CONTAINER:-0}" != "1" ] && [ "${HALFTRUTH_RUNNER:-docker}" = "docker" ]; then
+  exec docker compose --profile test run --rm test sh scripts/verify "$@"
+fi
+
+FAST=0
+for arg in "$@"; do
+  if [ "$arg" = "--fast" ]; then
+    FAST=1
+  fi
+done
+
+if [ "${HALFTRUTH_RUNNER:-docker}" = "local" ] && [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+else
+  PY="python"
+fi
+
+START_TS=$(date +%s)
+REPORT=""
+OVERALL=0
+
+run_step() {
+  NAME="$1"
+  shift
+  T0=$(date +%s)
+  if "$@"; then
+    RES="PASS"
+  else
+    RES="FAIL"
+    OVERALL=1
+  fi
+  T1=$(date +%s)
+  DT=$((T1 - T0))
+  REPORT="${REPORT}${NAME}|${RES}|${DT}s\n"
+}
+
+run_step "docs-check" sh scripts/docs-check
+run_step "arch" sh scripts/arch
+run_step "ruff" "$PY" -m ruff check .
+run_step "mypy" "$PY" -m mypy apps config
+run_step "django-check" "$PY" manage.py check
+run_step "migrations-check" "$PY" manage.py makemigrations --check --dry-run
+run_step "golden" "$PY" -m pytest tests/golden/ -q --tb=short
+run_step "node-tests" npm test
+
+if [ "$FAST" -eq 0 ]; then
+  run_step "black-check" "$PY" -m black --check .
+  run_step "bandit" "$PY" -m bandit -r apps config -c .bandit -q
+  run_step "unit-integration" "$PY" -m pytest tests/ -m "not slow and not e2e and not chaos" --tb=short
+  run_step "verify-replay-all" "$PY" manage.py verify_replay --all --json
+fi
+
+END_TS=$(date +%s)
+TOTAL_DT=$((END_TS - START_TS))
+
+echo ""
+echo "=== HalfTruth Verify Gates ==="
+printf "$REPORT" | awk -F'|' '{printf "  %-20s %-6s (%s)\n", $1, $2, $3}'
+
+if [ "$OVERALL" -eq 0 ]; then
+  echo "SUMMARY: [PASS] scripts/verify all gates green in ${TOTAL_DT}s"
+else
+  echo "SUMMARY: [FAIL] scripts/verify failed in ${TOTAL_DT}s"
+fi
+
+exit "$OVERALL"

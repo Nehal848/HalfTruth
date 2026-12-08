@@ -1,0 +1,17 @@
+{
+  "topic": "Python",
+  "serial_label": "RUNTIME ID",
+  "feed_style": "bytecode",
+  "wire_names": ["LIST", "DICT", "SET", "TUPLE", "DEF", "YIELD"],
+  "header_names": ["EXEC", "ITER", "NEXT", "CALL", "ARGS", "KWARG", "ASYNC", "AWAIT"],
+  "terminal_flavour": {
+    "diag": "interpreter inspection complete",
+    "scan": "tracing call stack frames..."
+  },
+  "glossary": [
+    {"term": "List", "def": "Ordered, mutable sequence enclosed in square brackets."},
+    {"term": "Tuple", "def": "Ordered, immutable sequence useful for fixed records."},
+    {"term": "Dictionary", "def": "Key-value mapping backed by a hash table."},
+    {"term": "Generator", "def": "Function using yield to produce values lazily one at a time."}
+  ]
+}

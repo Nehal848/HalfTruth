@@ -10,7 +10,9 @@ import apps.game.puzzles  # noqa: F401
 from apps.game import environment
 from apps.game.education_bank import build_quiz_pstate, get_theme_pack
 from apps.game.puzzles import registry
+from apps.game.rescue.engine import ChallengeEngine
 from apps.game.sequence import build_sequence_state
+from apps.game.skins_loader import get_skin_for_topic
 from apps.game.validator import validate_state
 
 if TYPE_CHECKING:
@@ -159,10 +161,74 @@ def generate_valid_state(
 def generate_initial_state(session: "GameSession") -> dict[str, Any]:
     """Entry point called at game start; updates session.seed to final_seed."""
     existing_mission = (session.world_state or {}).get("mission")
+    if isinstance(existing_mission, dict) and existing_mission.get("type") == "system_rescue":
+        subject = str(existing_mission.get("subject") or existing_mission.get("topic") or "networking").strip().lower()
+        try:
+            count = int(existing_mission.get("rounds", 5))
+        except (TypeError, ValueError):
+            count = 5
+        if count not in (3, 5, 7):
+            count = 5
+        rescue_rng = random.Random(f"{session.seed}:rescue:{subject}:{count}:{session.difficulty}")  # noqa: S311
+        rescue_pstate = ChallengeEngine.build_pstate(
+            subject=subject,
+            count=count,
+            difficulty=session.difficulty,
+            rng=rescue_rng,
+        )
+        base_env_state = (
+            generate_valid_state(session.seed, session.mode, session.difficulty)
+            if session.mode == "4P"
+            else None
+        )
+        final_seed = base_env_state["meta"]["final_seed"] if base_env_state else session.seed
+        session.seed = final_seed
+        meta_summary = ChallengeEngine.subject_summary(subject)
+        rescue_state: dict[str, Any] = {
+            "meta": {
+                "seed": session.seed,
+                "final_seed": final_seed,
+                "attempts": base_env_state["meta"]["attempts"] if base_env_state else 1,
+                "mode": session.mode,
+                "difficulty": session.difficulty,
+                "mission_type": "system_rescue",
+            },
+            "mission": {
+                "type": "system_rescue",
+                "subject": subject,
+                "rounds": count,
+            },
+            "puzzles": {
+                "rescue": rescue_pstate,
+            },
+            "rescue_meta": {
+                "subject": subject,
+                "subject_name": meta_summary["name"],
+                "mission_title": meta_summary["mission_title"],
+                "hints_left": rescue_pstate["hints_left"],
+                "support_left": rescue_pstate["support_left"] if session.mode == "4P" else 0,
+                "hint_cost_s": int(
+                    getattr(settings, "HT_RESCUE_HINT_COST_S", {}).get(session.difficulty, 10)
+                ),
+            },
+            "strikes": 0,
+            "max_strikes": settings.PUZZLE_DIFFICULTY[session.difficulty]["max_strikes"],
+            "progress": {
+                "solved": 0,
+                "required": len(rescue_pstate["secrets"]["challenges"]),
+            },
+            "log": [],
+        }
+        if session.mode == "4P" and base_env_state is not None:
+            rescue_state["environment"] = base_env_state["environment"]
+            rescue_state["secrets"] = base_env_state["secrets"]
+        return rescue_state
+
     if isinstance(existing_mission, dict) and existing_mission.get("type") == "education":
-        rng = random.Random(session.seed)  # noqa: S311
         topic = str(existing_mission.get("topic") or "Networking")
         theme_pack = get_theme_pack(topic)
+        skin = get_skin_for_topic(topic)
+        base_state = generate_valid_state(session.seed, session.mode, session.difficulty)
         quiz_state = build_quiz_pstate(
             existing_mission,
             session.seed,
@@ -193,14 +259,19 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
         state: dict[str, Any] = {
             "meta": {
                 "seed": session.seed,
-                "final_seed": session.seed,
-                "attempts": 1,
+                "final_seed": base_state["meta"]["final_seed"],
+                "attempts": base_state["meta"]["attempts"],
                 "mode": session.mode,
                 "difficulty": session.difficulty,
             },
             "mission": existing_mission,
             "theme_pack": theme_pack,
-            "puzzles": {"quiz": quiz_state},
+            "skin": skin,
+            "puzzles": {
+                "wires": base_state["puzzles"]["wires"],
+                "otp": base_state["puzzles"]["otp"],
+                "quiz": quiz_state,
+            },
             "sequence": seq_state,
             "education_meta": {
                 "hints_left": int(settings.HT_HINTS.get(session.difficulty, 2)),
@@ -218,23 +289,15 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
                 "pass_mark": float(settings.HT_PASS_MARK),
                 "relaxed": relaxed,
             },
-            "revealed": {"hacker": {}},
+            "revealed": {"hacker": {"serial": False, "feed": False}},
             "strikes": 0,
             "max_strikes": settings.PUZZLE_DIFFICULTY[session.difficulty]["max_strikes"],
             "progress": {"solved": 0, "required": len(seq_state["schedule"])},
             "log": [],
         }
         if session.mode == "4P":
-            env_cfg = environment.get_env_config(session.difficulty)
-            state["environment"] = environment.init_environment(rng, env_cfg)
-            state["secrets"] = {
-                "env_thresholds": {
-                    "hacker_terminal_comms": int(rng.choice([30, 35, 40, 45, 50])),
-                    "otp_vault": int(rng.choice([40, 45, 50])),
-                    "auth_reveal_vault": int(rng.choice([65, 70, 75, 80])),
-                },
-                "auth_code": "000",
-            }
+            state["environment"] = base_state["environment"]
+            state["secrets"] = base_state["secrets"]
         return state
 
     state = generate_valid_state(session.seed, session.mode, session.difficulty)

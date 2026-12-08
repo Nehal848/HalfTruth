@@ -1,0 +1,37 @@
+name: Weekly Harness GC
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  gc-weekly:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      SECRET_KEY: ci-gc-secret-key
+      DATABASE_URL: "sqlite:///:memory:"
+      REDIS_URL: "memory://"
+      USE_IN_MEMORY_CHANNEL_LAYER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -r requirements-dev.txt
+      - name: Run GC & regenerate QUALITY_SCORE.md
+        run: python scripts/gc/weekly_gc.py | tee gc-report.json
+      - name: Audit Python dependency vulnerabilities
+        run: pip-audit -r requirements.lock
+      - name: Check architecture layer ratchet
+        run: pytest tests/architecture/ -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gc-weekly-report
+          path: |
+            gc-report.json
+            docs/QUALITY_SCORE.md
+          if-no-files-found: ignore

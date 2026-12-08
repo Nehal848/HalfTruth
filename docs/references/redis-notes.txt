@@ -1,0 +1,13 @@
+HalfTruth Redis Usage Notes
+===========================
+- Primary client factory: apps/game/presence.py::get_redis_client().
+- Supports fakeredis/in-memory fallback when REDIS_URL=memory:// (local host dev/tests).
+- Key namespaces:
+  * halftruth:conn:*           -> live WebSocket connection presence
+  * halftruth:metrics:<id>:*   -> ack_ms, pipeline_ms, broadcast_ms latency windows (200 samples)
+  * halftruth:spec:<id>        -> active spectator gauge (30s TTL)
+  * halftruth:judge_fail:<ip>  -> failed judge token attempts (300s TTL, max 10)
+  * halftruth:rl:*             -> HTTP & room creation rate limit buckets
+  * halftruth:ws_conn:*        -> per-IP concurrent WS slot tracking
+  * halftruth:ws_rate:*        -> per-connection WS message rate limiting
+- Do not assume Redis data survives restart as authoritative game state; PostgreSQL holds world_state and GameEventLog.

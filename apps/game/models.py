@@ -44,6 +44,7 @@ class GameSession(models.Model):
     class MissionType(models.TextChoices):
         CLASSIC = "classic", "Classic"
         EDUCATION = "education", "Education"
+        SYSTEM_RESCUE = "system_rescue", "Mission: System Rescue"
 
     class QuestionsStatus(models.TextChoices):
         PENDING = "pending", "Pending"

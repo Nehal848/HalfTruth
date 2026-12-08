@@ -2,17 +2,17 @@
     <!-- Header + Advisory Notice -->
     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-sky-400/30 pb-3">
         <div>
-            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200" x-text="puzzles.quiz ? 'Archive Desk · ' + puzzles.quiz.topic : 'Analyst Blueprint'">
+            <h1 class="text-base sm:text-lg font-bold uppercase tracking-widest text-sky-200" x-text="puzzles.rescue ? ('Intel Dossier · ' + (puzzles.rescue.mission_title || 'System Rescue')) : (puzzles.quiz ? 'Archive Desk · ' + puzzles.quiz.topic : 'Analyst Blueprint')">
                 Analyst Blueprint
             </h1>
-            <p class="text-xs text-sky-300/80" x-text="puzzles.quiz ? 'Storyteller role: read your cream archive card aloud — Gate Console cannot see it.' : 'Advisory role — you can\'t touch controls, they can\'t see your pages.'">
+            <p class="text-xs text-sky-300/80" x-text="puzzles.rescue ? 'Advisory dossier: read rules and reference tables aloud so Field Ops can solve the challenge.' : (puzzles.quiz ? 'Storyteller role: read your cream archive card aloud — Gate Console cannot see it.' : 'Advisory role — you can\'t touch controls, they can\'t see your pages.')">
                 Advisory role — you can't touch controls, they can't see your pages.
             </p>
         </div>
 
         <!-- Tabs -->
         <div role="tablist" aria-label="Blueprint sections" class="flex flex-wrap gap-1.5">
-            <template x-if="!puzzles.quiz">
+            <template x-if="puzzles.wires || puzzles.otp">
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button
                         type="button"
@@ -53,6 +53,18 @@
                         </button>
                     </template>
                 </div>
+            </template>
+            <template x-if="puzzles.rescue">
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="String(activeTab === 'rescue')"
+                    @click="activeTab = 'rescue'"
+                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                    :class="activeTab === 'rescue' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
+                >
+                    Intel Dossier
+                </button>
             </template>
             <template x-if="puzzles.quiz">
                 <button
@@ -235,7 +247,67 @@
                 </section>
             </template>
 
+            <!-- SYSTEM RESCUE INTEL DOSSIER TAB -->
+            <template x-if="puzzles.rescue">
+                <section x-show="activeTab === 'rescue'" role="tabpanel" class="space-y-4">
+                    <div class="rescue-console-panel p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/25 pb-2.5">
+                            <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-cyan-300"
+                                x-text="puzzles.rescue.role_data?.title || 'Technical Reference Dossier'"></h2>
+                            <span class="font-mono text-[11px] px-2.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-200 uppercase"
+                                x-text="puzzles.rescue.challenge ? ('Sector ' + (puzzles.rescue.current_index + 1) + '/' + puzzles.rescue.total_challenges) : 'Complete'"></span>
+                        </div>
+
+                        <template x-if="(puzzles.rescue.role_data?.rules || []).length > 0">
+                            <ol class="space-y-2">
+                                <template x-for="(rLine, rIdx) in (puzzles.rescue.role_data?.rules || [])" :key="rIdx">
+                                    <li class="rounded-lg border border-cyan-500/30 bg-slate-950/70 p-3 flex items-start gap-2.5 text-xs sm:text-sm text-slate-100">
+                                        <span class="font-mono px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-[11px] font-bold text-cyan-300 shrink-0" x-text="rIdx + 1"></span>
+                                        <span x-text="rLine"></span>
+                                    </li>
+                                </template>
+                            </ol>
+                        </template>
+
+                        <template x-if="(puzzles.rescue.role_data?.reference_table || []).length > 0">
+                            <div class="rounded-xl border border-sky-400/35 bg-sky-950/40 overflow-hidden">
+                                <div class="px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-sky-200 font-bold border-b border-sky-400/25">
+                                    Reference Data
+                                </div>
+                                <dl class="divide-y divide-sky-400/20 text-xs">
+                                    <template x-for="(row, rIdx) in (puzzles.rescue.role_data?.reference_table || [])" :key="rIdx">
+                                        <div class="px-3 py-2 flex flex-wrap justify-between gap-2">
+                                            <dt class="font-mono font-bold text-cyan-300" x-text="row.key"></dt>
+                                            <dd class="text-slate-100" x-text="row.value"></dd>
+                                        </div>
+                                    </template>
+                                </dl>
+                            </div>
+                        </template>
+
+                        <template x-if="(puzzles.rescue.challenge?.learning_objectives || []).length > 0">
+                            <div class="rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-200">
+                                <span class="font-mono uppercase font-bold text-[10px] mr-1.5">Objective:</span>
+                                <span x-text="(puzzles.rescue.challenge?.learning_objectives || []).join(' · ')"></span>
+                            </div>
+                        </template>
+                    </div>
+                </section>
+            </template>
+
             <!-- EDUCATION EXPEDITION: ARCHIVE DESK TAB -->
+            <template x-if="puzzles.rescue">
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="String(activeTab === 'rescue')"
+                    @click="activeTab = 'rescue'"
+                    class="px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider border focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                    :class="activeTab === 'rescue' ? 'bg-cyan-400 text-neutral-950 border-cyan-200' : 'bg-sky-950/60 text-cyan-200 border-cyan-400/40 hover:bg-sky-900/60'"
+                >
+                    Intel Dossier
+                </button>
+            </template>
             <template x-if="puzzles.quiz">
                 <section x-show="activeTab === 'quiz'" role="tabpanel" class="space-y-4">
                     <div class="atlas-paper p-5 sm:p-6 space-y-4">

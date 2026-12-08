@@ -298,14 +298,14 @@ def _derive_card(card: dict[str, Any], rng: random.Random) -> dict[str, Any]:
     if fmt == "match_pairs":
         orig_terms = list(item["analyst"]["terms"])
         orig_defs = list(item["agent"]["definitions"])
-        orig_ans = list(item["answer"])  # orig_ans[def_i] = term_i
+        orig_pairs = list(item["answer"])  # orig_pairs[def_i] = term_i
         def_perm = list(range(4))
         rng.shuffle(def_perm)
         if def_perm == [0, 1, 2, 3]:
             def_perm = [1, 0, 3, 2]
         item["analyst"]["terms"] = orig_terms
         item["agent"]["definitions"] = [orig_defs[old_d] for old_d in def_perm]
-        item["answer"] = [int(orig_ans[old_d]) for old_d in def_perm]
+        item["answer"] = [int(orig_pairs[old_d]) for old_d in def_perm]
         item["q"] = "Match all 4 terms to their definitions."
         item["c"] = " · ".join(item["hacker"].get("pair_hints", []))
         item["exp"] = item["recap"]

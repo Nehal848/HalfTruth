@@ -28,9 +28,11 @@ from apps.lobby.services import (
     RoleTaken,
     RoomNotFound,
     claim_role,
+    close_waiting_room,
     create_room,
     join_room,
     kick_participant,
+    leave_waiting_room,
     lobby_snapshot,
     release_role,
     set_ready,
@@ -266,6 +268,7 @@ def room_create(request: HttpRequest) -> HttpResponse:
     difficulty = request.POST.get("difficulty", GameSession.Difficulty.NORMAL)
     mission = {
         "type": request.POST.get("mission_type", "classic"),
+        "subject": request.POST.get("mission_subject", ""),
         "topic": request.POST.get("mission_topic", ""),
         "rounds": request.POST.get("mission_rounds", "5"),
         "relaxed": request.POST.get("mission_relaxed", ""),
@@ -643,6 +646,52 @@ def room_mode(request: HttpRequest, room_code: str) -> JsonResponse:
         return JsonResponse({"error": str(exc)}, status=400)
 
     return JsonResponse({"ok": True, "snapshot": lobby_snapshot(updated)})
+
+
+@require_POST
+def room_end(request: HttpRequest, room_code: str) -> JsonResponse:
+    """End the waiting or active session immediately (host only)."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    try:
+        close_waiting_room(game_session, session_key)
+    except NotHost as exc:
+        return JsonResponse({"error": str(exc)}, status=403)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "redirect_url": "/"})
+
+
+@require_POST
+def room_leave(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Leave a WAITING lobby (non-host participants only)."""
+    session_key = _ensure_session_key(request)
+    rl_resp = _check_lobby_session_ratelimit(session_key)
+    if rl_resp is not None:
+        return rl_resp
+
+    game_session, participant = _get_session_and_participant(room_code, session_key)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+
+    try:
+        leave_waiting_room(game_session, participant)
+    except LobbyError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "redirect_url": "/"})
 
 
 @require_GET

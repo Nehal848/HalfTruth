@@ -149,8 +149,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 GAME_DURATION_SECONDS = {
-    "3P": {"easy": 720, "normal": 600, "hard": 480},
-    "4P": {"easy": 840, "normal": 720, "hard": 600},
+    "3P": {"easy": 720, "normal": 720, "hard": 720},
+    "4P": {"easy": 720, "normal": 720, "hard": 720},
 }
 
 ROOM_CLEANUP_WAITING_MAX_AGE_SECONDS = env.int(
@@ -300,6 +300,23 @@ HT_REVIEW_TOKENS = {
 HT_PASS_MARK = env.float("HT_PASS_MARK", default=0.60)
 HT_HEAT_HINT = env.float("HT_HEAT_HINT", default=4.0)
 HT_HEAT_REVIEW = env.float("HT_HEAT_REVIEW", default=8.0)
+
+# Mission: System Rescue timers & hints
+SYSTEM_RESCUE_DURATION_SECONDS = {
+    "easy": env.int("SYSTEM_RESCUE_DURATION_EASY", default=720),
+    "normal": env.int("SYSTEM_RESCUE_DURATION_NORMAL", default=720),
+    "hard": env.int("SYSTEM_RESCUE_DURATION_HARD", default=720),
+}
+HT_RESCUE_HINTS = {
+    "easy": env.int("HT_RESCUE_HINTS_EASY", default=3),
+    "normal": env.int("HT_RESCUE_HINTS_NORMAL", default=2),
+    "hard": env.int("HT_RESCUE_HINTS_HARD", default=1),
+}
+HT_RESCUE_HINT_COST_S = {
+    "easy": env.int("HT_RESCUE_HINT_COST_EASY", default=5),
+    "normal": env.int("HT_RESCUE_HINT_COST_NORMAL", default=10),
+    "hard": env.int("HT_RESCUE_HINT_COST_HARD", default=15),
+}
 HT_START_COUNTDOWN_S = env.int("HT_START_COUNTDOWN_S", default=3)
 HT_ROUND_BANNER_S = env.int("HT_ROUND_BANNER_S", default=3)
 HT_ABANDON_WAITING_S = env.int("HT_ABANDON_WAITING_S", default=1800)

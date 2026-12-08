@@ -1,0 +1,394 @@
+{
+  "subject": "history",
+  "challenges": [
+    {
+      "id": "his-01",
+      "subject": "history",
+      "title": "Reconstruct Communication Milestones",
+      "description": "Arrange four transformative communication breakthroughs in strict chronological order.",
+      "story": "Archive Sector 1 scrambled the timeline of information technology breakthroughs.",
+      "difficulty": "easy",
+      "learning_objectives": ["Order major printing, steam, electrical, and computing milestones chronologically"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": false,
+        "items": [
+          {"id": "h_tel", "label": "Electrical Telegraph (Cooke & Wheatstone / Morse, 1837)"},
+          {"id": "h_print", "label": "Movable-Type Printing Press in Europe (Gutenberg, c. 1440)"},
+          {"id": "h_trans", "label": "Point-Contact Transistor (Bell Labs, 1947)"},
+          {"id": "h_steam", "label": "Atmospheric Steam Engine (Newcomen, 1712)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Archive timestamps span 15th-century Europe through mid-20th-century Bell Labs.",
+          "commands": {
+            "archive": "Catalog sequence spans 1440 -> 1712 -> 1837 -> 1947."
+          }
+        },
+        "analyst": {
+          "title": "Historical Archive Chronology",
+          "rules": [
+            "Gutenberg's movable-type press sparked European print distribution in the 1440s.",
+            "Industrial steam power (Newcomen 1712) preceded 19th-century electrical telegraphy (1837).",
+            "Semiconductor transistors emerged at Bell Labs in December 1947."
+          ],
+          "reference_table": [
+            {"key": "Earliest", "value": "1440 Printing Press"},
+            {"key": "Latest", "value": "1947 Transistor"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the four historical breakthroughs from earliest to most recent."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["h_print", "h_steam", "h_tel", "h_trans"]
+      },
+      "hint_data": [
+        "Start with 15th-century Printing Press before Industrial-era inventions.",
+        "Steam engines (1712) came over a century before electrical telegraphs (1837).",
+        "Order: Printing Press -> Steam Engine -> Electrical Telegraph -> Transistor."
+      ],
+      "explanation": "Print (c. 1440), industrial steam power (1712), electrical signaling (1837), and solid-state transistors (1947) form the foundation of modern communications.",
+      "source": "Encyclopaedia Britannica & Computer History Museum Archives"
+    },
+    {
+      "id": "his-02",
+      "subject": "history",
+      "title": "Ancient River-Valley Civilizations Map",
+      "description": "Map the four earliest urban river civilizations onto their matching geographic basin slots.",
+      "story": "The antique cartography drawer lost all region labels.",
+      "difficulty": "easy",
+      "learning_objectives": ["Locate Mesopotamia, Nile Valley, Indus Valley, and Yellow River civilizations"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "world_map",
+        "caption": "Bronze Age River Basins (West to East)",
+        "slots": [
+          {"id": "loc_nile", "label": "Northeast Africa · Longest North-Flowing River", "x": 110, "y": 140},
+          {"id": "loc_meso", "label": "Tigris & Euphrates Crescent · Cuneiform", "x": 230, "y": 95},
+          {"id": "loc_indus", "label": "Harappa & Mohenjo-Daro Grid Cities", "x": 365, "y": 145},
+          {"id": "loc_yellow", "label": "Shang Dynasty Bronze Basin · East Asia", "x": 490, "y": 100}
+        ],
+        "options": ["Ancient Egypt (Nile)", "Mesopotamia", "Indus Valley", "Yellow River (Huang He)", "Mesoamerica"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Geo-database coordinates ordered West-to-East: Africa -> Fertile Crescent -> South Asia -> East Asia.",
+          "commands": {
+            "archive": "Basin tags: NILE (c.3100 BCE) | TIGRIS-EUPHRATES (Sumer) | HARAPPA (Indus) | SHANG (Yellow River)"
+          }
+        },
+        "analyst": {
+          "title": "Historical Geography Atlas",
+          "rules": [
+            "Northeast Africa's fertile floods sustained Ancient Egypt along the Nile.",
+            "Sumer and Babylon developed cuneiform between the Tigris and Euphrates (Mesopotamia).",
+            "Harappa and Mohenjo-daro belonged to the planned cities of the Indus Valley.",
+            "Early Chinese dynasties like the Shang flourished along the Yellow River (Huang He)."
+          ],
+          "reference_table": [
+            {"key": "Cuneiform", "value": "Mesopotamia"},
+            {"key": "Mohenjo-Daro", "value": "Indus Valley"}
+          ]
+        },
+        "agent": {
+          "instruction": "Place the four civilization labels onto their geographic map slots."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "loc_nile": "Ancient Egypt (Nile)",
+          "loc_meso": "Mesopotamia",
+          "loc_indus": "Indus Valley",
+          "loc_yellow": "Yellow River (Huang He)"
+        }
+      },
+      "hint_data": [
+        "Match Northeast Africa to Ancient Egypt and Tigris/Euphrates to Mesopotamia.",
+        "Harappa and Mohenjo-daro were urban centers of the Indus Valley.",
+        "Shang Dynasty sites map to Yellow River (Huang He)."
+      ],
+      "explanation": "Bronze Age urban societies independently emerged along fertile river floodplains—the Nile, Tigris-Euphrates, Indus, and Huang He—supporting agriculture, writing, and trade.",
+      "source": "UNESCO World History & World History Encyclopedia"
+    },
+    {
+      "id": "his-03",
+      "subject": "history",
+      "title": "Artifact & Alphabet Provenance",
+      "description": "Inspect excavation records to flag the two clues identifying the Phoenician maritime alphabet archive.",
+      "story": "Unlabeled Mediterranean trade artifacts must be cataloged before the vault locks.",
+      "difficulty": "normal",
+      "learning_objectives": ["Identify Phoenician phonetic alphabet and Mediterranean maritime trade"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "art_1", "title": "Artifact 1 · Byblos Port Tablet (c. 1050 BCE)", "meta": "22-consonant phonetic script; no vowel letters"},
+          {"id": "art_2", "title": "Artifact 2 · Tyrian Purple Dye Amphora", "meta": "Extracted from Murex sea snails; shipped to Carthage & Iberia"},
+          {"id": "art_3", "title": "Artifact 3 · Teotihuacan Obsidian Blade", "meta": "Volcanic glass from Central Mexico (Classic Mesoamerica)"},
+          {"id": "art_4", "title": "Artifact 4 · Angkor Wat Sandstone Carving", "meta": "12th-century Khmer Empire relief (Southeast Asia)"}
+        ],
+        "actions": [
+          {"id": "catalog_phoenicia", "label": "Catalog Under Phoenician Levant Archive"},
+          {"id": "catalog_maya", "label": "Catalog Under Mesoamerican Archive"},
+          {"id": "catalog_khmer", "label": "Catalog Under Khmer Southeast Asia"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Radiocarbon tags pin two 1st-millennium BCE Eastern Mediterranean relics from Byblos & Tyre.",
+          "commands": {
+            "archive": "Matches found in Levant Maritime Wing: 22-letter abjad script + Tyrian purple amphora."
+          }
+        },
+        "analyst": {
+          "title": "Mediterranean Trade Dossier",
+          "rules": [
+            "Phoenician city-states (Byblos, Tyre, Sidon) spread a 22-consonant phonetic alphabet across Mediterranean ports.",
+            "Phoenicia was renowned for Tyrian purple dye harvested from Murex shells and colonies like Carthage."
+          ],
+          "reference_table": [
+            {"key": "Byblos & Tyre", "value": "Phoenician Cities"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 Eastern Mediterranean artifacts and file them under the Phoenician Archive."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["art_1", "art_2"],
+        "expected_action": "catalog_phoenicia"
+      },
+      "hint_data": [
+        "Teotihuacan (Mexico) and Angkor Wat (Cambodia) belong to different continents and eras.",
+        "Byblos script and Tyrian purple dye both originate in Levant ports.",
+        "Select Artifact 1 and Artifact 2, then catalog under Phoenician Levant Archive."
+      ],
+      "explanation": "Phoenician merchants of Byblos and Tyre traded Tyrian purple across the Mediterranean and transmitted their 22-letter phonetic script, ancestor of the Greek and Latin alphabets.",
+      "source": "British Museum & Metropolitan Museum Timeline of Art History"
+    },
+    {
+      "id": "his-04",
+      "subject": "history",
+      "title": "Pair Scholars With Breakthroughs",
+      "description": "Connect four pioneering scientists and scholars to their documented historical contributions.",
+      "story": "The Hall of Discovery exhibition plaques were mixed up during power loss.",
+      "difficulty": "normal",
+      "learning_objectives": ["Recognize contributions of Ibn al-Haytham, Galileo, Ada Lovelace, and Marie Curie"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "scholars_grid",
+        "caption": "History of Science & Computing Plaques",
+        "slots": [
+          {"id": "sch_ibn", "label": "Book of Optics (1021) · Camera Obscura", "x": 140, "y": 75},
+          {"id": "sch_gal", "label": "1609 Telescope Observations · Jovian Moons", "x": 420, "y": 75},
+          {"id": "sch_ada", "label": "1843 Analytical Engine Algorithm Notes", "x": 140, "y": 175},
+          {"id": "sch_curie", "label": "Discovery of Polonium & Radium (2x Nobel)", "x": 420, "y": 175}
+        ],
+        "options": ["Ibn al-Haytham (Alhazen)", "Galileo Galilei", "Ada Lovelace", "Marie Curie", "Johannes Kepler"]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Plaque index references 11th-century Baghdad/Cairo, 17th-century Padua, 19th-century London, and Paris.",
+          "commands": {
+            "archive": "1021=Optics | 1609=Jovian Moons | 1843=Bernoulli Algorithm | 1898=Radium/Polonium"
+          }
+        },
+        "analyst": {
+          "title": "Scientific Biography Index",
+          "rules": [
+            "Ibn al-Haytham authored Kitab al-Manazir (Book of Optics) and pioneered controlled experiments.",
+            "Galileo observed four moons orbiting Jupiter in 1610.",
+            "Ada Lovelace wrote the first published computer algorithm for Babbage's Analytical Engine in 1843.",
+            "Marie Curie coined 'radioactivity' and won Nobel Prizes in Physics and Chemistry."
+          ],
+          "reference_table": [
+            {"key": "1843 Notes", "value": "Ada Lovelace"}
+          ]
+        },
+        "agent": {
+          "instruction": "Assign each scholar's name to their documented historical milestone."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "sch_ibn": "Ibn al-Haytham (Alhazen)",
+          "sch_gal": "Galileo Galilei",
+          "sch_ada": "Ada Lovelace",
+          "sch_curie": "Marie Curie"
+        }
+      },
+      "hint_data": [
+        "1021 Book of Optics belongs to Ibn al-Haytham; 1609 telescope observations to Galileo.",
+        "1843 Analytical Engine notes belong to Ada Lovelace.",
+        "Radium and Polonium belong to double-Nobel laureate Marie Curie."
+      ],
+      "explanation": "Scientific progress builds globally across eras: Ibn al-Haytham's experimental optics, Galileo's astronomy, Lovelace's computing theory, and Curie's radioactivity research.",
+      "source": "Royal Society & Nobel Prize Historical Archives"
+    },
+    {
+      "id": "his-05",
+      "subject": "history",
+      "title": "Modern Milestones & Historical Cipher",
+      "description": "Order four 20th-century turning points chronologically and solve the classical Caesar archive seal.",
+      "story": "Unlock the final archive directory using chronology and Julius Caesar's +1 shift cipher.",
+      "difficulty": "normal",
+      "learning_objectives": ["Order 20th-century global milestones", "Apply classical substitution decipherment"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": true,
+        "cipher_label": "Decoded Seal Word (UPPERCASE)",
+        "cipher_placeholder": "e.g. VAULT",
+        "items": [
+          {"id": "m_un", "label": "Founding of the United Nations (1945)"},
+          {"id": "m_flight", "label": "Wright Brothers Powered Flight (1903)"},
+          {"id": "m_www", "label": "Tim Berners-Lee Proposes World Wide Web (1989)"},
+          {"id": "m_moon", "label": "Apollo 11 Lunar Landing (1969)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Vault seal encrypted with Caesar +1 shift (one letter forward).",
+          "commands": {
+            "decode": "Ciphertext: 'BUMBT' (Caesar +1 -> subtract 1 from each letter: B->A, U->T...)"
+          }
+        },
+        "analyst": {
+          "title": "20th-Century Timeline Reference",
+          "rules": [
+            "1903: Kitty Hawk powered flight.",
+            "1945: UN Charter signed following WWII.",
+            "1969: Apollo 11 reaches the Moon.",
+            "1989: CERN proposal for the World Wide Web.",
+            "For Caesar +1 decryption, shift every letter back 1 position (B->A, M->L, T->S)."
+          ],
+          "reference_table": [
+            {"key": "Cipher Shift", "value": "-1 letter backward"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the four 20th-century events and type the 5-letter decoded word."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["m_flight", "m_un", "m_moon", "m_www"],
+        "expected_cipher": "ATLAS"
+      },
+      "hint_data": [
+        "Timeline order runs 1903 -> 1945 -> 1969 -> 1989.",
+        "Shift 'BUMBT' back 1 letter: B->A, U->T, M->L, B->A, T->S.",
+        "Set chronological order and enter ATLAS."
+      ],
+      "explanation": "From Kitty Hawk (1903) to the World Wide Web (1989), technological and institutional milestones reshaped global connectivity; classical Caesar shifts were an early substitution cipher.",
+      "source": "UNESCO Archives & CERN Historical Document Archive"
+    },
+    {
+      "id": "his-06",
+      "subject": "history",
+      "title": "Spot Forged Historical Documents",
+      "description": "Use anachronism detection to flag the two fabricated archive letters and certify the authentic ledger.",
+      "story": "Forged dossiers were planted inside the historical database; remove the anachronisms.",
+      "difficulty": "hard",
+      "learning_objectives": ["Evaluate primary source reliability by checking historical anachronisms"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "doc_1", "title": "Document A · Dated 1789 Paris", "meta": "Mentions sending a telegraph telegram to Lyon before storming the Bastille"},
+          {"id": "doc_2", "title": "Document B · Dated 1776 Philadelphia", "meta": "Handwritten parchment ledger mentioning maritime tonnage & quill ink"},
+          {"id": "doc_3", "title": "Document C · Dated 1492 Seville", "meta": "References printing a photograph in a daily newspaper"},
+          {"id": "doc_4", "title": "Document D · Dated 1869 Suez", "meta": "Steamship canal transit manifest signed by port harbor master"}
+        ],
+        "actions": [
+          {"id": "purge_forgeries", "label": "Flag Anachronisms & Certify Authentic Ledgers"},
+          {"id": "accept_all", "label": "Verify All 4 As Authentic"},
+          {"id": "delete_1776", "label": "Delete 1776 Parchment Ledger"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Metadata scanner flagged technology timestamps predating invention dates.",
+          "commands": {
+            "archive": "WARNING: Document A (1789 cites electrical telegraph) & Document C (1492 cites photography)."
+          }
+        },
+        "analyst": {
+          "title": "Source Criticism Checklist",
+          "rules": [
+            "Electrical telegraphy did not exist in 1789 (invented in 1837).",
+            "Photography was not invented in 1492 (first permanent camera photos emerged in the 1820s).",
+            "Parchment ledgers (1776) and steamship manifests (1869) match their eras."
+          ],
+          "reference_table": [
+            {"key": "Anachronism", "value": "Technology out of historical era"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 anachronistic forged documents and certify the authentic ledgers."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["doc_1", "doc_3"],
+        "expected_action": "purge_forgeries"
+      },
+      "hint_data": [
+        "Check whether each technology mentioned inside the text actually existed in that year.",
+        "1789 did not have electrical telegraphs, and 1492 did not have photographs.",
+        "Select Document A and Document C, then click 'Flag Anachronisms & Certify Authentic Ledgers'."
+      ],
+      "explanation": "Historians test source authenticity via internal criticism—checking for anachronisms such as references to inventions that post-date the claimed writing year.",
+      "source": "Historical Method & Primary Source Criticism Standards"
+    },
+    {
+      "id": "his-07",
+      "subject": "history",
+      "title": "Silk Road West-to-East Corridor",
+      "description": "Order four major Silk Road trade centers geographically from Mediterranean West to East Asia.",
+      "story": "Caravan trade-route records must be aligned West-to-East to unlock the overland exchange archive.",
+      "difficulty": "hard",
+      "learning_objectives": ["Trace major Silk Road geography from the Mediterranean to Han/Tang China"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": false,
+        "items": [
+          {"id": "sr_sam", "label": "Samarkand (Central Asia / Sogdia)"},
+          {"id": "sr_rome", "label": "Rome (Western Mediterranean Terminus)"},
+          {"id": "sr_changan", "label": "Chang'an / Xi'an (Eastern Capital of China)"},
+          {"id": "sr_ant", "label": "Antioch (Eastern Mediterranean Gateway)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Longitude coordinates sort strictly West -> East across Eurasia.",
+          "commands": {
+            "archive": "Lon sort: 12.5 E -> 36.1 E -> 66.9 E -> 108.9 E"
+          }
+        },
+        "analyst": {
+          "title": "Eurasian Trade Corridor Map",
+          "rules": [
+            "West-to-East order begins in Italy (Rome, ~12.5 E).",
+            "Crosses the Eastern Mediterranean at Antioch (~36 E).",
+            "Passes Central Asian oasis hub Samarkand (~67 E) before reaching Chang'an (~109 E)."
+          ],
+          "reference_table": [
+            {"key": "Eastern Capital", "value": "Chang'an (modern Xi'an)"}
+          ]
+        },
+        "agent": {
+          "instruction": "Arrange the 4 Silk Road cities strictly from West to East."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["sr_rome", "sr_ant", "sr_sam", "sr_changan"]
+      },
+      "hint_data": [
+        "Start in Europe (Rome) and end in China (Chang'an).",
+        "Antioch sits on the Eastern Mediterranean coast west of Central Asian Samarkand.",
+        "Order: Rome -> Antioch -> Samarkand -> Chang'an."
+      ],
+      "explanation": "The Silk Road linked Mediterranean ports like Rome and Antioch through Central Asian oases such as Samarkand to the Chinese imperial capital of Chang'an.",
+      "source": "UNESCO Silk Roads Programme"
+    }
+  ]
+}

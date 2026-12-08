@@ -50,21 +50,39 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
     set_ready(sess, p3, True)
 
     started = start_game(sess, "host-edu-1")
-    assert started.world_state["progress"]["required"] == 3
-    assert started.world_state["sequence"]["schedule"] == [
+    from apps.game.sequence import build_schedule
+
+    assert build_schedule(3) == ["quiz:0", "wires", "quiz:1", "otp", "quiz:2"]
+    assert build_schedule(5) == ["quiz:0", "quiz:1", "wires", "quiz:2", "quiz:3", "otp", "quiz:4"]
+    assert build_schedule(7) == [
         "quiz:0",
         "quiz:1",
         "quiz:2",
+        "wires",
+        "quiz:3",
+        "quiz:4",
+        "quiz:5",
+        "otp",
+        "quiz:6",
+    ]
+    assert started.world_state["progress"]["required"] == 5
+    assert started.world_state["sequence"]["schedule"] == [
+        "quiz:0",
+        "wires",
+        "quiz:1",
+        "otp",
+        "quiz:2",
     ]
     assert "quiz" in started.world_state["puzzles"]
-    assert "wires" not in started.world_state["puzzles"]
-    assert "otp" not in started.world_state["puzzles"]
+    assert "wires" in started.world_state["puzzles"]
+    assert "otp" in started.world_state["puzzles"]
     assert started.theme_pack["serial_label"] == "DEVICE ID"
+    assert started.world_state["skin"]["topic"] == "Networking"
 
-    # diag is blocked in Education Mode (Classic Bomb Defusal only)
-    with pytest.raises(ActionError) as exc_diag:
-        process_action(started.id, host.id, "terminal_cmd", {"cmd": "diag"})
-    assert exc_diag.value.code == "not_allowed"
+    # cut_wire is locked until 'wires' step is active
+    with pytest.raises(ActionError) as exc_lock:
+        process_action(started.id, p3.id, "cut_wire", {"wire_id": 1})
+    assert exc_lock.value.code == "module_locked"
 
     # quiz:0 is immediately active; check strict projector role isolation (clue locked until hint!)
     analyst_view = projector.project(started.world_state, "analyst")["puzzles"]["quiz"]
@@ -99,19 +117,44 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
     started.refresh_from_db()
     assert started.world_state["strikes"] == 1
 
-    # Solve all 3 expedition gate rounds dynamically across formats -> WON
+    # Step through full sequence: quiz:0 -> wires -> quiz:1 -> otp -> quiz:2 -> WON
     from apps.game.puzzles.quiz import QuizPuzzle
 
     quiz_plugin = QuizPuzzle()
     role_map = {"hacker": host.id, "analyst": p2.id, "agent": p3.id}
-    for action_step in quiz_plugin.solve(started.world_state["puzzles"]["quiz"]):
-        res_ok = process_action(
-            started.id,
-            role_map[action_step["role"]],
-            action_step["action"],
-            action_step["payload"],
-        )
-        assert res_ok.feedback["result"] == "correct"
+    quiz_steps = list(quiz_plugin.solve(started.world_state["puzzles"]["quiz"]))
+    q_idx = 0
+    while True:
+        started.refresh_from_db()
+        if started.status != GameSession.Status.ACTIVE:
+            break
+        cur = started.world_state["sequence"]["active_item"] if "active_item" in started.world_state["sequence"] else None
+        if cur is None:
+            sched = started.world_state["sequence"]["schedule"]
+            idx = int(started.world_state["sequence"]["index"])
+            cur = sched[idx] if idx < len(sched) else None
+        if cur == "wires":
+            res_diag = process_action(started.id, host.id, "terminal_cmd", {"cmd": "diag"})
+            assert res_diag.feedback["serial"]
+            sol_wire = started.world_state["puzzles"]["wires"]["secrets"]["solution"]
+            res_wire = process_action(started.id, p3.id, "cut_wire", {"wire_id": sol_wire})
+            assert res_wire.feedback["result"] == "disarmed"
+        elif cur == "otp":
+            res_scan = process_action(started.id, host.id, "terminal_cmd", {"cmd": "scan"})
+            assert res_scan.feedback["header"]
+            sol_otp = started.world_state["puzzles"]["otp"]["secrets"]["answer"]
+            res_otp = process_action(started.id, p3.id, "enter_otp", {"code": sol_otp})
+            assert res_otp.feedback["result"] == "accepted"
+        else:
+            action_step = quiz_steps[q_idx]
+            q_idx += 1
+            res_ok = process_action(
+                started.id,
+                role_map[action_step["role"]],
+                action_step["action"],
+                action_step["payload"],
+            )
+            assert res_ok.feedback["result"] == "correct"
 
     started.refresh_from_db()
     assert started.world_state["puzzles"]["quiz"]["status"] == "solved"
@@ -393,12 +436,36 @@ def test_atlas_seven_round_multi_format_mechanics_and_replay() -> None:
     res_dd = process_action(started.id, p3.id, "round_interact", {"kind": "double_down"})
     assert res_dd.feedback["double_down"] is True
 
-    # Play through all 7 gates, exercising order_chain check_order, match_pairs link_pair & sync_bonus
+    # Play through all 9 steps (7 quiz gates + wires + 4P auth/otp), exercising order_chain, match_pairs & sync_bonus
     quiz_plugin = QuizPuzzle()
+    quiz_steps = list(quiz_plugin.solve(started.world_state["puzzles"]["quiz"]))
+    q_idx = 0
     sync_claimed = False
-    for step_idx, action_step in enumerate(quiz_plugin.solve(started.world_state["puzzles"]["quiz"])):
+    while True:
         started.refresh_from_db()
-        cur_card = started.world_state["puzzles"]["quiz"]["secrets"]["questions"][step_idx]
+        if started.status != GameSession.Status.ACTIVE:
+            break
+        sched = started.world_state["sequence"]["schedule"]
+        idx = int(started.world_state["sequence"]["index"])
+        cur = sched[idx]
+        if cur == "wires":
+            sol_wire = started.world_state["puzzles"]["wires"]["secrets"]["solution"]
+            res_w = process_action(started.id, p3.id, "cut_wire", {"wire_id": sol_wire})
+            assert res_w.feedback["result"] == "disarmed"
+            continue
+        if cur == "otp":
+            process_action(started.id, p4.id, "set_power", {"comms": 20})
+            auth_code = started.world_state["secrets"]["auth_code"]
+            res_a = process_action(started.id, p3.id, "enter_auth", {"code": auth_code})
+            assert res_a.feedback["result"] == "accepted"
+            sol_otp = started.world_state["puzzles"]["otp"]["secrets"]["answer"]
+            res_o = process_action(started.id, p3.id, "enter_otp", {"code": sol_otp})
+            assert res_o.feedback["result"] == "accepted"
+            continue
+
+        action_step = quiz_steps[q_idx]
+        cur_card = started.world_state["puzzles"]["quiz"]["secrets"]["questions"][q_idx]
+        q_idx += 1
         if cur_card["format"] == "order_chain":
             chk = process_action(
                 started.id, p3.id, "round_interact", {"kind": "check_order", "order": cur_card["answer"]}
@@ -467,9 +534,26 @@ def test_relaxed_classroom_mode_and_custom_topic_expedition() -> None:
     assert res_h.feedback["hint_cost_s"] == 0
 
     quiz_plugin = QuizPuzzle()
-    for step in quiz_plugin.solve(started.world_state["puzzles"]["quiz"]):
-        res = process_action(started.id, p3.id, step["action"], step["payload"])
-        assert res.feedback["result"] == "correct"
+    quiz_steps = list(quiz_plugin.solve(started.world_state["puzzles"]["quiz"]))
+    q_idx = 0
+    while True:
+        started.refresh_from_db()
+        if started.status != GameSession.Status.ACTIVE:
+            break
+        sched = started.world_state["sequence"]["schedule"]
+        idx = int(started.world_state["sequence"]["index"])
+        cur = sched[idx]
+        if cur == "wires":
+            sol_wire = started.world_state["puzzles"]["wires"]["secrets"]["solution"]
+            assert process_action(started.id, p3.id, "cut_wire", {"wire_id": sol_wire}).feedback["result"] == "disarmed"
+        elif cur == "otp":
+            sol_otp = started.world_state["puzzles"]["otp"]["secrets"]["answer"]
+            assert process_action(started.id, p3.id, "enter_otp", {"code": sol_otp}).feedback["result"] == "accepted"
+        else:
+            step = quiz_steps[q_idx]
+            q_idx += 1
+            res = process_action(started.id, p3.id, step["action"], step["payload"])
+            assert res.feedback["result"] == "correct"
 
     started.refresh_from_db()
     assert started.status == GameSession.Status.WON

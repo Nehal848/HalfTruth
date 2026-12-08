@@ -189,6 +189,16 @@ def _team_event_payload(
             "summary": "Dead-Man Override engaged",
             "feedback": {},
         }
+    if action.startswith("rescue_"):
+        from apps.game.rescue.engine import ChallengeEventService
+
+        return {
+            "type": "event",
+            "kind": action,
+            "by": role,
+            "summary": ChallengeEventService.summarize_feedback(action, feedback),
+            "feedback": feedback,
+        }
     return {
         "type": "event",
         "kind": action,
@@ -445,7 +455,7 @@ def process_action(
                                 bump_version=False,
                             )
                         elif (
-                            action in ("time_bank", "sync_bonus")
+                            action in ("time_bank", "sync_bonus", "rescue_support")
                             and int(feedback.get("bonus_s") or 0) > 0
                             and session.expires_at is not None
                         ):

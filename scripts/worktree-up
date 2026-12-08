@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+set -eu
+
+NAME="${1:-}"
+if [ -z "$NAME" ]; then
+  echo "Usage: scripts/worktree-up <name> [--observability]" >&2
+  exit 2
+fi
+
+SLUG=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-' | cut -c1-24)
+OFFSET=$(printf '%s' "$SLUG" | cksum | awk '{print ($1 % 200) + 1}')
+
+export COMPOSE_PROJECT_NAME="halftruth-${SLUG}"
+export APP_PORT=$((8100 + OFFSET))
+export POSTGRES_PORT=$((5500 + OFFSET))
+export REDIS_PORT=$((6400 + OFFSET))
+export PROMETHEUS_PORT=$((9100 + OFFSET))
+export CSRF_TRUSTED_ORIGINS="http://localhost:${APP_PORT},http://127.0.0.1:${APP_PORT}"
+
+PROFILE_ARGS=""
+if [ "${2:-}" = "--observability" ]; then
+  PROFILE_ARGS="--profile observability"
+fi
+
+docker compose $PROFILE_ARGS up -d --build
+echo "WORKTREE READY: project=${COMPOSE_PROJECT_NAME} url=http://127.0.0.1:${APP_PORT} postgres=${POSTGRES_PORT} redis=${REDIS_PORT}"

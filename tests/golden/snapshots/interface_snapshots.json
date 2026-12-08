@@ -1,0 +1,630 @@
+{
+  "env_config_keys": [
+    "action_heat",
+    "base_rate",
+    "heat_start",
+    "lockout_s",
+    "max_open_vents",
+    "overheat_at",
+    "override_bonus_s",
+    "override_heat",
+    "override_max_heat_to_use",
+    "reset_to",
+    "vault_rate",
+    "vent_cooldown_s",
+    "vent_cooling"
+  ],
+  "error_codes": [
+    "'def_idx' and 'term_idx' must be integers 0..3.",
+    "'wire_id' must be an integer.",
+    "Invalid round_interact kind.",
+    "Payload must include integer 'wire_id'.",
+    "action_rejected_on_replay",
+    "at_ms_out_of_order",
+    "auth_required",
+    "bad_json",
+    "bad_message",
+    "bonus_unavailable",
+    "chain_broken",
+    "challenge_already_solved",
+    "challenge_not_active",
+    "deadline_mismatch",
+    "derived_extra_in_log",
+    "derived_missing_in_log",
+    "event_after_game_ended",
+    "feedback_mismatch",
+    "final_state_mismatch",
+    "game_not_active",
+    "hint_not_needed",
+    "insufficient_power",
+    "insufficient_resources",
+    "interact_invalid",
+    "missing_game_ended",
+    "missing_initial_state",
+    "module_locked",
+    "no_hints_left",
+    "no_role",
+    "not_active",
+    "not_allowed",
+    "not_participant",
+    "override_unsafe",
+    "override_used",
+    "quiz_not_active",
+    "rate_limited",
+    "read_only",
+    "reason_mismatch",
+    "rescue_inspect requires a non-empty 'command' string.",
+    "review_limit",
+    "review_unavailable",
+    "seq_duplicate",
+    "seq_gap",
+    "slow_consumer",
+    "status_mismatch",
+    "step_locked",
+    "system_locked",
+    "time_expired",
+    "tries_exhausted",
+    "vent_cooldown",
+    "vent_limit"
+  ],
+  "routes": [
+    {
+      "callback": "landing",
+      "name": "landing",
+      "route": ""
+    },
+    {
+      "callback": "index",
+      "name": "index",
+      "route": "admin/"
+    },
+    {
+      "callback": "catch_all_view",
+      "name": "",
+      "route": "admin/(?P<url>.*)$"
+    },
+    {
+      "callback": "app_index",
+      "name": "app_list",
+      "route": "admin/^(?P<app_label>auth|game)/$"
+    },
+    {
+      "callback": "changelist_view",
+      "name": "auth_group_changelist",
+      "route": "admin/auth/group/"
+    },
+    {
+      "callback": "view",
+      "name": "",
+      "route": "admin/auth/group/<path:object_id>/"
+    },
+    {
+      "callback": "change_view",
+      "name": "auth_group_change",
+      "route": "admin/auth/group/<path:object_id>/change/"
+    },
+    {
+      "callback": "delete_view",
+      "name": "auth_group_delete",
+      "route": "admin/auth/group/<path:object_id>/delete/"
+    },
+    {
+      "callback": "history_view",
+      "name": "auth_group_history",
+      "route": "admin/auth/group/<path:object_id>/history/"
+    },
+    {
+      "callback": "add_view",
+      "name": "auth_group_add",
+      "route": "admin/auth/group/add/"
+    },
+    {
+      "callback": "changelist_view",
+      "name": "auth_user_changelist",
+      "route": "admin/auth/user/"
+    },
+    {
+      "callback": "user_change_password",
+      "name": "auth_user_password_change",
+      "route": "admin/auth/user/<id>/password/"
+    },
+    {
+      "callback": "view",
+      "name": "",
+      "route": "admin/auth/user/<path:object_id>/"
+    },
+    {
+      "callback": "change_view",
+      "name": "auth_user_change",
+      "route": "admin/auth/user/<path:object_id>/change/"
+    },
+    {
+      "callback": "delete_view",
+      "name": "auth_user_delete",
+      "route": "admin/auth/user/<path:object_id>/delete/"
+    },
+    {
+      "callback": "history_view",
+      "name": "auth_user_history",
+      "route": "admin/auth/user/<path:object_id>/history/"
+    },
+    {
+      "callback": "add_view",
+      "name": "auth_user_add",
+      "route": "admin/auth/user/add/"
+    },
+    {
+      "callback": "autocomplete_view",
+      "name": "autocomplete",
+      "route": "admin/autocomplete/"
+    },
+    {
+      "callback": "changelist_view",
+      "name": "game_gameeventlog_changelist",
+      "route": "admin/game/gameeventlog/"
+    },
+    {
+      "callback": "view",
+      "name": "",
+      "route": "admin/game/gameeventlog/<path:object_id>/"
+    },
+    {
+      "callback": "change_view",
+      "name": "game_gameeventlog_change",
+      "route": "admin/game/gameeventlog/<path:object_id>/change/"
+    },
+    {
+      "callback": "delete_view",
+      "name": "game_gameeventlog_delete",
+      "route": "admin/game/gameeventlog/<path:object_id>/delete/"
+    },
+    {
+      "callback": "history_view",
+      "name": "game_gameeventlog_history",
+      "route": "admin/game/gameeventlog/<path:object_id>/history/"
+    },
+    {
+      "callback": "add_view",
+      "name": "game_gameeventlog_add",
+      "route": "admin/game/gameeventlog/add/"
+    },
+    {
+      "callback": "changelist_view",
+      "name": "game_gamesession_changelist",
+      "route": "admin/game/gamesession/"
+    },
+    {
+      "callback": "view",
+      "name": "",
+      "route": "admin/game/gamesession/<path:object_id>/"
+    },
+    {
+      "callback": "change_view",
+      "name": "game_gamesession_change",
+      "route": "admin/game/gamesession/<path:object_id>/change/"
+    },
+    {
+      "callback": "delete_view",
+      "name": "game_gamesession_delete",
+      "route": "admin/game/gamesession/<path:object_id>/delete/"
+    },
+    {
+      "callback": "history_view",
+      "name": "game_gamesession_history",
+      "route": "admin/game/gamesession/<path:object_id>/history/"
+    },
+    {
+      "callback": "add_view",
+      "name": "game_gamesession_add",
+      "route": "admin/game/gamesession/add/"
+    },
+    {
+      "callback": "changelist_view",
+      "name": "game_playerparticipant_changelist",
+      "route": "admin/game/playerparticipant/"
+    },
+    {
+      "callback": "view",
+      "name": "",
+      "route": "admin/game/playerparticipant/<path:object_id>/"
+    },
+    {
+      "callback": "change_view",
+      "name": "game_playerparticipant_change",
+      "route": "admin/game/playerparticipant/<path:object_id>/change/"
+    },
+    {
+      "callback": "delete_view",
+      "name": "game_playerparticipant_delete",
+      "route": "admin/game/playerparticipant/<path:object_id>/delete/"
+    },
+    {
+      "callback": "history_view",
+      "name": "game_playerparticipant_history",
+      "route": "admin/game/playerparticipant/<path:object_id>/history/"
+    },
+    {
+      "callback": "add_view",
+      "name": "game_playerparticipant_add",
+      "route": "admin/game/playerparticipant/add/"
+    },
+    {
+      "callback": "i18n_javascript",
+      "name": "jsi18n",
+      "route": "admin/jsi18n/"
+    },
+    {
+      "callback": "login",
+      "name": "login",
+      "route": "admin/login/"
+    },
+    {
+      "callback": "logout",
+      "name": "logout",
+      "route": "admin/logout/"
+    },
+    {
+      "callback": "password_change",
+      "name": "password_change",
+      "route": "admin/password_change/"
+    },
+    {
+      "callback": "password_change_done",
+      "name": "password_change_done",
+      "route": "admin/password_change/done/"
+    },
+    {
+      "callback": "shortcut",
+      "name": "view_on_site",
+      "route": "admin/r/<path:content_type_id>/<path:object_id>/"
+    },
+    {
+      "callback": "csp_report",
+      "name": "csp_report",
+      "route": "csp-report/"
+    },
+    {
+      "callback": "demo_index",
+      "name": "demo_index",
+      "route": "demo/"
+    },
+    {
+      "callback": "demo_create_room",
+      "name": "demo_create_room",
+      "route": "demo/create/"
+    },
+    {
+      "callback": "home",
+      "name": "dev_echo",
+      "route": "dev/echo/"
+    },
+    {
+      "callback": "<lambda>",
+      "name": "favicon",
+      "route": "favicon.ico"
+    },
+    {
+      "callback": "health",
+      "name": "health",
+      "route": "health"
+    },
+    {
+      "callback": "how_to_play",
+      "name": "how_to_play",
+      "route": "how-to-play/"
+    },
+    {
+      "callback": "judge_hub",
+      "name": "judge_hub",
+      "route": "judge/"
+    },
+    {
+      "callback": "metrics_view",
+      "name": "metrics",
+      "route": "metrics"
+    },
+    {
+      "callback": "mission_select",
+      "name": "mission_select",
+      "route": "mission/"
+    },
+    {
+      "callback": "play_view",
+      "name": "play_placeholder",
+      "route": "play/<str:room_code>/"
+    },
+    {
+      "callback": "play_debug",
+      "name": "play_debug",
+      "route": "play/<str:room_code>/debug/"
+    },
+    {
+      "callback": "play_end_session",
+      "name": "play_end",
+      "route": "play/<str:room_code>/end/"
+    },
+    {
+      "callback": "play_leave_session",
+      "name": "play_leave",
+      "route": "play/<str:room_code>/leave/"
+    },
+    {
+      "callback": "solo_practice",
+      "name": "solo_practice",
+      "route": "practice/"
+    },
+    {
+      "callback": "ready",
+      "name": "ready",
+      "route": "ready"
+    },
+    {
+      "callback": "replay_view",
+      "name": "replay_view",
+      "route": "replay/<str:room_code>/"
+    },
+    {
+      "callback": "replay_data_json",
+      "name": "replay_data_json",
+      "route": "replay/<str:room_code>/data.json"
+    },
+    {
+      "callback": "replay_export_json",
+      "name": "replay_export_json",
+      "route": "replay/<str:room_code>/export.json"
+    },
+    {
+      "callback": "replay_frame_json",
+      "name": "replay_frame_json",
+      "route": "replay/<str:room_code>/frame/<int:frame_index>.json"
+    },
+    {
+      "callback": "roles_overview",
+      "name": "roles_overview",
+      "route": "roles/"
+    },
+    {
+      "callback": "room_lobby",
+      "name": "room_lobby",
+      "route": "room/<str:room_code>/"
+    },
+    {
+      "callback": "room_end",
+      "name": "room_end",
+      "route": "room/<str:room_code>/end/"
+    },
+    {
+      "callback": "room_judge_link",
+      "name": "room_judge_link",
+      "route": "room/<str:room_code>/judge-link/"
+    },
+    {
+      "callback": "room_judge_link_rotate",
+      "name": "room_judge_link_rotate",
+      "route": "room/<str:room_code>/judge-link/rotate/"
+    },
+    {
+      "callback": "room_kick",
+      "name": "room_kick",
+      "route": "room/<str:room_code>/kick/"
+    },
+    {
+      "callback": "room_leave",
+      "name": "room_leave",
+      "route": "room/<str:room_code>/leave/"
+    },
+    {
+      "callback": "room_mode",
+      "name": "room_mode",
+      "route": "room/<str:room_code>/mode/"
+    },
+    {
+      "callback": "room_quiz_preview",
+      "name": "room_quiz_preview",
+      "route": "room/<str:room_code>/quiz-preview/"
+    },
+    {
+      "callback": "room_quiz_regenerate",
+      "name": "room_quiz_regenerate",
+      "route": "room/<str:room_code>/quiz/regenerate/"
+    },
+    {
+      "callback": "room_quiz_remove",
+      "name": "room_quiz_remove",
+      "route": "room/<str:room_code>/quiz/remove/<str:question_id>/"
+    },
+    {
+      "callback": "room_ready",
+      "name": "room_ready",
+      "route": "room/<str:room_code>/ready/"
+    },
+    {
+      "callback": "room_role",
+      "name": "room_role",
+      "route": "room/<str:room_code>/role/"
+    },
+    {
+      "callback": "room_snapshot",
+      "name": "room_snapshot",
+      "route": "room/<str:room_code>/snapshot/"
+    },
+    {
+      "callback": "room_start",
+      "name": "room_start",
+      "route": "room/<str:room_code>/start/"
+    },
+    {
+      "callback": "room_create",
+      "name": "room_create",
+      "route": "room/create/"
+    },
+    {
+      "callback": "room_join",
+      "name": "room_join",
+      "route": "room/join/"
+    },
+    {
+      "callback": "session_entry",
+      "name": "session_entry",
+      "route": "session/"
+    },
+    {
+      "callback": "spectate_dashboard",
+      "name": "spectate_placeholder",
+      "route": "spectate/<str:room_code>/"
+    },
+    {
+      "callback": "spectate_metrics_json",
+      "name": "spectate_metrics_json",
+      "route": "spectate/<str:room_code>/metrics.json"
+    },
+    {
+      "callback": "version_view",
+      "name": "version",
+      "route": "version"
+    }
+  ],
+  "settings_keys": [
+    "ALLOWED_HOSTS",
+    "ASGI_APPLICATION",
+    "AUTH_PASSWORD_VALIDATORS",
+    "BASE_DIR",
+    "CHANNEL_LAYERS",
+    "CSP_REPORT_LIMIT_PER_MIN",
+    "CSP_REPORT_ONLY",
+    "CSRF_COOKIE_SAMESITE",
+    "CSRF_TRUSTED_ORIGINS",
+    "DATABASES",
+    "DEBUG",
+    "DEFAULT_AUTO_FIELD",
+    "DEMO_MODE",
+    "ENGINE_VERSION",
+    "ENV_CONFIG",
+    "ENV_COORDINATOR_ACTION_MIN_INTERVAL_MS",
+    "ENV_DEFAULTS",
+    "ENV_SWEEP_INTERVAL_MS",
+    "FINISHED_SESSION_RETENTION_DAYS",
+    "GAME_ABANDON_SECONDS",
+    "GAME_DURATION_SECONDS",
+    "GAME_MAX_MESSAGE_BYTES",
+    "GAME_MAX_TOTAL_EXTENSION_SECONDS",
+    "HT_ABANDON_WAITING_S",
+    "HT_AI_API_KEY",
+    "HT_AI_CACHE_DAYS",
+    "HT_AI_CONCURRENCY",
+    "HT_AI_DAILY_BUDGET_USD",
+    "HT_AI_ENABLED",
+    "HT_AI_JOB_TIMEOUT_S",
+    "HT_AI_MAX_TOKENS",
+    "HT_AI_MODEL",
+    "HT_AI_PROVIDER",
+    "HT_AI_TIMEOUT_S",
+    "HT_FAKE_AI",
+    "HT_HEAT_HINT",
+    "HT_HEAT_REVIEW",
+    "HT_HINTS",
+    "HT_HINT_COST_S",
+    "HT_HOST_TRANSFER_S",
+    "HT_JUDGE_COOKIE_TTL_S",
+    "HT_PASS_MARK",
+    "HT_QUIZ_BUDGET",
+    "HT_RESCUE_HINTS",
+    "HT_RESCUE_HINT_COST_S",
+    "HT_REVIEW_TOKENS",
+    "HT_ROUND_BANNER_S",
+    "HT_START_COUNTDOWN_S",
+    "INSTALLED_APPS",
+    "JUDGE_EVENT_BACKLOG",
+    "JUDGE_FAILED_ATTEMPTS_LIMIT",
+    "JUDGE_FAILED_ATTEMPTS_WINDOW_SECONDS",
+    "JUDGE_MAX_SPECTATORS",
+    "JUDGE_METRICS_INTERVAL_SECONDS",
+    "JUDGE_MSG_RATE_PER_SEC",
+    "LANGUAGE_CODE",
+    "LOBBY_ACTION_LIMIT_PER_MIN",
+    "LOGGING",
+    "LOG_FORMAT",
+    "METRICS_AUTH_TOKEN",
+    "METRICS_WINDOW_SIZE",
+    "MIDDLEWARE",
+    "PRESENCE_STALE_SECONDS",
+    "PUZZLE_DIFFICULTY",
+    "PUZZLE_MAX_GENERATION_ATTEMPTS",
+    "PUZZLE_VALIDATOR_ALTERNATIVES",
+    "QUESTION_GENERATOR_BACKEND",
+    "REDIS_URL",
+    "REPLAY_CACHE_TTL",
+    "REPLAY_IDLE_GAP_SECONDS",
+    "REPLAY_MAX_FRAMES",
+    "REPLAY_NEAR_MISS_HEAT",
+    "REPLAY_RATE_LIMIT_PER_MIN",
+    "ROOM_CLEANUP_ACTIVE_GRACE_SECONDS",
+    "ROOM_CLEANUP_WAITING_MAX_AGE_SECONDS",
+    "ROOM_CREATE_LIMIT_PER_HOUR",
+    "ROOM_CREATE_MAX_ACTIVE_PER_IP",
+    "ROOM_JOIN_LIMIT_PER_10M",
+    "ROOM_JOIN_UNKNOWN_LIMIT_PER_10M",
+    "ROOT_URLCONF",
+    "SECRET_KEY",
+    "SECURE_CONTENT_TYPE_NOSNIFF",
+    "SECURE_CROSS_ORIGIN_OPENER_POLICY",
+    "SECURE_REFERRER_POLICY",
+    "SENTRY_DSN",
+    "SENTRY_TRACES_SAMPLE_RATE",
+    "SESSION_COOKIE_AGE",
+    "SESSION_COOKIE_HTTPONLY",
+    "SESSION_COOKIE_SAMESITE",
+    "SESSION_SAVE_EVERY_REQUEST",
+    "STATICFILES_DIRS",
+    "STATIC_ROOT",
+    "STATIC_URL",
+    "STRIKE_TIME_PENALTY_SECONDS",
+    "SUPERVISOR_MAX_SLEEP_SECONDS",
+    "SYSTEM_RESCUE_DURATION_SECONDS",
+    "TEMPLATES",
+    "TIME_ZONE",
+    "TRUSTED_PROXY_COUNT",
+    "USE_I18N",
+    "USE_TZ",
+    "WEBRTC_ICE_SERVERS",
+    "WEBRTC_STUN_URLS",
+    "WEBRTC_TURN_CREDENTIAL",
+    "WEBRTC_TURN_URLS",
+    "WEBRTC_TURN_USERNAME",
+    "WSGI_APPLICATION",
+    "WS_MAX_CONCURRENT_PER_IP",
+    "WS_MAX_DICT_KEYS",
+    "WS_MAX_JSON_DEPTH",
+    "WS_MAX_STRING_LEN",
+    "WS_NEW_PER_MIN_PER_IP",
+    "WS_OUTBOUND_MAX_BYTES",
+    "WS_OUTBOUND_MAX_MESSAGES",
+    "X_FRAME_OPTIONS"
+  ],
+  "ws_message_types": [
+    "ack",
+    "broadcast",
+    "clock",
+    "echo",
+    "echo.broadcast",
+    "end",
+    "error",
+    "game.presence",
+    "judge_event",
+    "judge_snapshot",
+    "judge_state",
+    "lobby",
+    "lobby.closed",
+    "lobby.kicked",
+    "lobby.snapshot",
+    "lobby.started",
+    "pong",
+    "presence",
+    "presence.update",
+    "revoked",
+    "state",
+    "voice_state",
+    "voice_state_event",
+    "webrtc_signal"
+  ]
+}

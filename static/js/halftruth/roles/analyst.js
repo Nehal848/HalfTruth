@@ -14,9 +14,25 @@ export function registerAnalystRole(Alpine) {
 
         init() {
             const ht = Alpine.store("ht");
-            if (ht.state?.puzzles?.quiz) {
+            const activeItem = ht.state?.sequence?.active_item;
+            if (activeItem === "wires") {
+                this.activeTab = "wires";
+            } else if (activeItem === "otp") {
+                this.activeTab = "otp";
+            } else if (ht.state?.puzzles?.rescue) {
+                this.activeTab = "rescue";
+            } else if (ht.state?.puzzles?.quiz) {
                 this.activeTab = "quiz";
             }
+            this.$watch("$store.ht.state?.sequence?.active_item", (item) => {
+                if (item === "wires") {
+                    this.activeTab = "wires";
+                } else if (item === "otp") {
+                    this.activeTab = "otp";
+                } else if (item && item.startsWith("quiz:")) {
+                    this.activeTab = "quiz";
+                }
+            });
             this.$watch("$store.ht.state?.puzzles?.quiz?.current_round", () => {
                 this.highlightedWords = {};
             });
@@ -41,6 +57,10 @@ export function registerAnalystRole(Alpine) {
 
         get puzzles() {
             return Alpine.store("ht").state?.puzzles || {};
+        },
+
+        get rescue() {
+            return this.puzzles.rescue || null;
         },
 
         get analystWords() {

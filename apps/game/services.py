@@ -1,9 +1,11 @@
 """Game lifecycle, deadline, environment settlement, and end_game domain services."""
 
 import logging
+import secrets
 from datetime import datetime, timedelta
 from typing import Any, cast
 
+from channels.layers import get_channel_layer
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -11,18 +13,20 @@ from django.utils import timezone
 from apps.core.prom_metrics import record_game_ended
 from apps.game import environment, rules
 from apps.game.broadcast import (
+    _safe_group_send,
     broadcast_state,
     game_group_name,
     judge_group_name,
     role_group_name,
     roles_for_mode,
 )
-from apps.game.models import GameEventLog, GameSession
+from apps.game.models import GameEventLog, GameSession, PlayerParticipant
+from apps.game.presence import build_players_presence
 
 logger = logging.getLogger("apps.game.services")
 
 VALID_RESULTS = (GameSession.Status.WON, GameSession.Status.LOST)
-VALID_END_REASONS = ("completed", "strikes", "timeout", "abandoned", "cleanup")
+VALID_END_REASONS = ("completed", "strikes", "timeout", "abandoned", "cleanup", "host_ended")
 
 # Backward-compatible alias for earlier phases
 spectate_group_name = judge_group_name
@@ -105,9 +109,10 @@ def end_game(
         now = timezone.now()
         at_ms = _relative_at_ms(session, now)
         session.status = result
+        session.end_reason = reason
         session.ended_at = now
         session.env_next_at = None
-        update_fields = ["status", "ended_at", "env_next_at", "version"]
+        update_fields = ["status", "end_reason", "ended_at", "env_next_at", "version"]
         if isinstance(session.world_state, dict) and isinstance(
             session.world_state.get("environment"), dict
         ):
@@ -159,6 +164,62 @@ def end_game(
                     end_reason=reason,
                 )
             )
+        return True
+
+
+def leave_active_session(session_id: Any, participant_id: int) -> bool:
+    """Detach a non-host participant from an active or finished session and broadcast presence."""
+    with transaction.atomic():
+        session = GameSession.objects.select_for_update().get(id=session_id)
+        participant = PlayerParticipant.objects.filter(
+            session=session,
+            pk=participant_id,
+        ).first()
+        if participant is None:
+            return False
+        if participant.session_key == session.host_session_key:
+            raise ValueError("Host cannot leave; use End Session instead.")
+
+        nickname = participant.nickname
+        role = participant.role or "operator"
+        retired_key = f"left-{participant.id}-{secrets.token_hex(8)}"[:64]
+        participant.connected = False
+        participant.session_key = retired_key
+        participant.save(update_fields=["connected", "session_key"])
+
+        now = timezone.now()
+
+        def _notify() -> None:
+            layer = get_channel_layer()
+            if layer is None:
+                return
+            players = build_players_presence(session, now=now)
+            _safe_group_send(
+                layer,
+                game_group_name(session.id),
+                {"type": "game.presence", "players": players},
+            )
+            _safe_group_send(
+                layer,
+                game_group_name(session.id),
+                {
+                    "type": "game.event",
+                    "payload": {
+                        "type": "event",
+                        "kind": "player_left",
+                        "by": role,
+                        "summary": f"{nickname} ({role}) left the mission",
+                        "feedback": {},
+                    },
+                },
+            )
+            _safe_group_send(
+                layer,
+                judge_group_name(session.id),
+                {"type": "presence.update", "players": players},
+            )
+
+        transaction.on_commit(_notify)
         return True
 
 

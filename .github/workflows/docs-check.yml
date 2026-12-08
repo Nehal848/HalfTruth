@@ -1,0 +1,39 @@
+name: Docs Check
+
+on:
+  push:
+    paths:
+      - "docs/**"
+      - "AGENTS.md"
+      - "ARCHITECTURE.md"
+      - "skills/**"
+      - "scripts/docs_check.py"
+      - "scripts/generate_docs.py"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "AGENTS.md"
+      - "ARCHITECTURE.md"
+      - "skills/**"
+      - "scripts/docs_check.py"
+      - "scripts/generate_docs.py"
+  workflow_dispatch:
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      SECRET_KEY: ci-docs-check-secret-key
+      DATABASE_URL: "sqlite:///:memory:"
+      REDIS_URL: "memory://"
+      USE_IN_MEMORY_CHANNEL_LAYER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/docs_check.py
+      - run: pytest tests/docs/ -v

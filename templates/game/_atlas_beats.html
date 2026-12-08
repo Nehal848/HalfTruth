@@ -35,7 +35,7 @@
         </template>
 
         <!-- Beat 1: Gate Briefing Card (4s Expedition Briefing + Ready-to-skip) -->
-        <template x-if="$store.ht.quiz && $store.ht.quiz.beat === 'briefing' && $store.ht.quiz.status !== 'solved'">
+        <template x-if="$store.ht.quiz && $store.ht.quiz.beat === 'briefing' && $store.ht.quiz.status !== 'solved' && (!$store.ht.state?.sequence?.active_item || $store.ht.state?.sequence?.active_item.startsWith('quiz:'))">
             <section
                 aria-label="Gate briefing"
                 class="atlas-briefing-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4"

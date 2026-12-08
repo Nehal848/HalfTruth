@@ -1,0 +1,17 @@
+{
+  "topic": "Cybersecurity",
+  "serial_label": "HOST FINGERPRINT",
+  "feed_style": "audit_log",
+  "wire_names": ["TLS", "SSH", "MFA", "ACL", "HASH", "SALT"],
+  "header_names": ["AUTH", "CERT", "NONCE", "HMAC", "DENY", "ALLOW", "AUDIT", "TOKEN"],
+  "terminal_flavour": {
+    "diag": "host integrity check complete",
+    "scan": "streaming intrusion telemetry..."
+  },
+  "glossary": [
+    {"term": "TLS", "def": "Cryptographic protocol protecting data in transit."},
+    {"term": "MFA", "def": "Requires two or more independent authentication factors."},
+    {"term": "Salt", "def": "Random data added before hashing passwords to stop rainbow tables."},
+    {"term": "Least Privilege", "def": "Granting users and services only the minimum access needed."}
+  ]
+}

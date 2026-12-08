@@ -239,6 +239,48 @@
         </section>
     </div>
 
+    <!-- System Rescue 4P Facility Support Controls -->
+    <template x-if="$store.ht.isSystemRescue">
+        <section class="rescue-console-panel border border-cyan-400/45 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-cyan-300 font-bold">
+                    Facility Support &middot; <span x-text="$store.ht.rescue?.mission_title || 'System Rescue'"></span>
+                </div>
+                <p class="text-slate-300">
+                    Deploy emergency facility stabilization (+15s clock), thermal isolation (-25 heat), or emergency lockout restart.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono px-2.5 py-1 rounded-lg border border-cyan-400/40 bg-slate-950 text-cyan-200 font-bold"
+                    x-text="'Support Left: ' + ($store.ht.rescue?.support_left ?? 0)"></span>
+                <button
+                    type="button"
+                    @click="$store.ht.rescueSupport('stabilize')"
+                    :disabled="($store.ht.rescue?.support_left ?? 0) <= 0 || $store.ht.controlsDisabled || $store.ht.isBusy('rescue_support')"
+                    class="px-3 py-1.5 rounded-lg border border-teal-400/70 bg-teal-950/70 hover:bg-teal-900 text-teal-200 font-mono text-xs font-bold disabled:opacity-40"
+                >
+                    Stabilize (+15s)
+                </button>
+                <button
+                    type="button"
+                    @click="$store.ht.rescueSupport('isolate')"
+                    :disabled="($store.ht.rescue?.support_left ?? 0) <= 0 || $store.ht.controlsDisabled || $store.ht.isBusy('rescue_support')"
+                    class="px-3 py-1.5 rounded-lg border border-sky-400/70 bg-sky-950/70 hover:bg-sky-900 text-sky-200 font-mono text-xs font-bold disabled:opacity-40"
+                >
+                    Isolate (-25° Heat)
+                </button>
+                <button
+                    type="button"
+                    @click="$store.ht.rescueSupport('restart')"
+                    :disabled="($store.ht.rescue?.support_left ?? 0) <= 0 || $store.ht.controlsDisabled || $store.ht.isBusy('rescue_support')"
+                    class="px-3 py-1.5 rounded-lg border border-amber-400/70 bg-amber-950/60 hover:bg-amber-900 text-amber-200 font-mono text-xs font-bold disabled:opacity-40"
+                >
+                    Restart (Clear Lockout)
+                </button>
+            </div>
+        </section>
+    </template>
+
     <!-- Education Warden's Ledger Squad Controls (4P Education Mode) -->
     <template x-if="$store.ht.state?.puzzles?.quiz">
         <section class="atlas-console-card border border-teal-400/45 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">

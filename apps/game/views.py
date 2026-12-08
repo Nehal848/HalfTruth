@@ -3,17 +3,18 @@
 import json
 
 from django.conf import settings
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.game import projector
 from apps.game.models import GameSession, PlayerParticipant
 from apps.game.pipeline import ActionError, process_action
 from apps.game.presence import build_players_presence
 from apps.game.puzzles import registry
-from apps.game.services import remaining_ms, settle_if_expired
+from apps.game.services import end_game, leave_active_session, remaining_ms, settle_if_expired
+from apps.lobby.services import LobbyError, NotHost, close_waiting_room, leave_waiting_room
 
 ALLOWED_ROLES = ("hacker", "analyst", "agent", "coordinator")
 
@@ -90,6 +91,7 @@ def play_view(request: HttpRequest, room_code: str) -> HttpResponse:
         "roomCode": game_session.room_code,
         "participantId": participant.id,
         "role": role,
+        "isHost": participant.session_key == game_session.host_session_key,
         "debug": settings.DEBUG,
         "initialState": projection,
         "initialPlayers": players,
@@ -182,3 +184,55 @@ def play_debug(request: HttpRequest, room_code: str) -> HttpResponse:
             "action_feedback": action_feedback,
         },
     )
+
+
+@require_POST
+def play_end_session(request: HttpRequest, room_code: str) -> JsonResponse:
+    """End an active (or waiting) session immediately (host only)."""
+    game_session, participant = _load_authorized_participant(request, room_code)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None or game_session.host_session_key != request.session.session_key:
+        return JsonResponse({"error": "Only the host can end the session."}, status=403)
+
+    if game_session.status == GameSession.Status.WAITING:
+        try:
+            close_waiting_room(game_session, request.session.session_key or "")
+        except NotHost as exc:
+            return JsonResponse({"error": str(exc)}, status=403)
+        except LobbyError as exc:
+            return JsonResponse({"error": str(exc)}, status=400)
+    elif game_session.status == GameSession.Status.ACTIVE:
+        end_game(
+            game_session.id,
+            str(GameSession.Status.LOST),
+            "host_ended",
+            broadcast=True,
+        )
+
+    return JsonResponse({"ok": True, "status": "LOST", "reason": "host_ended"})
+
+
+@require_POST
+def play_leave_session(request: HttpRequest, room_code: str) -> JsonResponse:
+    """Allow a non-host participant to leave an active, waiting, or finished session."""
+    game_session, participant = _load_authorized_participant(request, room_code)
+    if game_session is None:
+        return JsonResponse({"error": "Room not found."}, status=404)
+    if participant is None:
+        return JsonResponse({"error": "Not a participant in this room."}, status=403)
+    if game_session.host_session_key == request.session.session_key:
+        return JsonResponse({"error": "Host must use End Session instead of Leave."}, status=400)
+
+    if game_session.status == GameSession.Status.WAITING:
+        try:
+            leave_waiting_room(game_session, participant)
+        except LobbyError as exc:
+            return JsonResponse({"error": str(exc)}, status=400)
+    else:
+        try:
+            leave_active_session(game_session.id, participant.id)
+        except ValueError as exc:
+            return JsonResponse({"error": str(exc)}, status=400)
+
+    return JsonResponse({"ok": True, "redirect_url": "/"})

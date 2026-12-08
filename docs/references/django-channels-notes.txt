@@ -1,0 +1,15 @@
+HalfTruth Django Channels 4.3 + Daphne 4.2 Reference Notes
+===========================================================
+- ASGI entrypoint: config/asgi.py (AllowedHostsOriginValidator + AuthMiddlewareStack + URLRouter).
+- Consumers:
+  * GameConsumer (/ws/game/<room_code>/) -> apps/game/consumers.py
+  * LobbyConsumer (/ws/lobby/<room_code>/) -> apps/lobby/consumers.py
+  * SpectatorConsumer (/ws/spectate/<room_code>/?token=...) -> apps/spectate/consumers.py
+  * EchoConsumer (/ws/echo/) -> apps/core/consumers.py (dev/testing)
+- Channel layer backend:
+  * Production/Compose: channels_redis.core.RedisChannelLayer via REDIS_URL.
+  * Unit tests without Redis: USE_IN_MEMORY_CHANNEL_LAYER=1 (tests/conftest.py).
+- WebSocket safety helpers live in apps/core/ws.py:
+  * parse_ws_json_frame enforces max_bytes, nesting depth, key counts, and string lengths.
+  * HardenedWebSocketConsumer enforces bounded outbound queues and Redis IP connection limits.
+- Broadcast invariant: always enqueue via transaction.on_commit() in apps/game/pipeline.py.

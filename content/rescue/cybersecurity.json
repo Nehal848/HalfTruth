@@ -1,0 +1,401 @@
+{
+  "subject": "cybersecurity",
+  "challenges": [
+    {
+      "id": "sec-01",
+      "subject": "cybersecurity",
+      "title": "Detect Compromised Login Session",
+      "description": "Correlate simulated authentication logs to flag the two anomalous events and lock the hijacked account.",
+      "story": "An unauthorized session accessed Sector C blueprints at 03:14 UTC. Find the compromised account.",
+      "difficulty": "easy",
+      "learning_objectives": ["Recognize impossible travel and credential stuffing patterns in auth logs"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "ev_ok1", "title": "09:02 UTC · ops-mchen · Berlin VPN", "meta": "MFA Passed | Badge Scan: Berlin Desk"},
+          {"id": "ev_bad1", "title": "03:14 UTC · ops-kpatel · 198.51.100.77", "meta": "18 failed SSH attempts followed by login WITHOUT MFA"},
+          {"id": "ev_bad2", "title": "03:15 UTC · ops-kpatel · Physical Badge", "meta": "Badge swiped in Tokyo Lab while SSH active from remote IP"},
+          {"id": "ev_ok2", "title": "10:15 UTC · svc-backup · Internal Cron", "meta": "Signed TLS cert | Read-only vault backup"}
+        ],
+        "actions": [
+          {"id": "lock_kpatel", "label": "Lock & Revoke Tokens: ops-kpatel"},
+          {"id": "lock_mchen", "label": "Lock & Revoke Tokens: ops-mchen"},
+          {"id": "disable_backup", "label": "Disable svc-backup Cron"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Auth daemon logged brute-force SSH bursts preceding an off-hours root read.",
+          "commands": {
+            "authlog": "03:13:50 FAIL sshd user=ops-kpatel (x18) from 198.51.100.77 -> 03:14:02 SUCCESS (no-mfa)",
+            "badge": "ops-kpatel physical badge active inside Tokyo facility at 03:15 UTC"
+          }
+        },
+        "analyst": {
+          "title": "SOC Anomaly Detection Policy",
+          "rules": [
+            "Brute-force bursts (>10 failures) followed immediately by single-factor login indicate credential compromise.",
+            "Simultaneous physical presence and distant remote IP login proves impossible travel."
+          ],
+          "reference_table": [
+            {"key": "Incident Rule", "value": "Lock account on impossible travel + bypassed MFA"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 evidence items showing account compromise and lock the affected account."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["ev_bad1", "ev_bad2"],
+        "expected_action": "lock_kpatel"
+      },
+      "hint_data": [
+        "Compare timestamps and locations across the 4 simulated records.",
+        "Look for repeated failed SSH logins paired with an impossible physical badge location.",
+        "Select both ops-kpatel records (03:14 & 03:15) and choose 'Lock & Revoke Tokens: ops-kpatel'."
+      ],
+      "explanation": "Credential stuffing followed by an unverified single-factor login and impossible geographic travel are classic indicators of account takeover.",
+      "source": "NIST SP 800-61 & OWASP Authentication Cheat Sheet"
+    },
+    {
+      "id": "sec-02",
+      "subject": "cybersecurity",
+      "title": "Isolate Phishing Bait Messages",
+      "description": "Inspect four intercepted facility emails, flag the two phishing lures, and quarantine the spoofed sender.",
+      "story": "Several staff inboxes received urgent password-reset notices right before the outage.",
+      "difficulty": "easy",
+      "learning_objectives": ["Spot lookalike domains (typosquatting) and urgency social engineering"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "mail1", "title": "From: it-help@facility.local", "meta": "Subject: Scheduled maintenance tonight 23:00. No links."},
+          {"id": "mail2", "title": "From: sec-alert@facil1ty-auth.example", "meta": "URGENT: Reset password in 10 mins at http://facil1ty-login.example"},
+          {"id": "mail3", "title": "From: hr@facility.local", "meta": "Safety briefing slides attached (DKIM=PASS)."},
+          {"id": "mail4", "title": "From: admin@payro11-portal.example", "meta": "Verify banking PIN immediately or lose access."}
+        ],
+        "actions": [
+          {"id": "quarantine_spoof", "label": "Quarantine Lookalike Domains & Reset Links"},
+          {"id": "block_internal", "label": "Block All Internal @facility.local Emails"},
+          {"id": "ignore_all", "label": "Mark All As Safe"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Mail gateway SPF/DKIM parser flagged mismatched sender domains.",
+          "commands": {
+            "mailchk": "mail2: SPF=FAIL domain=facil1ty-auth.example (digit '1' instead of 'i') | mail4: SPF=FAIL payro11"
+          }
+        },
+        "analyst": {
+          "title": "Phishing Triage Checklist",
+          "rules": [
+            "Lookalike homoglyphs ('1' replacing 'i' or 'l') prove domain spoofing.",
+            "Artificial urgency demanding immediate password or PIN entry is social engineering.",
+            "Legitimate notices stay on verified @facility.local with DKIM=PASS."
+          ],
+          "reference_table": [
+            {"key": "Verified Domain", "value": "@facility.local"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 phishing emails and quarantine the spoofed domains."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["mail2", "mail4"],
+        "expected_action": "quarantine_spoof"
+      },
+      "hint_data": [
+        "Inspect the spelling of every sender domain character by character.",
+        "Look for '1' replacing 'i' or 'l' plus urgent demands for passwords or PINs.",
+        "Select mail2 and mail4, then click 'Quarantine Lookalike Domains'."
+      ],
+      "explanation": "Typosquatted domains ('facil1ty', 'payro11') combined with SPF failures and artificial urgency are hallmark phishing techniques.",
+      "source": "CISA Phishing Guidance & Email Authentication (SPF/DKIM)"
+    },
+    {
+      "id": "sec-03",
+      "subject": "cybersecurity",
+      "title": "Map Threats to Defenses",
+      "description": "Pair each discovered system vulnerability with its primary technical defense.",
+      "story": "The security hardening checklist was corrupted; match each vulnerability before re-enabling external telemetry.",
+      "difficulty": "normal",
+      "learning_objectives": ["Connect SQLi, weak auth, plaintext transport, and unpatched bugs to defenses"],
+      "challenge_type": "diagram_hotspot",
+      "initial_data": {
+        "diagram_kind": "security_matrix",
+        "caption": "Vulnerability Remediation Matrix",
+        "slots": [
+          {"id": "vuln_sqli", "label": "Unsanitized SQL String Concat", "x": 140, "y": 75},
+          {"id": "vuln_pwd", "label": "Password Reuse / Dictionary Risk", "x": 420, "y": 75},
+          {"id": "vuln_http", "label": "Cleartext Telemetry Over HTTP", "x": 140, "y": 175},
+          {"id": "vuln_csrf", "label": "Cross-Site Forged POST Forms", "x": 420, "y": 175}
+        ],
+        "options": [
+          "Parameterized Prepared Statements",
+          "MFA + 14-Char Unique Passphrase",
+          "TLS 1.3 Encryption (HTTPS)",
+          "Per-Session CSRF Token + SameSite",
+          "Disable All Logs"
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Static scanner returned 4 high-severity CWE findings.",
+          "commands": {
+            "audit": "CWE-89 (SQLi) | CWE-307 (Brute Force) | CWE-319 (Cleartext) | CWE-352 (CSRF)"
+          }
+        },
+        "analyst": {
+          "title": "OWASP Mitigation Reference",
+          "rules": [
+            "SQL Injection is stopped at the driver level by parameterized prepared statements.",
+            "Credential reuse and brute-force attacks are mitigated by Multi-Factor Authentication + long unique passphrases.",
+            "Cleartext sniffing is prevented by TLS encryption.",
+            "Forged state-changing requests require anti-CSRF tokens and SameSite cookies."
+          ],
+          "reference_table": [
+            {"key": "CWE-89", "value": "Parameterized Queries"},
+            {"key": "CWE-352", "value": "CSRF Token"}
+          ]
+        },
+        "agent": {
+          "instruction": "Assign the right security control to each vulnerability slot."
+        }
+      },
+      "validation_rules": {
+        "expected_mapping": {
+          "vuln_sqli": "Parameterized Prepared Statements",
+          "vuln_pwd": "MFA + 14-Char Unique Passphrase",
+          "vuln_http": "TLS 1.3 Encryption (HTTPS)",
+          "vuln_csrf": "Per-Session CSRF Token + SameSite"
+        }
+      },
+      "hint_data": [
+        "Match SQL query concatenation against prepared statements.",
+        "TLS encrypts data in transit; CSRF tokens protect POST forms.",
+        "Pair SQLi->Prepared Statements, Reuse->MFA, Cleartext->TLS 1.3, Forged POST->CSRF Token."
+      ],
+      "explanation": "Defense-in-depth pairs each vulnerability class with its structural mitigation rather than superficial client-side checks.",
+      "source": "OWASP Top 10 & CWE Mitigation Guidelines"
+    },
+    {
+      "id": "sec-04",
+      "subject": "cybersecurity",
+      "title": "Audit Permissions & Password Policy",
+      "description": "Review simulated RBAC and password policy audit entries to isolate the two severe policy violations.",
+      "story": "An over-privileged guest account and weak factory password were left active.",
+      "difficulty": "normal",
+      "learning_objectives": ["Enforce Principle of Least Privilege and strong password hashing"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "pol_1", "title": "Account: intern_guest", "meta": "Role: SYSTEM_ADMIN (Read/Write/Delete Vault) | Temporary"},
+          {"id": "pol_2", "title": "Account: vault_auditor", "meta": "Role: READ_ONLY_LOGS | Argon2id Hash + MFA"},
+          {"id": "pol_3", "title": "Account: legacy_panel", "meta": "Password: 'admin123' | Stored as unsalted MD5"},
+          {"id": "pol_4", "title": "Account: eng_lead", "meta": "Role: OPS_ENGINEER | Hardware FIDO2 Key"}
+        ],
+        "actions": [
+          {"id": "enforce_least_priv", "label": "Downgrade Privilege & Rotate Weak Hash"},
+          {"id": "grant_all_admin", "label": "Grant Admin To All Users"},
+          {"id": "switch_to_md5", "label": "Standardize On Unsalted MD5"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Password and RBAC auditor flagged 2 critical compliance failures.",
+          "commands": {
+            "rbac": "VIOLATION: intern_guest holds full SYSTEM_ADMIN wildcard",
+            "hashcheck": "CRITICAL: legacy_panel uses unsalted MD5 over dictionary password 'admin123'"
+          }
+        },
+        "analyst": {
+          "title": "Access Control & Hashing Standard",
+          "rules": [
+            "Principle of Least Privilege: temporary or guest accounts must never hold SYSTEM_ADMIN.",
+            "Passwords must use salted slow KDFs (Argon2id / bcrypt), never unsalted MD5."
+          ],
+          "reference_table": [
+            {"key": "Safe Hash", "value": "Argon2id / bcrypt"},
+            {"key": "Broken Hash", "value": "MD5 / SHA-1"}
+          ]
+        },
+        "agent": {
+          "instruction": "Select the 2 policy violations and enforce Least Privilege + hash rotation."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["pol_1", "pol_3"],
+        "expected_action": "enforce_least_priv"
+      },
+      "hint_data": [
+        "Check which account violates Least Privilege and which uses a broken hash/weak password.",
+        "Argon2id with MFA is safe; unsalted MD5 and intern admin rights are critical risks.",
+        "Flag intern_guest and legacy_panel, then choose 'Downgrade Privilege & Rotate Weak Hash'."
+      ],
+      "explanation": "Least Privilege limits blast radius when an account is compromised, while slow salted KDFs like Argon2id protect stored credentials against offline cracking.",
+      "source": "NIST SP 800-63B & OWASP Access Control"
+    },
+    {
+      "id": "sec-05",
+      "subject": "cybersecurity",
+      "title": "Incident Response & Caesar Key",
+      "description": "Arrange the 5 incident response steps in standard order and decode the attacker's Caesar-shifted tag.",
+      "story": "To seal the intrusion log, arrange the NIST response workflow and enter the decrypted payload tag.",
+      "difficulty": "normal",
+      "learning_objectives": ["Order standard NIST incident response lifecycle", "Reverse a classical Caesar shift"],
+      "challenge_type": "sequence_arrange",
+      "initial_data": {
+        "requires_cipher": true,
+        "cipher_label": "Decoded Threat Tag (UPPERCASE)",
+        "cipher_placeholder": "e.g. SHIELD",
+        "items": [
+          {"id": "ir_recover", "label": "Recovery (Restore Clean Systems)"},
+          {"id": "ir_detect", "label": "Detection & Analysis"},
+          {"id": "ir_prep", "label": "Preparation (Backups & Playbooks)"},
+          {"id": "ir_erad", "label": "Eradication (Remove Malware & Keys)"},
+          {"id": "ir_contain", "label": "Containment (Isolate Infected Hosts)"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Captured tag encrypted with a +3 Caesar shift.",
+          "commands": {
+            "decode": "Ciphertext: 'WUDFH' | Shift: +3 forward (subtract 3 from each letter to decode!)"
+          }
+        },
+        "analyst": {
+          "title": "NIST SP 800-61 Response Phases",
+          "rules": [
+            "1. Preparation happens before an incident.",
+            "2. Detection & Analysis confirms the breach.",
+            "3. Containment stops spread before 4. Eradication removes the threat.",
+            "5. Recovery safely restores service."
+          ],
+          "reference_table": [
+            {"key": "Caesar -3 Example", "value": "D -> A, E -> B, W -> T"}
+          ]
+        },
+        "agent": {
+          "instruction": "Order the 5 Incident Response steps from start to finish and enter the 5-letter decoded tag."
+        }
+      },
+      "validation_rules": {
+        "expected_order": ["ir_prep", "ir_detect", "ir_contain", "ir_erad", "ir_recover"],
+        "expected_cipher": "TRACE"
+      },
+      "hint_data": [
+        "Containment always precedes Eradication so the attacker cannot re-enter while you clean.",
+        "Shift each letter of 'WUDFH' backward by 3 in the alphabet (W->T, U->R...).",
+        "Order: Preparation -> Detection -> Containment -> Eradication -> Recovery; Tag: TRACE."
+      ],
+      "explanation": "Following Preparation -> Detection -> Containment -> Eradication -> Recovery prevents premature restarts before root causes are removed.",
+      "source": "NIST SP 800-61 Rev. 2 Computer Security Incident Handling"
+    },
+    {
+      "id": "sec-06",
+      "subject": "cybersecurity",
+      "title": "Zero-Trust Defense Perimeter",
+      "description": "Route operator access exclusively through the Identity Provider and WAF before reaching the Secrets Vault.",
+      "story": "An emergency bypass route wired operators directly to the Secrets Vault without token verification.",
+      "difficulty": "hard",
+      "learning_objectives": ["Implement authenticated reverse-proxy access control"],
+      "challenge_type": "topology_connect",
+      "initial_data": {
+        "nodes": [
+          {"id": "user", "label": "Operator Client", "kind": "host", "x": 70, "y": 135, "ip": "Browser"},
+          {"id": "waf", "label": "TLS WAF Proxy", "kind": "switch", "x": 230, "y": 135, "ip": "Inspect"},
+          {"id": "idp", "label": "Zero-Trust Auth", "kind": "router", "x": 385, "y": 70, "ip": "MFA + JWT"},
+          {"id": "vault", "label": "Secrets Vault", "kind": "server", "x": 525, "y": 135, "ip": "Protected"}
+        ],
+        "initial_edges": [["user", "vault"]]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Secrets Vault reports unauthenticated bypass connections!",
+          "commands": {
+            "audit": "CRITICAL: user<->vault bypasses WAF and Zero-Trust Auth! Chain must be user -> waf -> idp -> vault."
+          }
+        },
+        "analyst": {
+          "title": "Zero-Trust Enforcement Rules",
+          "rules": [
+            "Every client request must terminate TLS at the WAF Proxy first.",
+            "The WAF Proxy must forward to Zero-Trust Auth for MFA/JWT verification before reaching the Secrets Vault."
+          ],
+          "reference_table": [
+            {"key": "Trust Boundary", "value": "Never trust direct host-to-vault links"}
+          ]
+        },
+        "agent": {
+          "instruction": "Remove the direct user->vault link and connect Operator -> WAF -> Auth -> Secrets Vault."
+        }
+      },
+      "validation_rules": {
+        "expected_edges": [["user", "waf"], ["waf", "idp"], ["idp", "vault"]]
+      },
+      "hint_data": [
+        "Break the direct unauthenticated wire between Operator Client and Secrets Vault.",
+        "Route from Operator Client into TLS WAF Proxy, then into Zero-Trust Auth.",
+        "Complete the chain by connecting Zero-Trust Auth to Secrets Vault."
+      ],
+      "explanation": "Zero-Trust requires explicit authentication and inspection before any client reaches sensitive data stores.",
+      "source": "NIST SP 800-207 Zero Trust Architecture"
+    },
+    {
+      "id": "sec-07",
+      "subject": "cybersecurity",
+      "title": "Cryptographic Integrity Check",
+      "description": "Identify the two tampered firmware images using SHA-256 checksums and abort deployment.",
+      "story": "An attacker tried to slip trojanized firmware updates onto the facility patch mirror.",
+      "difficulty": "hard",
+      "learning_objectives": ["Verify software supply-chain integrity using cryptographic hashes"],
+      "challenge_type": "evidence_board",
+      "initial_data": {
+        "items": [
+          {"id": "fw_a", "title": "bios-sensor-v2.bin", "meta": "SHA-256: a4f1...99c2 | Manifest: a4f1...99c2 | Sig: VALID"},
+          {"id": "fw_b", "title": "vent-ctrl-v4.bin", "meta": "SHA-256: 77d0...110a | Manifest: 89bc...441e | Sig: INVALID"},
+          {"id": "fw_c", "title": "door-lock-v1.bin", "meta": "SHA-256: e291...008b | Unsigned vendor binary"},
+          {"id": "fw_d", "title": "telemetry-v3.bin", "meta": "SHA-256: 5c10...aa2f | Manifest: 5c10...aa2f | Sig: VALID"}
+        ],
+        "actions": [
+          {"id": "quarantine_tampered", "label": "Reject Tampered/Unsigned Firmware"},
+          {"id": "flash_all", "label": "Flash All Firmware Updates"},
+          {"id": "disable_sha256", "label": "Skip SHA-256 Verification"}
+        ]
+      },
+      "role_clues": {
+        "hacker": {
+          "summary": "Hash verifier detected checksum mismatch & unsigned artifact.",
+          "commands": {
+            "hashcheck": "MISMATCH on vent-ctrl-v4.bin (77d0 != 89bc) | ERROR on door-lock-v1.bin (unsigned)"
+          }
+        },
+        "analyst": {
+          "title": "Supply-Chain Verification Policy",
+          "rules": [
+            "Only deploy firmware where BOTH the SHA-256 hash matches the signed manifest AND the signature is VALID.",
+            "Any mismatched hash or unsigned binary must be rejected."
+          ],
+          "reference_table": [
+            {"key": "Rule", "value": "Mismatch or Unsigned = Tampered"}
+          ]
+        },
+        "agent": {
+          "instruction": "Flag the 2 untrusted firmware files and reject them."
+        }
+      },
+      "validation_rules": {
+        "expected_selected": ["fw_b", "fw_c"],
+        "expected_action": "quarantine_tampered"
+      },
+      "hint_data": [
+        "Compare the computed SHA-256 prefix against the manifest prefix for each file.",
+        "Check whether every binary carries a valid digital signature.",
+        "Select vent-ctrl-v4.bin and door-lock-v1.bin, then click 'Reject Tampered/Unsigned Firmware'."
+      ],
+      "explanation": "Even a 1-bit modification completely changes a cryptographic SHA-256 digest; pairing hash comparison with digital signatures prevents supply-chain trojans.",
+      "source": "NIST SSDF & Cryptographic Hash Verification"
+    }
+  ]
+}

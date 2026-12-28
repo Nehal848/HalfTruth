@@ -155,7 +155,9 @@ def test_system_rescue_role_isolation_and_judge_view() -> None:
 
 @pytest.mark.django_db
 def test_system_rescue_gameplay_permissions_hints_and_replay() -> None:
-    sess, parts, clients = _setup_rescue_match(subject="mixed", rounds=5, mode="3P", difficulty="normal")
+    sess, parts, clients = _setup_rescue_match(
+        subject="mixed", rounds=5, mode="3P", difficulty="normal"
+    )
     # 12-minute unified server timer (720s)
     assert int((sess.expires_at - sess.started_at).total_seconds()) == 720
 
@@ -248,7 +250,9 @@ def test_system_rescue_4p_support_and_mission_http_create() -> None:
     assert int((sess.expires_at - sess.started_at).total_seconds()) == 720
     coord_before = project(sess.world_state, role="coordinator")
     assert coord_before["puzzles"]["rescue"]["support_left"] == 1
-    sup = process_action(sess.id, parts["coordinator"].id, "rescue_support", {"kind": "stabilize"}, 1)
+    sup = process_action(
+        sess.id, parts["coordinator"].id, "rescue_support", {"kind": "stabilize"}, 1
+    )
     assert sup.feedback["bonus_s"] == 15
     assert sup.feedback["support_left"] == 0  # Hard gets 1 emergency support use
     sess.refresh_from_db()

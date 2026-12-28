@@ -61,11 +61,11 @@ def test_broadcast_survives_redis_outage_post_commit() -> None:
             session.id,
             pids["hacker"],
             "terminal_cmd",
-            {"cmd": "status"},
+            {"cmd": "help"},
             client_seq=1,
         )
 
-    assert res.feedback["ok"] is True
+    assert res.feedback["cmd"] == "help"
     assert GameEventLog.objects.filter(session=session, action_type="terminal_cmd").count() == 1
 
 

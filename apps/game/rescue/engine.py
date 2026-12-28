@@ -78,7 +78,9 @@ class ChallengeHintService:
         hint_pool = ch.get("hint_data", [])
         unlocked = list(pstate.get("unlocked_hints", []))
         if len(unlocked) >= len(hint_pool):
-            raise RuleError("All hints for this challenge are already unlocked.", code="insufficient_resources")
+            raise RuleError(
+                "All hints for this challenge are already unlocked.", code="insufficient_resources"
+            )
 
         next_level = len(unlocked) + 1
         hint_text = str(hint_pool[next_level - 1])
@@ -196,7 +198,9 @@ class ChallengeEngine:
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         new_pstate = copy.deepcopy(pstate)
         if new_pstate.get("status") == "solved":
-            raise RuleError("All mission challenges are already complete.", code="challenge_already_solved")
+            raise RuleError(
+                "All mission challenges are already complete.", code="challenge_already_solved"
+            )
 
         challenges = new_pstate["secrets"]["challenges"]
         idx = int(new_pstate.get("current_index", 0))
@@ -250,8 +254,7 @@ class ChallengeEngine:
                     ]
                 if "assignments" in payload and isinstance(payload["assignments"], dict):
                     draft["assignments"] = {
-                        str(k).strip(): str(v).strip()
-                        for k, v in payload["assignments"].items()
+                        str(k).strip(): str(v).strip() for k, v in payload["assignments"].items()
                     }
             elif ctype == "evidence_board":
                 if "selected_ids" in payload and isinstance(payload["selected_ids"], list):
@@ -287,7 +290,9 @@ class ChallengeEngine:
         if action == "rescue_submit":
             outcome = ChallengeValidator.validate_submission(ch, payload)
             if outcome.correct:
-                ChallengeProgressService.advance(new_pstate, solved=True, outcome_note=outcome.diagnostic)
+                ChallengeProgressService.advance(
+                    new_pstate, solved=True, outcome_note=outcome.diagnostic
+                )
                 return new_pstate, {
                     "result": "solved",
                     "correct": True,

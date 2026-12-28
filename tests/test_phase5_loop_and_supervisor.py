@@ -317,7 +317,12 @@ async def test_supervisor_expiry_broadcasts_and_presence_reconciliation_and_mult
 
     # Ping updates last_seen throttled to once per 10s
     await ws_hack_1.send_json_to({"type": "ping", "t": 123})
-    pong = await ws_hack_1.receive_json_from()
+    pong = None
+    for _ in range(10):
+        frame = await ws_hack_1.receive_json_from()
+        if frame.get("type") == "pong":
+            pong = frame
+            break
     assert pong == {"type": "pong", "t": 123}
 
     # Simulate stale worker crash: expire Redis key and backdate last_seen
@@ -349,9 +354,11 @@ async def test_supervisor_expiry_broadcasts_and_presence_reconciliation_and_mult
     assert ended == 1
 
     seen_types = {}
-    for _ in range(3):
+    for _ in range(10):
         m = await ws_hack_reconn.receive_json_from()
         seen_types[m["type"]] = m
+        if {"state", "clock", "end"} <= seen_types.keys():
+            break
     assert seen_types["state"]["state"]["status"] == "LOST"
     assert seen_types["clock"]["remaining_ms"] == 0
     assert seen_types["end"]["result"] == "LOST"

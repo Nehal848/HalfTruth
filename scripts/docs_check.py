@@ -46,10 +46,14 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
     agents_path = ROOT / "AGENTS.md"
     arch_path = ROOT / "ARCHITECTURE.md"
     if not agents_path.exists():
-        errors.append("Missing AGENTS.md at repository root. Create AGENTS.md (<=120 lines) per Phase 1.")
+        errors.append(
+            "Missing AGENTS.md at repository root. Create AGENTS.md (<=120 lines) per Phase 1."
+        )
         return errors, warnings
     if not arch_path.exists():
-        errors.append("Missing ARCHITECTURE.md at repository root. Create ARCHITECTURE.md (<=150 lines).")
+        errors.append(
+            "Missing ARCHITECTURE.md at repository root. Create ARCHITECTURE.md (<=150 lines)."
+        )
         return errors, warnings
 
     agents_lines = agents_path.read_text(encoding="utf-8").splitlines()
@@ -88,8 +92,10 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
             continue
         raw_txt = cur.read_text(encoding="utf-8")
         txt = re.sub(r"```.*?```", "", raw_txt, flags=re.S)
-        check_anchors = cur == strict_anchor_roots[0] or cur == strict_anchor_roots[1] or any(
-            r in cur.parents for r in strict_anchor_roots[2:]
+        check_anchors = (
+            cur == strict_anchor_roots[0]
+            or cur == strict_anchor_roots[1]
+            or any(r in cur.parents for r in strict_anchor_roots[2:])
         )
         for target in LINK_RE.findall(txt):
             if target.startswith(("http://", "https://", "mailto:", "#")):
@@ -101,7 +107,11 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
             path_part, _, anchor = target.partition("#")
             if not path_part:
                 continue
-            resolved = (ROOT / path_part.lstrip("/")).resolve() if path_part.startswith("/") else (cur.parent / path_part).resolve()
+            resolved = (
+                (ROOT / path_part.lstrip("/")).resolve()
+                if path_part.startswith("/")
+                else (cur.parent / path_part).resolve()
+            )
             if not resolved.exists():
                 rel_src = cur.relative_to(ROOT).as_posix()
                 errors.append(
@@ -109,7 +119,11 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
                 )
                 continue
             if resolved.suffix.lower() == ".md" and resolved not in visited:
-                if (ROOT / "docs").resolve() in resolved.parents or (ROOT / "skills").resolve() in resolved.parents or resolved in (agents_path.resolve(), arch_path.resolve()):
+                if (
+                    (ROOT / "docs").resolve() in resolved.parents
+                    or (ROOT / "skills").resolve() in resolved.parents
+                    or resolved in (agents_path.resolve(), arch_path.resolve())
+                ):
                     queue.append(resolved)
             if anchor and check_anchors and resolved.suffix.lower() == ".md":
                 if anchor.lower() not in _heading_anchors(resolved):
@@ -165,7 +179,9 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
                             f"Aging doc {rel}: last_verified={lv} is {age_days} days old (>60d warning)."
                         )
                 except ValueError:
-                    errors.append(f"Invalid last_verified date format '{lv}' in {rel} (use YYYY-MM-DD).")
+                    errors.append(
+                        f"Invalid last_verified date format '{lv}' in {rel} (use YYYY-MM-DD)."
+                    )
 
     # 3. Generated docs freshness (regenerate into temp directory and diff)
     gen_dir = ROOT / "docs/generated"
@@ -218,7 +234,19 @@ def run_docs_checks(today: date | None = None) -> tuple[list[str], list[str]]:
         errors.append("Missing docs/QUALITY_SCORE.md.")
     else:
         qs_txt = qs_path.read_text(encoding="utf-8")
-        for required_tok in ("L0", "L1", "L2", "L3", "L4", "apps/core", "apps/game", "apps/lobby", "apps/spectate", "apps/replay", "apps/demo"):
+        for required_tok in (
+            "L0",
+            "L1",
+            "L2",
+            "L3",
+            "L4",
+            "apps/core",
+            "apps/game",
+            "apps/lobby",
+            "apps/spectate",
+            "apps/replay",
+            "apps/demo",
+        ):
             if required_tok not in qs_txt:
                 errors.append(
                     f"docs/QUALITY_SCORE.md is missing coverage row/token '{required_tok}'. Run scripts/gc/update_quality_score.py."
@@ -234,7 +262,9 @@ def main() -> int:
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
-        print(f"SUMMARY: [FAIL] docs-check found {len(errors)} error(s), {len(warnings)} warning(s)")
+        print(
+            f"SUMMARY: [FAIL] docs-check found {len(errors)} error(s), {len(warnings)} warning(s)"
+        )
         return 1
     print(f"SUMMARY: [PASS] docs-check clean (0 errors, {len(warnings)} warnings)")
     return 0

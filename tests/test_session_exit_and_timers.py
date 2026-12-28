@@ -64,7 +64,9 @@ def test_12_minute_timer_applies_to_both_classic_and_system_rescue(
 @pytest.mark.django_db
 def test_waiting_lobby_host_end_and_non_host_leave() -> None:
     """Host can end a waiting lobby (non-hosts get 403); non-hosts can leave (host gets 400)."""
-    sess, _, clients = _create_full_room(mode="3P", difficulty="normal", mission={"type": "classic"})
+    sess, _, clients = _create_full_room(
+        mode="3P", difficulty="normal", mission={"type": "classic"}
+    )
 
     # Non-host cannot end session
     resp_forbidden = clients["analyst"].post(f"/room/{sess.room_code}/end/")

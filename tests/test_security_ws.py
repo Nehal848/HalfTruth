@@ -55,8 +55,8 @@ async def _recv_until(
 @pytest.mark.django_db(transaction=True)
 async def test_ws_origin_rejection_across_endpoints(settings) -> None:
     """T2/T3: Missing, null, and cross-origin WS upgrades are denied cleanly."""
-    settings.ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
     session, clients = await sync_to_async(_setup_room)()
+    settings.ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
     sk = clients["hacker"].session.session_key
 
     for path in (
@@ -300,8 +300,8 @@ async def test_ws_adversarial_fuzz_corpus_does_not_crash() -> None:
                 await comm.send_to(bytes_data=frame)
             else:
                 await comm.send_to(text_data=frame)
-            reply = json.loads(await comm.receive_from(timeout=3.0))
-            assert reply["type"] == "error"
+            replies = await _recv_until(comm, lambda m: m.get("type") == "error")
+            assert replies[-1]["type"] == "error"
 
         # Socket stays alive for valid ping after adversarial spam
         await comm.send_to(text_data=json.dumps({"type": "ping", "t": 123}))

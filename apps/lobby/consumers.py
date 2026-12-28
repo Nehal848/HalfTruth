@@ -144,7 +144,9 @@ class LobbyConsumer(HardenedWebSocketConsumer):
 
     async def lobby_closed(self, event: dict[str, Any]) -> None:
         await self.send(
-            text_data=json.dumps({"type": "lobby.closed", "reason": event.get("reason", "host_ended")})
+            text_data=json.dumps(
+                {"type": "lobby.closed", "reason": event.get("reason", "host_ended")}
+            )
         )
         await self.close(code=4409)
 

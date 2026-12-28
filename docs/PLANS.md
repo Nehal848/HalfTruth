@@ -16,8 +16,8 @@ Every plan must include:
 - **Rollback Plan** & **Done When** measurable acceptance criteria
 
 ## Active & Completed Plans
-- Baseline verification record: [0001-baseline.md](exec-plans/active/0001-baseline.md)
-- Harness restructure plan: [0002-harness-restructure.md](exec-plans/active/0002-harness-restructure.md)
+- Baseline verification record (completed): [0001-baseline.md](exec-plans/completed/0001-baseline.md)
+- Harness restructure plan (completed): [0002-harness-restructure.md](exec-plans/completed/0002-harness-restructure.md)
 - Completed plans archive: [completed/README.md](exec-plans/completed/README.md)
 
 ## Agent Review Loop

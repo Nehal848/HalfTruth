@@ -57,9 +57,7 @@ def demo_index(request: HttpRequest) -> HttpResponse:
     return JsonResponse(
         {
             "demo_mode": True,
-            "scenarios": [
-                {"key": key, **meta} for key, meta in VETTED_DEMO_SCENARIOS.items()
-            ],
+            "scenarios": [{"key": key, **meta} for key, meta in VETTED_DEMO_SCENARIOS.items()],
         }
     )
 

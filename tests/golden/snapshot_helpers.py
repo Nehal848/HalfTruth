@@ -76,9 +76,7 @@ def compute_playthrough_hashes() -> dict[str, dict[str, Any]]:
                 )
                 for r in _roles_for_mode("3P")
             }
-            frames3.append(
-                {r: sha256_hex(canonical_json(projs[r])) for r in _roles_for_mode("3P")}
-            )
+            frames3.append({r: sha256_hex(canonical_json(projs[r])) for r in _roles_for_mode("3P")})
             outcome = rules.check_outcome(state3)
             if outcome is not None:
                 break
@@ -87,12 +85,8 @@ def compute_playthrough_hashes() -> dict[str, dict[str, Any]]:
                 break
             for act in acts:
                 now_ms += 5_000
-                ctx = ActionContext(
-                    now_ms=now_ms, started_ms=0, mode="3P", difficulty="normal"
-                )
-                state3, _ = rules.apply(
-                    act["role"], act["action"], act["payload"], state3, ctx=ctx
-                )
+                ctx = ActionContext(now_ms=now_ms, started_ms=0, mode="3P", difficulty="normal")
+                state3, _ = rules.apply(act["role"], act["action"], act["payload"], state3, ctx=ctx)
         out[f"3P:normal:{seed}"] = {
             "outcome": rules.check_outcome(state3),
             "frame_hashes": frames3,

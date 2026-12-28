@@ -24,7 +24,13 @@ from apps.game.models import GameSession  # noqa: E402
 from apps.game.pipeline import process_action  # noqa: E402
 from apps.game.projector import project  # noqa: E402
 from apps.game.rescue.validator import ChallengeValidator  # noqa: E402
-from apps.lobby.services import claim_role, create_room, join_room, set_ready, start_game  # noqa: E402
+from apps.lobby.services import (  # noqa: E402
+    claim_role,
+    create_room,
+    join_room,
+    set_ready,
+    start_game,
+)
 
 SCENARIOS = (
     "lobby_full",

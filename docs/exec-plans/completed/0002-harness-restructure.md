@@ -1,10 +1,10 @@
 ---
 title: "0002: Harness-Style Repository Restructure"
-status: in_progress
+status: completed
 owner: engineering
 created: 2026-12-08
 last_verified: 2026-12-08
-verified_by: Phase 0 complete; Phase 1 active
+verified_by: Phases 0–5 complete; archived 2026-12-28
 source: Harness Restructure Prompt
 ---
 
@@ -30,6 +30,7 @@ Transform HalfTruth into an agent-first engineering repository across Phases 0�
 
 ## Progress Log
 - 2026-12-08: Completed Phase 0 (golden tests 4/4, seeded generator break proven, container baseline recorded), Phase 1 (`AGENTS.md`, `ARCHITECTURE.md`, structured `docs/`), Phase 2 (9/9 layer tests + shrinking `baseline.json` + seeded illegal-import proof), Phase 3 (7 generated docs, `docs-check` + seeded broken-link/stale-doc proofs, `scripts/verify`, CI workflows), Phase 4 (isolated worktree stacks, Prometheus observability profile, `scripts/scenario`, 7 repo skills), and Phase 5 (`weekly_gc.py`, generated `QUALITY_SCORE.md`, removed dead `static/css/landing.css`).
+- 2026-12-28: Archived to `docs/exec-plans/completed/` after all 6 phases were checked off.
 
 ## Rollback Plan
 All Phase 0–5 additions are additive docs, scripts, tests, and workflows; behaviour-preserving invariants are continuously guarded by `tests/golden/`.

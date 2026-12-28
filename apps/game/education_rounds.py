@@ -323,9 +323,7 @@ def _derive_card(card: dict[str, Any], rng: random.Random) -> dict[str, Any]:
         pos_of_canonical = {old_i: disp_i for disp_i, old_i in enumerate(perm)}
         item["answer"] = [pos_of_canonical[c] for c in range(4)]
         item["q"] = item["analyst"]["process_rule"]
-        item["c"] = (
-            f"First: {item['hacker']['first_step']} | Last: {item['hacker']['last_step']}"
-        )
+        item["c"] = f"First: {item['hacker']['first_step']} | Last: {item['hacker']['last_step']}"
         item["exp"] = item["recap"]
         return item
 
@@ -344,8 +342,13 @@ def _custom_multi_format_cards(topic: str, rng: random.Random) -> list[dict[str,
             "difficulty": 1,
             "source": "generated",
             "reviewed": False,
-            "analyst": {"claim_1": f"Understanding core invariants of {clean_topic} reduces preventable errors..."},
-            "hacker": {"claim_2": "...so verifying live evidence before acting is unnecessary.", "source_note": "Open Atlas log"},
+            "analyst": {
+                "claim_1": f"Understanding core invariants of {clean_topic} reduces preventable errors..."
+            },
+            "hacker": {
+                "claim_2": "...so verifying live evidence before acting is unnecessary.",
+                "source_note": "Open Atlas log",
+            },
             "answer": 1,
             "hint_ladder": [
                 "Check whether verification can ever be skipped safely.",
@@ -353,7 +356,11 @@ def _custom_multi_format_cards(topic: str, rng: random.Random) -> list[dict[str,
                 "Principles matter (true), but live verification stays essential (second false).",
             ],
             "recap": f"Even with strong {clean_topic} theory, teams verify live evidence before acting.",
-            "concept": {"title": f"{clean_topic} Invariants", "one_line": "Combine principles with live observation.", "illustration": "custom"},
+            "concept": {
+                "title": f"{clean_topic} Invariants",
+                "one_line": "Combine principles with live observation.",
+                "illustration": "custom",
+            },
         },
         {
             "id": "custom-dec-01",
@@ -362,7 +369,9 @@ def _custom_multi_format_cards(topic: str, rng: random.Random) -> list[dict[str,
             "difficulty": 2,
             "source": "generated",
             "reviewed": False,
-            "analyst": {"definition": f"Topic keyword representing the active expedition domain: {clean_topic}."},
+            "analyst": {
+                "definition": f"Topic keyword representing the active expedition domain: {clean_topic}."
+            },
             "answer": short_word if len(short_word) >= 3 else "ATLAS",
             "hint_ladder": [
                 "Apply the Hacker's shift key backward through A-Z.",
@@ -370,7 +379,11 @@ def _custom_multi_format_cards(topic: str, rng: random.Random) -> list[dict[str,
                 "Shift each cipher letter left by the shift value.",
             ],
             "recap": "Decoding ciphered clues connects Hacker telemetry with Analyst definitions.",
-            "concept": {"title": "Cipher Decoding", "one_line": "Apply inverse shifts across alphabetic coordinates.", "illustration": "custom"},
+            "concept": {
+                "title": "Cipher Decoding",
+                "one_line": "Apply inverse shifts across alphabetic coordinates.",
+                "illustration": "custom",
+            },
         },
         {
             "id": "custom-odd-01",
@@ -398,7 +411,11 @@ def _custom_multi_format_cards(topic: str, rng: random.Random) -> list[dict[str,
                 "Blind guessing and skipping verification harm accuracy.",
             ],
             "recap": "Systematic communication outperforms blind guessing under time pressure.",
-            "concept": {"title": "Structured Reasoning", "one_line": "Verify hypotheses collaboratively before locking actions.", "illustration": "custom"},
+            "concept": {
+                "title": "Structured Reasoning",
+                "one_line": "Verify hypotheses collaboratively before locking actions.",
+                "illustration": "custom",
+            },
         },
     ]
     return [_derive_card(c, rng) for c in raw]
@@ -416,7 +433,14 @@ def choose_format_schedule(rounds: int, rng: random.Random, *, is_preset: bool) 
     else:
         pool = ["decode_term", "odd_one_out"]
         rng.shuffle(pool)
-        base = ["split_question", "half_truth", *pool, "split_question", "half_truth", "decode_term"]
+        base = [
+            "split_question",
+            "half_truth",
+            *pool,
+            "split_question",
+            "half_truth",
+            "decode_term",
+        ]
 
     schedule: list[str] = []
     for fmt in base:

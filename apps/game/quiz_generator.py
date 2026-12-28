@@ -95,9 +95,7 @@ def get_question_generator() -> QuestionGenerator:
     backend = str(getattr(settings, "QUESTION_GENERATOR_BACKEND", "none") or "none").strip().lower()
     if backend in ("", "none", "disabled"):
         return DisabledQuestionGenerator()
-    raise QuestionGenerationError(
-        "Custom topics are not enabled on this server; pick a preset."
-    )
+    raise QuestionGenerationError("Custom topics are not enabled on this server; pick a preset.")
 
 
 def generate_custom_topic_questions(

@@ -162,14 +162,20 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
     """Entry point called at game start; updates session.seed to final_seed."""
     existing_mission = (session.world_state or {}).get("mission")
     if isinstance(existing_mission, dict) and existing_mission.get("type") == "system_rescue":
-        subject = str(existing_mission.get("subject") or existing_mission.get("topic") or "networking").strip().lower()
+        subject = (
+            str(existing_mission.get("subject") or existing_mission.get("topic") or "networking")
+            .strip()
+            .lower()
+        )
         try:
             count = int(existing_mission.get("rounds", 5))
         except (TypeError, ValueError):
             count = 5
         if count not in (3, 5, 7):
             count = 5
-        rescue_rng = random.Random(f"{session.seed}:rescue:{subject}:{count}:{session.difficulty}")  # noqa: S311
+        rescue_rng = random.Random(  # noqa: S311
+            f"{session.seed}:rescue:{subject}:{count}:{session.difficulty}"
+        )
         rescue_pstate = ChallengeEngine.build_pstate(
             subject=subject,
             count=count,
@@ -281,9 +287,7 @@ def generate_initial_state(session: "GameSession") -> dict[str, Any]:
                     else 0
                 ),
                 "time_bank_left": (
-                    int(settings.HT_HINTS.get(session.difficulty, 2))
-                    if session.mode == "4P"
-                    else 0
+                    int(settings.HT_HINTS.get(session.difficulty, 2)) if session.mode == "4P" else 0
                 ),
                 "hint_cost_s": hint_cost_s,
                 "pass_mark": float(settings.HT_PASS_MARK),

@@ -115,6 +115,7 @@ jobs:
           SECRET_KEY: ci-prod-deploy-check-secret-key-with-more-than-50-unique-chars-0123456789
           ALLOWED_HOSTS: localhost
           SECURE_SSL_REDIRECT: "True"
+          DJANGO_ALLOW_ASYNC_UNSAFE: ""
         run: python manage.py check --deploy --fail-level WARNING
 
       - name: Run Python tests with coverage gates

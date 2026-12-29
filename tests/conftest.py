@@ -22,32 +22,53 @@ def _optional_in_memory_channel_layer(settings):
         }
 
 
+_RATELIMIT_KEY_PATTERNS = (
+    "halftruth:rl:*",
+    "halftruth:ip_rooms:*",
+    "halftruth:ws_conn:*",
+    "halftruth:ws_rate:*",
+    "halftruth:replay_rl:*",
+    "halftruth:judge_fail:*",
+    "halftruth:conn:*",
+    "halftruth:spec:*",
+    "halftruth:metrics:*",
+)
+
+
 def _cleanup_ratelimit_keys() -> None:
     redis_url = str(os.environ.get("REDIS_URL", ""))
     if os.environ.get("USE_IN_MEMORY_CHANNEL_LAYER") == "1" and not redis_url.startswith(
         "memory://"
     ):
         return
+    client = None
     try:
-        from apps.game.presence import get_redis_client
+        if redis_url.startswith("memory://"):
+            from apps.game.presence import get_redis_client
 
-        client = get_redis_client()
-    except Exception:
-        return
-    try:
-        for pat in (
-            "halftruth:rl:*",
-            "halftruth:ip_rooms:*",
-            "halftruth:ws_conn:*",
-            "halftruth:ws_rate:*",
-        ):
+            client = get_redis_client()
+        elif redis_url:
+            import redis
+
+            client = redis.Redis.from_url(
+                redis_url,
+                socket_connect_timeout=1.0,
+                socket_timeout=1.0,
+                decode_responses=True,
+            )
+        else:
+            from apps.game.presence import get_redis_client
+
+            client = get_redis_client()
+        for pat in _RATELIMIT_KEY_PATTERNS:
             keys = list(client.scan_iter(match=pat))
             if keys:
                 client.delete(*keys)
     except Exception:
         pass
     finally:
-        client.close()
+        if client is not None:
+            client.close()
 
 
 @pytest.fixture(autouse=True)

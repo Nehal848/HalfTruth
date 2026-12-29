@@ -79,6 +79,15 @@ def _reset_ratelimit_state():
     _cleanup_ratelimit_keys()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _close_db_connections_on_session_end():
+    """Close lingering DB connections before pytest-django tears down test_halftruth."""
+    yield
+    from django.db import connections
+
+    connections.close_all()
+
+
 def pytest_collection_modifyitems(config, items):
     """Exclude @pytest.mark.e2e and @pytest.mark.chaos unless explicitly requested."""
     markexpr = config.getoption("-m") or ""

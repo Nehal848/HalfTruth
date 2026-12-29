@@ -76,6 +76,66 @@ async def test_ws_origin_rejection_across_endpoints(settings) -> None:
 
 
 @pytest.mark.django_db(transaction=True)
+async def test_game_consumer_authentication_denials() -> None:
+    """Game sockets reject missing sessions, unknown rooms, and nonparticipants."""
+    session, clients = await sync_to_async(_setup_room)()
+    session_key = clients["hacker"].session.session_key
+    headers = [WS_ORIGIN, (b"cookie", f"sessionid={session_key}".encode())]
+
+    no_session = WebsocketCommunicator(
+        application,
+        f"/ws/game/{session.room_code}/",
+        headers=[WS_ORIGIN],
+    )
+    connected, close_code = await no_session.connect()
+    assert not connected
+    assert close_code == 4401
+
+    missing_room = WebsocketCommunicator(
+        application,
+        "/ws/game/NO-SUCH-ROOM/",
+        headers=headers,
+    )
+    connected, close_code = await missing_room.connect()
+    assert not connected
+    assert close_code == 4404
+
+    stranger = Client()
+    await sync_to_async(stranger.get)("/")
+    stranger_headers = [
+        WS_ORIGIN,
+        (b"cookie", f"sessionid={stranger.cookies['sessionid'].value}".encode()),
+    ]
+    nonparticipant = WebsocketCommunicator(
+        application,
+        f"/ws/game/{session.room_code}/",
+        headers=stranger_headers,
+    )
+    connected, close_code = await nonparticipant.connect()
+    assert not connected
+    assert close_code == 4403
+
+    unclaimed = Client()
+    response = await sync_to_async(unclaimed.post)(
+        "/room/create/",
+        {"nickname": "Unclaimed", "mode": "3P", "difficulty": "normal"},
+    )
+    room_code = response["Location"].strip("/").split("/")[-1]
+    unclaimed_headers = [
+        WS_ORIGIN,
+        (b"cookie", f"sessionid={unclaimed.cookies['sessionid'].value}".encode()),
+    ]
+    unclaimed_socket = WebsocketCommunicator(
+        application,
+        f"/ws/game/{room_code}/",
+        headers=unclaimed_headers,
+    )
+    connected, close_code = await unclaimed_socket.connect()
+    assert not connected
+    assert close_code == 4403
+
+
+@pytest.mark.django_db(transaction=True)
 async def test_ws_ip_concurrent_and_rate_limits_4429(settings) -> None:
     """T6: Exceeding WS_MAX_CONCURRENT_PER_IP or WS_NEW_PER_MIN_PER_IP closes 4429."""
     settings.WS_MAX_CONCURRENT_PER_IP = 2

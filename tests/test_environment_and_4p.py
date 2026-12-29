@@ -682,6 +682,103 @@ async def test_4p_websocket_consumers_isolation_ratelimit_and_full_win(monkeypat
         spec_init = await recv_until(spec_comm, lambda m: m.get("type") == "judge_snapshot")
         assert spec_init[-1]["answer_key"]["coordinator"]["auth_code"] == auth_code
 
+        await comms["hacker"].send_to(text_data=json.dumps({"type": "sync"}))
+        sync_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "state")
+        assert sync_frames[-1]["state"]["version"] == session.version
+
+        await comms["hacker"].send_to(text_data=json.dumps({"type": "unsupported"}))
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "unknown_type"
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps({"type": "action", "client_seq": True, "action": "cut_wire"})
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "invalid_payload"
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps({"type": "action", "action": {}, "payload": []})
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "invalid_payload"
+
+        monkeypatch.setattr(game_consumers_mod, "MAX_ACTIONS_PER_SECOND", 0)
+        await comms["hacker"].send_to(
+            text_data=json.dumps({"type": "action", "action": "cut_wire", "payload": {}})
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "rate_limited"
+
+        monkeypatch.setattr(game_consumers_mod, "PING_LAST_SEEN_THROTTLE_SECONDS", 0)
+        monkeypatch.setattr(game_consumers_mod, "SLOT_REFRESH_THROTTLE_SECONDS", 0)
+        await comms["hacker"].send_to(text_data=json.dumps({"type": "ping", "t": 23}))
+        ping_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "pong")
+        assert ping_frames[-1]["t"] == 23
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps({"type": "voice_state", "state": "not-a-state"})
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "invalid_payload"
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps({"type": "voice_state", "state": "muted"})
+        )
+        voice_frames = await recv_until(comms["analyst"], lambda m: m.get("type") == "voice_state")
+        assert voice_frames[-1]["role"] == "hacker"
+        assert voice_frames[-1]["state"] == "muted"
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps(
+                {
+                    "type": "webrtc_offer",
+                    "target_role": "coordinator",
+                    "sdp": "offer-sdp",
+                }
+            )
+        )
+        relay_frames = await recv_until(
+            comms["coordinator"], lambda m: m.get("type") == "webrtc_offer"
+        )
+        assert relay_frames[-1]["sdp"] == "offer-sdp"
+
+        await comms["hacker"].send_to(
+            text_data=json.dumps(
+                {
+                    "type": "webrtc_offer",
+                    "target_role": "hacker",
+                    "sdp": "self-offer",
+                }
+            )
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "invalid_payload"
+
+        monkeypatch.setattr(game_consumers_mod, "MAX_ICE_PER_SECOND", 1)
+        await comms["hacker"].send_to(
+            text_data=json.dumps(
+                {
+                    "type": "webrtc_ice",
+                    "target_role": "analyst",
+                    "candidate": "candidate-1",
+                }
+            )
+        )
+        relay_frames = await recv_until(comms["analyst"], lambda m: m.get("type") == "webrtc_ice")
+        assert relay_frames[-1]["candidate"] == "candidate-1"
+        await comms["hacker"].send_to(
+            text_data=json.dumps(
+                {
+                    "type": "webrtc_ice",
+                    "target_role": "analyst",
+                    "candidate": "candidate-2",
+                }
+            )
+        )
+        error_frames = await recv_until(comms["hacker"], lambda m: m.get("type") == "error")
+        assert error_frames[-1]["code"] == "rate_limited"
+        monkeypatch.setattr(game_consumers_mod, "MAX_ACTIONS_PER_SECOND", 100)
+
         # Rate-limit back-to-back set_power (<400ms)
         await comms["coordinator"].send_to(
             text_data=json.dumps(

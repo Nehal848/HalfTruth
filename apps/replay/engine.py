@@ -372,7 +372,7 @@ def replay(
         abs_target = base_ms + target_rel_ms
         # Step analytically event-by-event so each derived event captures exact post-event state
         while True:
-            if rules.check_outcome(state) is not None:
+            if respect_outcome and rules.check_outcome(state) is not None:
                 break
             next_ev_abs = environment.next_event_ms(state["environment"], cfg)
             if next_ev_abs is None or next_ev_abs > abs_target:

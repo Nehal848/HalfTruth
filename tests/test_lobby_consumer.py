@@ -4,9 +4,11 @@ import json
 
 import pytest
 from asgiref.sync import sync_to_async
+from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
 from django.test import Client
 
+from apps.core.ws import HardenedWebSocketConsumer
 from apps.game.models import GameSession, PlayerParticipant
 from apps.lobby.services import claim_role, set_ready, start_game
 from config.asgi import application
@@ -19,6 +21,47 @@ async def _connect_with_client(client: Client, room_code: str) -> WebsocketCommu
     headers = WS_HEADERS + [(b"cookie", f"sessionid={session_cookie}".encode("ascii"))]
     communicator = WebsocketCommunicator(application, f"/ws/lobby/{room_code}/", headers=headers)
     return communicator
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_lobby_consumer_rejects_missing_session_and_unavailable_services(monkeypatch) -> None:
+    missing_session = WebsocketCommunicator(
+        application,
+        "/ws/lobby/ABC123/",
+        headers=WS_HEADERS,
+    )
+    connected, close_code = await missing_session.connect()
+    assert not connected
+    assert close_code == 4403
+
+    client = Client()
+    response = await sync_to_async(client.post)(
+        "/room/create/",
+        {"nickname": "Alice", "mode": "3P", "difficulty": "normal"},
+    )
+    room_code = response["Location"].strip("/").split("/")[-1]
+    socket = await _connect_with_client(client, room_code)
+
+    async def redis_unavailable(self):
+        return False
+
+    monkeypatch.setattr(HardenedWebSocketConsumer, "_check_redis_available", redis_unavailable)
+    connected, close_code = await socket.connect()
+    assert not connected
+    assert close_code == 1011
+
+    async def redis_available(self):
+        return True
+
+    async def no_ip_slot(self):
+        return False
+
+    monkeypatch.setattr(HardenedWebSocketConsumer, "_check_redis_available", redis_available)
+    monkeypatch.setattr(HardenedWebSocketConsumer, "_acquire_ip_slot", no_ip_slot)
+    socket = await _connect_with_client(client, room_code)
+    connected, close_code = await socket.connect()
+    assert not connected
+    assert close_code == 4429
 
 
 @pytest.mark.django_db(transaction=True)
@@ -64,6 +107,15 @@ async def test_lobby_consumer_live_updates_disconnect_and_start() -> None:
     msg1 = await comm1.receive_json_from()
     assert msg1["type"] == "lobby.snapshot"
 
+    await comm1.send_to(text_data="{")
+    bad_frame = await comm1.receive_json_from()
+    assert bad_frame["type"] == "error"
+    assert bad_frame["code"] == "bad_json"
+
+    await comm1.send_json_to({"type": "ping", "t": 17})
+    ping_reply = await comm1.receive_json_from()
+    assert ping_reply == {"type": "pong", "t": 17}
+
     # Connect comm2 -> both comm2 and comm1 receive updated snapshot
     comm2 = await _connect_with_client(c2, room_code)
     connected2, _ = await comm2.connect()
@@ -107,5 +159,12 @@ async def test_lobby_consumer_live_updates_disconnect_and_start() -> None:
     await sync_to_async(start_game)(session, session.host_session_key)
     started_msg = await comm1.receive_json_from()
     assert started_msg == {"type": "lobby.started", "play_url": f"/play/{room_code}/"}
+
+    await get_channel_layer().group_send(
+        f"lobby_{session.id}",
+        {"type": "lobby.closed", "reason": "host_ended"},
+    )
+    close_event = await comm1.receive_output()
+    assert close_event == {"type": "websocket.close", "code": 4409}
 
     await comm1.disconnect()

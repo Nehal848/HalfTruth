@@ -35,46 +35,33 @@ def main() -> int:
     )
 
     queries = {
-        "expiry_sweep": str(
-            GameSession.objects.filter(
-                status=GameSession.Status.ACTIVE,
-                expires_at__isnull=False,
-                expires_at__lte=now,
-            )
-            .order_by("expires_at")[:20]
-            .query
+        "expiry_sweep": GameSession.objects.filter(
+            status=GameSession.Status.ACTIVE,
+            expires_at__isnull=False,
+            expires_at__lte=now,
+        ).order_by("expires_at")[:20],
+        "environment_sweep": GameSession.objects.filter(
+            status=GameSession.Status.ACTIVE,
+            env_next_at__isnull=False,
+            env_next_at__lte=now,
+        ).order_by("env_next_at")[:20],
+        "presence_sweep": PlayerParticipant.objects.filter(
+            connected=True,
+            last_seen__lt=now,
         ),
-        "environment_sweep": str(
-            GameSession.objects.filter(
-                status=GameSession.Status.ACTIVE,
-                env_next_at__isnull=False,
-                env_next_at__lte=now,
-            )
-            .order_by("env_next_at")[:20]
-            .query
+        "participant_role_lookup": PlayerParticipant.objects.filter(
+            session_id=sid,
+            role="hacker",
         ),
-        "presence_sweep": str(
-            PlayerParticipant.objects.filter(
-                connected=True,
-                last_seen__lt=now,
-            ).query
-        ),
-        "participant_role_lookup": str(
-            PlayerParticipant.objects.filter(
-                session_id=sid,
-                role="hacker",
-            ).query
-        ),
-        "latest_event_lookup": str(
-            GameEventLog.objects.filter(session_id=sid).order_by("-seq")[:1].query
-        ),
+        "latest_event_lookup": GameEventLog.objects.filter(session_id=sid).order_by("-seq")[:1],
     }
 
     with connection.cursor() as cursor:
         cursor.execute("SET enable_seqscan = off;")
-        for name, sql in queries.items():
+        for name, qs in queries.items():
+            sql, params = qs.query.get_compiler(using=connection.alias).as_sql()
             print(f"\n=== {name} ===")
-            cursor.execute(f"EXPLAIN (ANALYZE, BUFFERS) {sql}")
+            cursor.execute(f"EXPLAIN (ANALYZE, BUFFERS) {sql}", params)
             for (line,) in cursor.fetchall():
                 print(line)
         cursor.execute("SET enable_seqscan = on;")

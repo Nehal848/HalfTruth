@@ -100,6 +100,53 @@ def test_settle_chained_overheats_long_gap_iteration_guard() -> None:
     assert final_state["strikes"] == 25  # 25 overheat + 25 lockout_end = 50 events
 
 
+def test_environment_terminal_and_non_rising_edges(monkeypatch) -> None:
+    cfg = environment.get_env_config("normal")
+    with pytest.raises(ValueError, match="Unsupported difficulty"):
+        environment.get_env_config("unknown")
+
+    legacy_state = {"strikes": 0}
+    unchanged, events = environment.settle(legacy_state, cfg, 1000)
+    assert unchanged == legacy_state
+    assert events == []
+
+    exhausted = generate_state(seed=17, mode="4P", difficulty="normal")
+    exhausted["strikes"] = exhausted["max_strikes"]
+    exhausted["environment"]["next_event_ms"] = 1234
+    terminal, events = environment.settle(exhausted, cfg, 5000)
+    assert events == []
+    assert terminal["environment"]["next_event_ms"] is None
+    assert exhausted["environment"]["next_event_ms"] == 1234
+
+    cooling = environment.init_environment(random.Random(3), cfg)
+    cooling["power"] = {"comms": 80, "vault": 20}
+    cooling["vents"][0]["open"] = True
+    cooling["vents"][1]["open"] = True
+    cooling["lockout_until_ms"] = 5000
+    assert environment.rate_per_s(cooling, cfg) < 0
+    assert environment.next_event_ms(cooling, cfg) == 5000
+    assert environment.heat_at(
+        {**cooling, "heat": {"value": 120, "at_ms": 2000}}, cfg, 1000
+    ) == pytest.approx(100)
+    assert environment.is_locked_out(cooling, 4999)
+    assert not environment.is_locked_out(cooling, 5000)
+    assert not environment.is_locked_out({**cooling, "lockout_until_ms": None}, 1000)
+
+    missing_vent = {"environment": copy.deepcopy(cooling)}
+    missing_vent["environment"]["vents"] = []
+    with pytest.raises(InvalidPayload, match="Unknown vent 1"):
+        environment.toggle_vent(missing_vent, 1, cfg, 5000)
+
+    monkeypatch.setattr(environment, "_EVALUATORS", [])
+    assert environment.compute_environment({"meta": {}}) == {}
+
+    state = generate_state(seed=29, mode="4P", difficulty="normal")
+    state["environment"]["heat"]["at_ms"] = 0
+    started_at = timezone.now()
+    environment.compute_environment(state, started_at=started_at)
+    assert state["environment"]["heat"]["at_ms"] == 0
+
+
 def test_settle_idempotency_immutability_and_step_granularity_invariance() -> None:
     cfg = environment.get_env_config("normal")
     initial = generate_state(seed=33, mode="4P", difficulty="normal")

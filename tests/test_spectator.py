@@ -738,7 +738,7 @@ async def test_metrics_measurement_accuracy() -> None:
                     {
                         "type": "action",
                         "action": "terminal_cmd",
-                        "payload": {"cmd": "status"},
+                        "payload": {"cmd": "help"},
                         "client_seq": idx,
                     }
                 )
@@ -800,7 +800,7 @@ async def test_spectator_broadcast_overhead_load_20_spectators(monkeypatch, sett
                     {
                         "type": "action",
                         "action": "terminal_cmd",
-                        "payload": {"cmd": "status"},
+                        "payload": {"cmd": "help"},
                         "client_seq": seq,
                     }
                 )

@@ -39,3 +39,6 @@ Establish container-backed test/lint tooling (`Dockerfile` `dev` stage, `docker-
 ## Deviations Recorded
 - Host machine has `.venv` Python 3.12 installed alongside Docker Desktop 29.9.3; `scripts/test.ps1` and `scripts/lint.ps1` run via Docker Compose by default and support `HALFTRUTH_RUNNER=local` when executing in sandboxed host environments.
 - Historical note: the prompt referenced a voice navigator failure (`ISS-01`), which is already resolved in current `npm test` (`20/20` pass).
+
+## Outcome
+Phase 0 baseline record verified on 2026-12-08 and archived to `docs/exec-plans/completed/` on 2026-12-28. Open pre-existing baseline failures remain tracked as `GAP-03` in [tech-debt-tracker.md](../tech-debt-tracker.md).

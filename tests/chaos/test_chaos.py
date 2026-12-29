@@ -204,7 +204,7 @@ def test_chaos_redis_restart_recovery() -> None:
                         {
                             "type": "action",
                             "action": "terminal_cmd",
-                            "payload": {"cmd": "status"},
+                            "payload": {"cmd": "help"},
                             "client_seq": 1,
                         }
                     )

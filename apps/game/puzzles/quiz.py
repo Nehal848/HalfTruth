@@ -168,7 +168,9 @@ class QuizPuzzle(Puzzle):
             if active_q:
                 out["analyst_data"] = copy.deepcopy(active_q.get("analyst", {}))
                 if fmt == "split_question":
-                    out["question"] = active_q.get("q") or active_q.get("analyst", {}).get("question")
+                    out["question"] = active_q.get("q") or active_q.get("analyst", {}).get(
+                        "question"
+                    )
                 elif fmt == "half_truth":
                     out["question"] = active_q["analyst"]["claim_1"]
                 elif fmt == "decode_term":
@@ -238,7 +240,13 @@ class QuizPuzzle(Puzzle):
 
         if action == "round_interact":
             kind = payload.get("kind")
-            if kind not in ("ready_beat", "dismiss_reveal", "double_down", "link_pair", "check_order"):
+            if kind not in (
+                "ready_beat",
+                "dismiss_reveal",
+                "double_down",
+                "link_pair",
+                "check_order",
+            ):
                 raise InvalidPayload("Invalid round_interact kind.")
             if kind == "link_pair":
                 d_idx = payload.get("def_idx")
@@ -257,7 +265,9 @@ class QuizPuzzle(Puzzle):
                 if (
                     not isinstance(order, list)
                     or len(order) != 4
-                    or sorted(int(x) for x in order if isinstance(x, int) and not isinstance(x, bool))
+                    or sorted(
+                        int(x) for x in order if isinstance(x, int) and not isinstance(x, bool)
+                    )
                     != [0, 1, 2, 3]
                 ):
                     raise InvalidPayload("'order' must be a permutation of [0, 1, 2, 3].")
@@ -288,7 +298,10 @@ class QuizPuzzle(Puzzle):
             if (
                 not isinstance(choices, list)
                 or len(choices) != 2
-                or any(isinstance(c, bool) or not isinstance(c, int) or not (0 <= c < 6) for c in choices)
+                or any(
+                    isinstance(c, bool) or not isinstance(c, int) or not (0 <= c < 6)
+                    for c in choices
+                )
                 or choices[0] == choices[1]
             ):
                 raise InvalidPayload("'choices' must contain 2 distinct item indices 0..5.")
@@ -384,7 +397,9 @@ class QuizPuzzle(Puzzle):
                 }
             if kind == "link_pair":
                 if role != "agent" or fmt != "match_pairs":
-                    raise RuleError("Pair linking is only active on Match Pairs.", code="interact_invalid")
+                    raise RuleError(
+                        "Pair linking is only active on Match Pairs.", code="interact_invalid"
+                    )
                 d_idx = str(int(payload["def_idx"]))
                 t_idx = int(payload["term_idx"])
                 if d_idx in new_state.get("locked_pairs", {}):
@@ -412,7 +427,9 @@ class QuizPuzzle(Puzzle):
                 }
             if kind == "check_order":
                 if role != "agent" or fmt != "order_chain":
-                    raise RuleError("Order checking is only active on Order the Chain.", code="interact_invalid")
+                    raise RuleError(
+                        "Order checking is only active on Order the Chain.", code="interact_invalid"
+                    )
                 submitted = [int(i) for i in payload["order"]]
                 expected = [int(i) for i in card["answer"]]
                 right_count = sum(1 for a, b in zip(submitted, expected, strict=True) if a == b)
@@ -442,7 +459,9 @@ class QuizPuzzle(Puzzle):
 
             right_ans = _right_answer_display(card)
             recap = str(card.get("recap") or card.get("exp") or "")
-            concept_meta = dict(card.get("concept") or {"title": card.get("topic", "Gate"), "one_line": recap})
+            concept_meta = dict(
+                card.get("concept") or {"title": card.get("topic", "Gate"), "one_line": recap}
+            )
             strong_used = int(new_state.get("hint_level_round", 0)) >= 3
 
             reveal_obj = {
@@ -537,7 +556,9 @@ class QuizPuzzle(Puzzle):
                 "round": idx + 1,
                 "format": fmt,
                 "format_label": FORMAT_LABELS.get(fmt, "Gate"),
-                "q": str(card.get("q") or card.get("concept", {}).get("title") or f"Gate {idx + 1}"),
+                "q": str(
+                    card.get("q") or card.get("concept", {}).get("title") or f"Gate {idx + 1}"
+                ),
                 "chosen": _submitted_summary(card, payload),
                 "correct": False,
                 "points": 0,

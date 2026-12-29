@@ -34,7 +34,9 @@ def load_subject_challenges(subject: str) -> tuple[ChallengeDefinition, ...]:
     for entry in items:
         cdef = validate_challenge_dict(entry)
         if cdef.subject != norm:
-            raise ValueError(f"Challenge {cdef.id} has subject '{cdef.subject}' inside {norm}.json.")
+            raise ValueError(
+                f"Challenge {cdef.id} has subject '{cdef.subject}' inside {norm}.json."
+            )
         if cdef.id in seen_ids:
             raise ValueError(f"Duplicate challenge id '{cdef.id}' in {norm}.json.")
         seen_ids.add(cdef.id)

@@ -106,7 +106,9 @@ def _normalize_mission(mission: dict[str, Any] | None) -> dict[str, Any]:
     if m_type == "system_rescue":
         from apps.game.rescue.schemas import MISSION_SUBJECT_CHOICES
 
-        raw_subj = str(mission.get("subject") or mission.get("topic") or "networking").strip().lower()
+        raw_subj = (
+            str(mission.get("subject") or mission.get("topic") or "networking").strip().lower()
+        )
         clean_subj = raw_subj if raw_subj in MISSION_SUBJECT_CHOICES else "networking"
         try:
             rounds = int(mission.get("rounds", 5))
@@ -160,9 +162,7 @@ def create_room(
     mission_type_choice = (
         GameSession.MissionType.SYSTEM_RESCUE
         if is_rescue
-        else (
-            GameSession.MissionType.EDUCATION if is_edu else GameSession.MissionType.CLASSIC
-        )
+        else (GameSession.MissionType.EDUCATION if is_edu else GameSession.MissionType.CLASSIC)
     )
     topic_label = (
         str(clean_mission.get("subject", ""))[:40]

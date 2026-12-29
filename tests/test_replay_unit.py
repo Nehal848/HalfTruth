@@ -13,6 +13,7 @@ from apps.game.canonical import canonical_json, sha256_hex
 from apps.game.generator import generate_valid_state
 from apps.game.puzzles.base import ActionContext
 from apps.replay import engine as replay_engine
+from apps.replay.classify import event_summary
 from apps.replay.engine import (
     GENESIS_HASH,
     expand_frame_views,
@@ -291,6 +292,83 @@ def _simulate_logged_session(
     return session_meta, initial, rows
 
 
+def test_replay_collects_post_action_overheat_after_win() -> None:
+    base_ms = 1_780_310_000_000
+    initial = generate_valid_state(seed=42, mode="4P", difficulty="normal")
+    config = environment.get_env_config("normal")
+    env = initial["environment"]
+    env["heat"] = {"value": 99.2, "at_ms": base_ms}
+    env["power"] = {"comms": 20, "vault": 80}
+    env["vents"] = [
+        {"id": 1, "open": True, "cooldown_until_ms": None},
+        {"id": 2, "open": True, "cooldown_until_ms": None},
+        {"id": 3, "open": False, "cooldown_until_ms": None},
+    ]
+    env["next_event_ms"] = environment.next_event_ms(env, config)
+    initial["puzzles"]["wires"]["status"] = "solved"
+    initial["puzzles"]["otp"]["auth"]["status"] = "ok"
+    initial["progress"] = {"solved": 1, "required": 2}
+
+    at_ms = 1_000
+    ctx = ActionContext(
+        now_ms=base_ms + at_ms,
+        started_ms=base_ms,
+        mode="4P",
+        difficulty="normal",
+    )
+    state, pre_events = rules.prepare(initial, ctx)
+    assert pre_events == []
+    payload = {"code": initial["puzzles"]["otp"]["secrets"]["answer"]}
+    assert rules.can_perform("agent", "enter_otp", state, ctx=ctx)
+    rules.validate_payload("enter_otp", payload, ctx=ctx)
+    state, feedback = rules.apply("agent", "enter_otp", payload, state, ctx=ctx)
+    state, post_events = rules.prepare(state, ctx)
+    assert rules.check_outcome(state) == "WON"
+    assert [event["type"] for event in post_events] == ["env_overheat"]
+
+    rows: list[dict[str, Any]] = []
+    _append_sim_row(
+        rows,
+        role="",
+        action_type="game_started",
+        payload={"mode": "4P", "difficulty": "normal", "at_ms": base_ms},
+        result={},
+        at_ms=0,
+    )
+    _append_sim_row(
+        rows,
+        role="agent",
+        action_type="enter_otp",
+        payload={**payload, "at_ms": base_ms + at_ms},
+        result=feedback,
+        at_ms=at_ms,
+    )
+    for event in post_events:
+        _append_sim_row(
+            rows,
+            role="",
+            action_type=event["type"],
+            payload=event,
+            result={"at_ms": event["at_ms"]},
+            at_ms=event["at_ms"] - base_ms,
+        )
+    _append_sim_row(
+        rows,
+        role="",
+        action_type="game_ended",
+        payload={"result": "WON", "reason": "completed", "at_ms": at_ms},
+        result={"result": "WON", "reason": "completed"},
+        at_ms=at_ms,
+    )
+
+    result = replay(
+        {"mode": "4P", "difficulty": "normal", "status": "WON"},
+        initial,
+        rows,
+    )
+    assert result.problems == []
+
+
 # ---------------------------------------------------------------------------
 # Pure Engine & Verification Tests
 # ---------------------------------------------------------------------------
@@ -302,6 +380,15 @@ def test_canonical_json_and_sha256() -> None:
     assert canonical_json(a) == canonical_json(b)
     assert canonical_json(a) == '{"a":[1,{"c":3,"d":4}],"b":2}'
     assert len(sha256_hex(canonical_json(a))) == 64
+
+
+def test_replay_event_summaries_cover_less_common_actions() -> None:
+    assert event_summary("", "review_token") == "used review token"
+    assert event_summary("", "rescue_start") == "system rescue: started challenge"
+    assert event_summary("coordinator", "rescue_support", {"kind": "restart"}) == (
+        "coordinator support (restart)"
+    )
+    assert event_summary("", "custom_event") == "system: custom_event"
 
 
 @pytest.mark.parametrize(

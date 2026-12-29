@@ -43,7 +43,7 @@ Each player sees only their own half of the information. Server is the source of
 
 ## Where to write things down
 - Architectural decisions & deviations: [docs/design-docs/decisions.md](docs/design-docs/decisions.md)
-- Active work plans: [docs/exec-plans/active/](docs/exec-plans/active/0002-harness-restructure.md)
+- Execution plans (active & completed): [docs/PLANS.md](docs/PLANS.md), [completed](docs/exec-plans/completed/README.md)
 - Deferred bugs & debt: [docs/exec-plans/tech-debt-tracker.md](docs/exec-plans/tech-debt-tracker.md)
 
 ## Before opening a PR

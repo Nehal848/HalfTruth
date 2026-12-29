@@ -94,22 +94,22 @@
 | `SESSION_COOKIE_HTTPONLY` | `True` |
 | `SESSION_COOKIE_SAMESITE` | `'Lax'` |
 | `SESSION_SAVE_EVERY_REQUEST` | `False` |
-| `STATICFILES_DIRS` | `[WindowsPath('D:/HalfTruth/static')]` |
-| `STATIC_ROOT` | `WindowsPath('D:/HalfTruth/staticfiles')` |
+| `STATICFILES_DIRS` | `<env-configured>` |
+| `STATIC_ROOT` | `<env-configured>` |
 | `STATIC_URL` | `'static/'` |
 | `STRIKE_TIME_PENALTY_SECONDS` | `0` |
 | `SUPERVISOR_MAX_SLEEP_SECONDS` | `1.0` |
 | `SYSTEM_RESCUE_DURATION_SECONDS` | `{'easy': 720, 'normal': 720, 'hard': 720}` |
-| `TEMPLATES` | `[{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'DIRS': [WindowsPath('D...` |
+| `TEMPLATES` | `<env-configured>` |
 | `TIME_ZONE` | `'UTC'` |
 | `TRUSTED_PROXY_COUNT` | `0` |
 | `USE_I18N` | `True` |
 | `USE_TZ` | `True` |
-| `WEBRTC_ICE_SERVERS` | `[{'urls': ['stun:stun.l.google.com:19302']}, {'urls': ['turn:a.relay.metered.ca:80', 't...` |
+| `WEBRTC_ICE_SERVERS` | `<env-configured>` |
 | `WEBRTC_STUN_URLS` | `['stun:stun.l.google.com:19302']` |
-| `WEBRTC_TURN_CREDENTIAL` | `'ZhihtTxpdEdKBz/j'` |
-| `WEBRTC_TURN_URLS` | `['turn:a.relay.metered.ca:80', 'turns:a.relay.metered.ca:443?transport=tcp']` |
-| `WEBRTC_TURN_USERNAME` | `'f39e7878fb19608757b4db6e'` |
+| `WEBRTC_TURN_CREDENTIAL` | `<env-configured>` |
+| `WEBRTC_TURN_URLS` | `<env-configured>` |
+| `WEBRTC_TURN_USERNAME` | `<env-configured>` |
 | `WSGI_APPLICATION` | `'config.wsgi.application'` |
 | `WS_MAX_CONCURRENT_PER_IP` | `20` |
 | `WS_MAX_DICT_KEYS` | `32` |

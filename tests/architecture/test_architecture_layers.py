@@ -79,18 +79,17 @@ def test_l0_foundation_does_not_import_higher_layers() -> None:
             continue
         rel = path.relative_to(ROOT).as_posix()
         for mod in _imports_in_file(path):
-            if mod.startswith(("apps.game", "apps.lobby", "apps.spectate", "apps.replay", "apps.demo")):
+            if mod.startswith(
+                ("apps.game", "apps.lobby", "apps.spectate", "apps.replay", "apps.demo")
+            ):
                 top = ".".join(mod.split(".")[:3])
                 found.add(f"{rel} -> {top}")
 
     extra = sorted(found - baseline)
     stale = sorted(baseline - found)
-    assert not extra, (
-        "Layer violation in L0 Foundation:\n"
-        + "\n".join(
-            f"  - {item}: Core helpers must stay independent of feature/game apps so every layer can import L0 cleanly. Extract a shared helper or inject callbacks. See docs/architecture/LAYERS.md."
-            for item in extra
-        )
+    assert not extra, "Layer violation in L0 Foundation:\n" + "\n".join(
+        f"  - {item}: Core helpers must stay independent of feature/game apps so every layer can import L0 cleanly. Extract a shared helper or inject callbacks. See docs/architecture/LAYERS.md."
+        for item in extra
     )
     assert not stale, (
         "Stale baseline entries in tests/architecture/baseline.json (l0_imports): "
@@ -137,17 +136,14 @@ def test_l1_domain_has_no_wall_clock_random_or_uuid_calls() -> None:
 
     extra = sorted(found - baseline)
     stale = sorted(baseline - found)
-    assert not extra, (
-        "Determinism violation in L1 Domain:\n"
-        + "\n".join(
-            f"  - {item}: Domain modules must never read wall-clock time or UUID globals directly; "
-            "pass `now` / `ctx` / `rng` from L2 Services so replay stays deterministic. See docs/golden-principles/determinism.md."
-            for item in extra
-        )
+    assert not extra, "Determinism violation in L1 Domain:\n" + "\n".join(
+        f"  - {item}: Domain modules must never read wall-clock time or UUID globals directly; "
+        "pass `now` / `ctx` / `rng` from L2 Services so replay stays deterministic. See docs/golden-principles/determinism.md."
+        for item in extra
     )
-    assert not stale, (
-        f"Stale baseline entries in baseline.json (l1_clock_or_uuid): remove {stale}. See docs/architecture/LAYERS.md."
-    )
+    assert (
+        not stale
+    ), f"Stale baseline entries in baseline.json (l1_clock_or_uuid): remove {stale}. See docs/architecture/LAYERS.md."
 
 
 def test_l2_services_do_not_import_delivery_layer() -> None:
@@ -156,7 +152,9 @@ def test_l2_services_do_not_import_delivery_layer() -> None:
     for path in _l2_service_files():
         rel = path.relative_to(ROOT).as_posix()
         for mod in _imports_in_file(path):
-            if mod.endswith((".views", ".consumers", ".urls")) or mod.startswith("django.shortcuts"):
+            if mod.endswith((".views", ".consumers", ".urls")) or mod.startswith(
+                "django.shortcuts"
+            ):
                 violations.append(
                     f"{rel} imports {mod}. L2 Services must not depend on L4 HTTP/WebSocket delivery modules; "
                     "keep orchestration reusable from CLI commands and tests. See docs/architecture/LAYERS.md."
@@ -184,17 +182,14 @@ def test_l3_feature_apps_do_not_cross_import_internals() -> None:
 
     extra = sorted(found - baseline)
     stale = sorted(baseline - found)
-    assert not extra, (
-        "Cross-feature import violation in L3/L4:\n"
-        + "\n".join(
-            f"  - {item}: Feature apps must not reach into another feature's modules directly; "
-            "route shared helpers through L2 apps/game/services or an explicit public interface. See docs/architecture/LAYERS.md."
-            for item in extra
-        )
+    assert not extra, "Cross-feature import violation in L3/L4:\n" + "\n".join(
+        f"  - {item}: Feature apps must not reach into another feature's modules directly; "
+        "route shared helpers through L2 apps/game/services or an explicit public interface. See docs/architecture/LAYERS.md."
+        for item in extra
     )
-    assert not stale, (
-        f"Stale baseline entries in baseline.json (l3_cross_feature_imports): remove {stale}."
-    )
+    assert (
+        not stale
+    ), f"Stale baseline entries in baseline.json (l3_cross_feature_imports): remove {stale}."
 
 
 def test_l4_consumers_and_views_do_not_leak_raw_world_state() -> None:
@@ -214,17 +209,14 @@ def test_l4_consumers_and_views_do_not_leak_raw_world_state() -> None:
 
     extra = sorted(found - baseline)
     stale = sorted(baseline - found)
-    assert not extra, (
-        "Projection boundary violation in L4 Delivery:\n"
-        + "\n".join(
-            f"  - {item}: Views and WebSocket consumers must call apps/game/projector.py instead of "
-            "reading raw world_state directly. See docs/golden-principles/projection.md."
-            for item in extra
-        )
+    assert not extra, "Projection boundary violation in L4 Delivery:\n" + "\n".join(
+        f"  - {item}: Views and WebSocket consumers must call apps/game/projector.py instead of "
+        "reading raw world_state directly. See docs/golden-principles/projection.md."
+        for item in extra
     )
-    assert not stale, (
-        f"Stale baseline entries in baseline.json (l4_direct_world_state_access): remove {stale}."
-    )
+    assert (
+        not stale
+    ), f"Stale baseline entries in baseline.json (l4_direct_world_state_access): remove {stale}."
 
 
 def test_projector_output_keys_match_checked_in_whitelist() -> None:
@@ -240,12 +232,35 @@ def test_projector_output_keys_match_checked_in_whitelist() -> None:
             _assert_role_keys(proj, role, top_allowed, wl["roles"][role])
 
     rst = {
-        "meta": {"seed": 101, "final_seed": 101, "attempts": 1, "mode": "4P", "difficulty": "normal", "mission_type": "system_rescue"},
+        "meta": {
+            "seed": 101,
+            "final_seed": 101,
+            "attempts": 1,
+            "mode": "4P",
+            "difficulty": "normal",
+            "mission_type": "system_rescue",
+        },
         "mission": {"type": "system_rescue", "subject": "networking", "rounds": 3},
-        "puzzles": {"rescue": ChallengeEngine.build_pstate(subject="networking", count=3, difficulty="normal", rng=random.Random("101:rescue"))},
-        "rescue_meta": {"subject": "networking", "subject_name": "Networking", "mission_title": "Restore the Network", "hints_left": 2, "support_left": 2, "hint_cost_s": 10},
-        "strikes": 0, "max_strikes": 3, "progress": {"solved": 0, "required": 3}, "log": [],
-        "environment": generator.generate_valid_state(101, mode="4P", difficulty="normal")["environment"],
+        "puzzles": {
+            "rescue": ChallengeEngine.build_pstate(
+                subject="networking", count=3, difficulty="normal", rng=random.Random("101:rescue")
+            )
+        },
+        "rescue_meta": {
+            "subject": "networking",
+            "subject_name": "Networking",
+            "mission_title": "Restore the Network",
+            "hints_left": 2,
+            "support_left": 2,
+            "hint_cost_s": 10,
+        },
+        "strikes": 0,
+        "max_strikes": 3,
+        "progress": {"solved": 0, "required": 3},
+        "log": [],
+        "environment": generator.generate_valid_state(101, mode="4P", difficulty="normal")[
+            "environment"
+        ],
         "secrets": generator.generate_valid_state(101, mode="4P", difficulty="normal")["secrets"],
     }
     for role in ("hacker", "analyst", "agent", "coordinator"):
@@ -259,7 +274,13 @@ def _assert_role_keys(proj: dict, role: str, top_allowed: set[str], spec: dict) 
     extra_priv = set(proj.get("private", {}).keys()) - set(spec["private"])
     extra_sys = set(proj.get("systems", {}).keys()) - set(spec["systems"])
     extra_rescue = set(proj.get("puzzles", {}).get("rescue", {}).keys()) - set(spec["rescue"])
-    assert not extra_top and not extra_role_top and not extra_priv and not extra_sys and not extra_rescue, (
+    assert (
+        not extra_top
+        and not extra_role_top
+        and not extra_priv
+        and not extra_sys
+        and not extra_rescue
+    ), (
         f"Projector whitelist violation for role '{role}': "
         f"top={sorted(extra_top | extra_role_top)} priv={sorted(extra_priv)} "
         f"sys={sorted(extra_sys)} rescue={sorted(extra_rescue)}. "
@@ -283,7 +304,9 @@ def test_every_registered_action_has_roles_and_validator() -> None:
     for act in sorted(all_actions):
         # Verify validate_payload recognizes the action rather than throwing UnknownAction
         try:
-            rules.validate_payload(act, {})  # invalid payload raises InvalidPayload, not UnknownAction
+            rules.validate_payload(
+                act, {}
+            )  # invalid payload raises InvalidPayload, not UnknownAction
         except rules.UnknownAction as exc:
             raise AssertionError(
                 f"Registered action '{act}' failed validate_payload lookup ({exc}). "

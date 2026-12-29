@@ -119,8 +119,10 @@ def _team_event_payload(
     if action in ("answer_quiz", "round_submit"):
         rnd = feedback.get("round", "?")
         tot = feedback.get("total_rounds", "?")
-        res = "unlocked" if feedback.get("result") == "correct" else (
-            "retry" if feedback.get("result") == "retry" else "locked"
+        res = (
+            "unlocked"
+            if feedback.get("result") == "correct"
+            else ("retry" if feedback.get("result") == "retry" else "locked")
         )
         return {
             "type": "event",
@@ -474,7 +476,9 @@ def process_action(
 
                         penalized = False
                         hint_short_event: GameEventLog | None = None
-                        hint_cost_s = int(feedback.get("hint_cost_s") or feedback.get("penalty_s") or 0)
+                        hint_cost_s = int(
+                            feedback.get("hint_cost_s") or feedback.get("penalty_s") or 0
+                        )
                         if hint_cost_s > 0 and session.expires_at is not None:
                             cost_reason = "hint" if feedback.get("hint_cost_s") else "penalty"
                             _, hint_short_event = apply_deadline_shortening(

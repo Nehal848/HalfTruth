@@ -232,44 +232,47 @@ def test_three_strikes_lose_game_and_reject_later_actions() -> None:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_actions_consistent_version_and_seq(registered_test_counter_puzzle) -> None:
+def test_concurrent_actions_consistent_version_and_seq() -> None:
     """10 simultaneous actions leave contiguous event seq and consistent version/count."""
     session, participants = _start_full_room(mode="3P", difficulty="normal")
-    # Inject test-only puzzle into session world_state
-    ws = copy.deepcopy(session.world_state)
-    ws["puzzles"]["test_counter"] = registered_test_counter_puzzle.generate(
-        random.Random(1), "3P", "normal"
-    )
-    ws["progress"]["required"] = len(ws["puzzles"])
-    session.world_state = ws
-    session.save(update_fields=["world_state"])
+    puzzle = _TestCounterPuzzle()
+    registry.register(puzzle)
+    try:
+        # Inject test-only puzzle into session world_state
+        ws = copy.deepcopy(session.world_state)
+        ws["puzzles"]["test_counter"] = puzzle.generate(random.Random(1), "3P", "normal")
+        ws["progress"]["required"] = len(ws["puzzles"])
+        session.world_state = ws
+        session.save(update_fields=["world_state"])
 
-    hacker = participants["hacker"]
-    n_threads = 10
-    barrier = threading.Barrier(n_threads)
-    errors: list[Exception] = []
+        hacker = participants["hacker"]
+        n_threads = 10
+        barrier = threading.Barrier(n_threads)
+        errors: list[Exception] = []
 
-    def worker(idx: int) -> None:
-        try:
-            barrier.wait(timeout=5)
-            process_action(session.id, hacker.id, "test_bump", {}, client_seq=100 + idx)
-        except Exception as exc:
-            errors.append(exc)
-        finally:
-            connections.close_all()
+        def worker(idx: int) -> None:
+            try:
+                barrier.wait(timeout=5)
+                process_action(session.id, hacker.id, "test_bump", {}, client_seq=100 + idx)
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                connections.close_all()
 
-    threads = [threading.Thread(target=worker, args=(i,)) for i in range(n_threads)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(timeout=15)
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(n_threads)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=15)
 
-    assert not errors
-    session.refresh_from_db()
-    assert session.version == 1 + n_threads
-    assert session.world_state["puzzles"]["test_counter"]["public"]["count"] == n_threads
-    events = list(GameEventLog.objects.filter(session=session).order_by("seq"))
-    assert [e.seq for e in events] == list(range(1, len(events) + 1))
+        assert not errors
+        session.refresh_from_db()
+        assert session.version == 1 + n_threads
+        assert session.world_state["puzzles"]["test_counter"]["public"]["count"] == n_threads
+        events = list(GameEventLog.objects.filter(session=session).order_by("seq"))
+        assert [e.seq for e in events] == list(range(1, len(events) + 1))
+    finally:
+        registry.unregister("test_counter")
 
 
 @pytest.mark.django_db(transaction=True)

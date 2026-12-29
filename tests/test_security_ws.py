@@ -55,8 +55,8 @@ async def _recv_until(
 @pytest.mark.django_db(transaction=True)
 async def test_ws_origin_rejection_across_endpoints(settings) -> None:
     """T2/T3: Missing, null, and cross-origin WS upgrades are denied cleanly."""
-    settings.ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
     session, clients = await sync_to_async(_setup_room)()
+    settings.ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
     sk = clients["hacker"].session.session_key
 
     for path in (
@@ -73,6 +73,66 @@ async def test_ws_origin_rejection_across_endpoints(settings) -> None:
             comm = WebsocketCommunicator(application, path, headers=bad_hdrs)
             ok, _ = await comm.connect()
             assert not ok
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_game_consumer_authentication_denials() -> None:
+    """Game sockets reject missing sessions, unknown rooms, and nonparticipants."""
+    session, clients = await sync_to_async(_setup_room)()
+    session_key = clients["hacker"].session.session_key
+    headers = [WS_ORIGIN, (b"cookie", f"sessionid={session_key}".encode())]
+
+    no_session = WebsocketCommunicator(
+        application,
+        f"/ws/game/{session.room_code}/",
+        headers=[WS_ORIGIN],
+    )
+    connected, close_code = await no_session.connect()
+    assert not connected
+    assert close_code == 4401
+
+    missing_room = WebsocketCommunicator(
+        application,
+        "/ws/game/NO-SUCH-ROOM/",
+        headers=headers,
+    )
+    connected, close_code = await missing_room.connect()
+    assert not connected
+    assert close_code == 4404
+
+    stranger = Client()
+    await sync_to_async(stranger.get)("/")
+    stranger_headers = [
+        WS_ORIGIN,
+        (b"cookie", f"sessionid={stranger.cookies['sessionid'].value}".encode()),
+    ]
+    nonparticipant = WebsocketCommunicator(
+        application,
+        f"/ws/game/{session.room_code}/",
+        headers=stranger_headers,
+    )
+    connected, close_code = await nonparticipant.connect()
+    assert not connected
+    assert close_code == 4403
+
+    unclaimed = Client()
+    response = await sync_to_async(unclaimed.post)(
+        "/room/create/",
+        {"nickname": "Unclaimed", "mode": "3P", "difficulty": "normal"},
+    )
+    room_code = response["Location"].strip("/").split("/")[-1]
+    unclaimed_headers = [
+        WS_ORIGIN,
+        (b"cookie", f"sessionid={unclaimed.cookies['sessionid'].value}".encode()),
+    ]
+    unclaimed_socket = WebsocketCommunicator(
+        application,
+        f"/ws/game/{room_code}/",
+        headers=unclaimed_headers,
+    )
+    connected, close_code = await unclaimed_socket.connect()
+    assert not connected
+    assert close_code == 4403
 
 
 @pytest.mark.django_db(transaction=True)
@@ -300,8 +360,8 @@ async def test_ws_adversarial_fuzz_corpus_does_not_crash() -> None:
                 await comm.send_to(bytes_data=frame)
             else:
                 await comm.send_to(text_data=frame)
-            reply = json.loads(await comm.receive_from(timeout=3.0))
-            assert reply["type"] == "error"
+            replies = await _recv_until(comm, lambda m: m.get("type") == "error")
+            assert replies[-1]["type"] == "error"
 
         # Socket stays alive for valid ping after adversarial spam
         await comm.send_to(text_data=json.dumps({"type": "ping", "t": 123}))

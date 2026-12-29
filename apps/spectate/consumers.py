@@ -199,6 +199,7 @@ class SpectatorConsumer(HardenedWebSocketConsumer):
             )
         )
         if self._violations >= MAX_READ_ONLY_VIOLATIONS:
+            await self.flush_outbound(timeout=0.5)
             await self.close(code=4403)
 
     async def _metrics_loop(self, interval: float) -> None:
@@ -270,6 +271,7 @@ class SpectatorConsumer(HardenedWebSocketConsumer):
 
     async def judge_revoke(self, event: dict[str, Any]) -> None:
         await self.send(text_data=json.dumps({"type": "revoked"}))
+        await self.flush_outbound(timeout=0.5)
         await self.close(code=4410)
 
     async def lobby_snapshot(self, event: dict[str, Any]) -> None:

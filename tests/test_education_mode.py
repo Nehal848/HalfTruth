@@ -93,7 +93,9 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
         "question" in analyst_view and "clue" not in analyst_view and "options" not in analyst_view
     )
     assert (
-        hacker_view["clue"] is None and "question" not in hacker_view and "options" not in hacker_view
+        hacker_view["clue"] is None
+        and "question" not in hacker_view
+        and "options" not in hacker_view
     )
     assert "options" in agent_view and "question" not in agent_view and "clue" not in agent_view
     assert "answer_index" not in analyst_view
@@ -128,7 +130,11 @@ def test_education_quiz_role_isolation_gameplay_and_replay() -> None:
         started.refresh_from_db()
         if started.status != GameSession.Status.ACTIVE:
             break
-        cur = started.world_state["sequence"]["active_item"] if "active_item" in started.world_state["sequence"] else None
+        cur = (
+            started.world_state["sequence"]["active_item"]
+            if "active_item" in started.world_state["sequence"]
+            else None
+        )
         if cur is None:
             sched = started.world_state["sequence"]["schedule"]
             idx = int(started.world_state["sequence"]["index"])
@@ -400,7 +406,9 @@ def test_atlas_seven_round_multi_format_mechanics_and_replay() -> None:
         assert "answer" not in a_view and "answer_index" not in a_view
         assert "answer" not in h_view and "answer_index" not in h_view
         assert "answer" not in ag_view and "answer_index" not in ag_view
-        assert "question" not in co_view and "options" not in co_view and "hacker_data" not in co_view
+        assert (
+            "question" not in co_view and "options" not in co_view and "hacker_data" not in co_view
+        )
 
         if card["format"] == "half_truth":
             assert a_view["analyst_data"]["claim_1"] == card["analyst"]["claim_1"]
@@ -468,7 +476,10 @@ def test_atlas_seven_round_multi_format_mechanics_and_replay() -> None:
         q_idx += 1
         if cur_card["format"] == "order_chain":
             chk = process_action(
-                started.id, p3.id, "round_interact", {"kind": "check_order", "order": cur_card["answer"]}
+                started.id,
+                p3.id,
+                "round_interact",
+                {"kind": "check_order", "order": cur_card["answer"]},
             )
             assert chk.feedback["right_count"] == 4
         elif cur_card["format"] == "match_pairs":
@@ -545,10 +556,18 @@ def test_relaxed_classroom_mode_and_custom_topic_expedition() -> None:
         cur = sched[idx]
         if cur == "wires":
             sol_wire = started.world_state["puzzles"]["wires"]["secrets"]["solution"]
-            assert process_action(started.id, p3.id, "cut_wire", {"wire_id": sol_wire}).feedback["result"] == "disarmed"
+            assert (
+                process_action(started.id, p3.id, "cut_wire", {"wire_id": sol_wire}).feedback[
+                    "result"
+                ]
+                == "disarmed"
+            )
         elif cur == "otp":
             sol_otp = started.world_state["puzzles"]["otp"]["secrets"]["answer"]
-            assert process_action(started.id, p3.id, "enter_otp", {"code": sol_otp}).feedback["result"] == "accepted"
+            assert (
+                process_action(started.id, p3.id, "enter_otp", {"code": sol_otp}).feedback["result"]
+                == "accepted"
+            )
         else:
             step = quiz_steps[q_idx]
             q_idx += 1

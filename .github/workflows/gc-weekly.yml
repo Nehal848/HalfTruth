@@ -22,7 +22,10 @@ jobs:
           cache: "pip"
       - run: pip install -r requirements-dev.txt
       - name: Run GC & regenerate QUALITY_SCORE.md
-        run: python scripts/gc/weekly_gc.py | tee gc-report.json
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/gc/weekly_gc.py | tee gc-report.json
       - name: Audit Python dependency vulnerabilities
         run: pip-audit -r requirements.lock
       - name: Check architecture layer ratchet

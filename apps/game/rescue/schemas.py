@@ -151,25 +151,35 @@ def validate_challenge_dict(raw: dict[str, Any]) -> ChallengeDefinition:
     explanation = str(raw.get("explanation", "")).strip()
     source = str(raw.get("source", "")).strip()
     if not title or not description or not story or not explanation or not source:
-        raise ValueError(f"Challenge {cid}: title, description, story, explanation, and source are required.")
+        raise ValueError(
+            f"Challenge {cid}: title, description, story, explanation, and source are required."
+        )
 
     initial_data = raw.get("initial_data")
     role_clues = raw.get("role_clues")
     validation_rules = raw.get("validation_rules")
     hints = raw.get("hint_data")
     objectives = raw.get("learning_objectives")
-    permitted = raw.get("permitted_actions") or ["rescue_inspect", "rescue_connect", "rescue_submit"]
+    permitted = raw.get("permitted_actions") or [
+        "rescue_inspect",
+        "rescue_connect",
+        "rescue_submit",
+    ]
 
     if not isinstance(initial_data, dict):
         raise ValueError(f"Challenge {cid}: initial_data must be a dict.")
     for bad_key in _FORBIDDEN_PUBLIC_KEYS:
         if bad_key in initial_data:
-            raise ValueError(f"Challenge {cid}: initial_data must not contain private key '{bad_key}'.")
+            raise ValueError(
+                f"Challenge {cid}: initial_data must not contain private key '{bad_key}'."
+            )
 
     if not isinstance(role_clues, dict):
         raise ValueError(f"Challenge {cid}: role_clues must be a dict.")
     if not all(r in role_clues for r in ("hacker", "analyst", "agent")):
-        raise ValueError(f"Challenge {cid}: role_clues must define 'hacker', 'analyst', and 'agent'.")
+        raise ValueError(
+            f"Challenge {cid}: role_clues must define 'hacker', 'analyst', and 'agent'."
+        )
 
     if not isinstance(validation_rules, dict) or not validation_rules:
         raise ValueError(f"Challenge {cid}: validation_rules must be a non-empty dict.")

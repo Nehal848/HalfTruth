@@ -6,13 +6,21 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('game', '0006_gamesession_end_reason_gamesession_mission_type_and_more'),
+        ("game", "0006_gamesession_end_reason_gamesession_mission_type_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='gamesession',
-            name='mission_type',
-            field=models.CharField(choices=[('classic', 'Classic'), ('education', 'Education'), ('system_rescue', 'Mission: System Rescue')], default='classic', max_length=16),
+            model_name="gamesession",
+            name="mission_type",
+            field=models.CharField(
+                choices=[
+                    ("classic", "Classic"),
+                    ("education", "Education"),
+                    ("system_rescue", "Mission: System Rescue"),
+                ],
+                default="classic",
+                max_length=16,
+            ),
         ),
     ]

@@ -71,13 +71,25 @@ def build_quality_score_markdown() -> str:
         ),
         (
             "L1 Domain (`apps/game/{puzzles,rescue,rules,projector,environment}`, `apps/replay/{engine,classify}`)",
-            ("apps/game/puzzles/", "apps/game/rescue/", "apps/game/projector.py", "apps/game/rules.py", "apps/game/environment.py", "apps/replay/engine.py"),
+            (
+                "apps/game/puzzles/",
+                "apps/game/rescue/",
+                "apps/game/projector.py",
+                "apps/game/rules.py",
+                "apps/game/environment.py",
+                "apps/replay/engine.py",
+            ),
             ("projector.py", "rules", "quiz_generator.py", "ARCH-01"),
             ("tests/golden/", "test_puzzles.py", "test_system_rescue.py", "test_replay_unit.py"),
         ),
         (
             "L2 Services (`apps/game/{pipeline,broadcast,generator,supervisor}`)",
-            ("apps/game/pipeline.py", "apps/game/broadcast.py", "apps/game/generator.py", "apps/game/services.py"),
+            (
+                "apps/game/pipeline.py",
+                "apps/game/broadcast.py",
+                "apps/game/generator.py",
+                "apps/game/services.py",
+            ),
             ("GAP-03", "GAP-04"),
             ("test_pipeline_and_consumer.py", "test_phase5_loop_and_supervisor.py"),
         ),
@@ -85,7 +97,12 @@ def build_quality_score_markdown() -> str:
             "L3 Features (`apps/lobby`, `apps/spectate`, `apps/replay`, `apps/demo`)",
             ("apps/lobby/", "apps/spectate/", "apps/replay/", "apps/demo/"),
             ("apps/lobby", "apps/demo", "ARCH-02", "ISS-04", "GAP-05"),
-            ("test_lobby_services.py", "test_lobby_views.py", "test_spectator.py", "test_replay_db_and_views.py"),
+            (
+                "test_lobby_services.py",
+                "test_lobby_views.py",
+                "test_spectator.py",
+                "test_replay_db_and_views.py",
+            ),
         ),
         (
             "L4 Delivery (`templates/`, `static/js/`, `*/views.py`, `*/consumers.py`)",
@@ -122,7 +139,9 @@ def build_quality_score_markdown() -> str:
         arch_cell = f"{len(arch_hits)} (`{', '.join(arch_hits)}`)" if arch_hits else "0"
         debt_cell = f"{len(debt_hits)} ({', '.join(debt_hits)})" if debt_hits else "0"
         tests_cell = ", ".join(f"`{t}`" for t in test_refs)
-        lines.append(f"| {label} | {tests_cell} | Verified (`docs/architecture/LAYERS.md`) | {arch_cell} | {debt_cell} | **{grade}** |")
+        lines.append(
+            f"| {label} | {tests_cell} | Verified (`docs/architecture/LAYERS.md`) | {arch_cell} | {debt_cell} | **{grade}** |"
+        )
 
     lines.extend(
         [

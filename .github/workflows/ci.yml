@@ -95,11 +95,11 @@ jobs:
         run: bandit -r apps config -c .bandit
 
       - name: Scan repository with gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: "--config=.gitleaks.toml --no-git"
+        run: |
+          GITLEAKS_VERSION="8.30.1"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --config .gitleaks.toml --no-git --redact --exit-code 1
 
       - name: Run JS logic unit tests
         run: npm test
@@ -115,6 +115,7 @@ jobs:
           SECRET_KEY: ci-prod-deploy-check-secret-key-with-more-than-50-unique-chars-0123456789
           ALLOWED_HOSTS: localhost
           SECURE_SSL_REDIRECT: "True"
+          DJANGO_ALLOW_ASYNC_UNSAFE: ""
         run: python manage.py check --deploy --fail-level WARNING
 
       - name: Run Python tests with coverage gates

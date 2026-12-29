@@ -302,13 +302,17 @@ def apply(
         cmd = payload["cmd"]
         if cmd == "diag":
             if "wires" not in new_state["puzzles"]:
-                raise RuleError("diag is only available in Classic Bomb Defusal.", code="not_allowed")
+                raise RuleError(
+                    "diag is only available in Classic Bomb Defusal.", code="not_allowed"
+                )
             new_state["revealed"]["hacker"]["serial"] = True
             serial = new_state["puzzles"]["wires"]["hidden"]["hacker"]["serial"]
             feedback: dict[str, Any] = {"cmd": "diag", "serial": serial}
         elif cmd == "scan":
             if "otp" not in new_state["puzzles"]:
-                raise RuleError("scan is only available in Classic Bomb Defusal.", code="not_allowed")
+                raise RuleError(
+                    "scan is only available in Classic Bomb Defusal.", code="not_allowed"
+                )
             new_state["revealed"]["hacker"]["feed"] = True
             header = new_state["puzzles"]["otp"]["hidden"]["hacker"]["header"]
             feedback = {"cmd": "scan", "header": header}
@@ -362,10 +366,14 @@ def apply(
                             eliminated.append(ni)
                     quiz_pstate["eliminated_options"] = eliminated
                 if target_lvl >= 3:
-                    quiz_pstate["strong_hints_used"] = int(quiz_pstate.get("strong_hints_used", 0)) + 1
+                    quiz_pstate["strong_hints_used"] = (
+                        int(quiz_pstate.get("strong_hints_used", 0)) + 1
+                    )
 
                 base_cost = int(
-                    edu_meta.get("hint_cost_s", settings.HT_HINT_COST_S.get(resolved.difficulty, 10))
+                    edu_meta.get(
+                        "hint_cost_s", settings.HT_HINT_COST_S.get(resolved.difficulty, 10)
+                    )
                 )
                 if bool(quiz_pstate.get("relaxed", False)) or bool(edu_meta.get("relaxed", False)):
                     hint_cost_s = 0
@@ -477,7 +485,9 @@ def apply(
     return new_state, feedback
 
 
-def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple[dict[str, Any], dict[str, Any]]:
+def _apply_review_token(
+    state: dict[str, Any], resolved: ActionContext
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Eliminate one decoy/wrong option from the active Education Gate (4P Coordinator)."""
     new_state = copy.deepcopy(state)
     cur_item = active_item(new_state)
@@ -485,7 +495,9 @@ def _apply_review_token(state: dict[str, Any], resolved: ActionContext) -> tuple
     if not quiz_pstate or not (cur_item and cur_item.startswith("quiz:")):
         raise RuleError("A review token can't be used on this gate.", code="review_unavailable")
     if quiz_pstate.get("review_used_round"):
-        raise RuleError("A review token has already been used on this gate.", code="review_unavailable")
+        raise RuleError(
+            "A review token has already been used on this gate.", code="review_unavailable"
+        )
 
     edu_meta = new_state.setdefault("education_meta", {})
     tokens_left = int(edu_meta.get("review_tokens_left", 0))
@@ -545,7 +557,10 @@ def _apply_time_bank(
     new_state = copy.deepcopy(state)
     quiz_pstate = new_state.get("puzzles", {}).get("quiz")
     if not quiz_pstate or quiz_pstate.get("status") == "solved":
-        raise RuleError("Time Bank is only available during an active Education expedition.", code="bonus_unavailable")
+        raise RuleError(
+            "Time Bank is only available during an active Education expedition.",
+            code="bonus_unavailable",
+        )
     edu_meta = new_state.setdefault("education_meta", {})
     left = int(edu_meta.get("time_bank_left", 0))
     if left <= 0:
@@ -602,7 +617,9 @@ def check_outcome(state: dict[str, Any]) -> str | None:
         if isinstance(quiz, dict):
             rounds = max(1, int(quiz.get("rounds", 1)))
             correct = int(quiz.get("correct_count", 0))
-            pass_mark = float(state.get("education_meta", {}).get("pass_mark", settings.HT_PASS_MARK))
+            pass_mark = float(
+                state.get("education_meta", {}).get("pass_mark", settings.HT_PASS_MARK)
+            )
             if (correct / rounds) + 1e-9 < pass_mark:
                 return "LOST"
         return "WON"

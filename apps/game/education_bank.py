@@ -68,9 +68,7 @@ def validate_question(item: dict[str, Any]) -> tuple[bool, str]:
     options = list(item.get("options") or item.get("o") or [])
     explanation = str(item.get("explanation") or item.get("exp") or "")
     try:
-        correct_idx = int(
-            item["correct_index"] if "correct_index" in item else item.get("a", -1)
-        )
+        correct_idx = int(item["correct_index"] if "correct_index" in item else item.get("a", -1))
     except (TypeError, ValueError):
         return False, "invalid_correct_index"
 

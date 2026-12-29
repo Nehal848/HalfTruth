@@ -749,15 +749,22 @@ def _require_education_host(
         or (game_session.world_state or {}).get("mission", {}).get("type") == "education"
     )
     if not is_edu:
-        return None, JsonResponse({"error": "Quiz preview is only available in Education mode."}, status=400)
+        return None, JsonResponse(
+            {"error": "Quiz preview is only available in Education mode."}, status=400
+        )
     if game_session.status != GameSession.Status.WAITING:
-        return None, JsonResponse({"error": "Cannot modify quiz after the game has started."}, status=409)
+        return None, JsonResponse(
+            {"error": "Cannot modify quiz after the game has started."}, status=409
+        )
     return game_session, None
 
 
 def _session_mission_topic_and_rounds(game_session: GameSession) -> tuple[str, int]:
     mission = (game_session.world_state or {}).get("mission") or {}
-    topic = str(game_session.topic_label or mission.get("topic") or "Networking").strip() or "Networking"
+    topic = (
+        str(game_session.topic_label or mission.get("topic") or "Networking").strip()
+        or "Networking"
+    )
     try:
         rounds = int(game_session.quiz_rounds or mission.get("rounds") or 5)
     except (TypeError, ValueError):

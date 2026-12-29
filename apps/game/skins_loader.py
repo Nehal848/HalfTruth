@@ -52,14 +52,18 @@ def validate_skin(data: dict[str, Any]) -> tuple[bool, str]:
         return False, "invalid_feed_style"
 
     wire_names = data["wire_names"]
-    if not isinstance(wire_names, list) or len(wire_names) < 4 or not all(
-        isinstance(w, str) and w.strip() for w in wire_names
+    if (
+        not isinstance(wire_names, list)
+        or len(wire_names) < 4
+        or not all(isinstance(w, str) and w.strip() for w in wire_names)
     ):
         return False, "invalid_wire_names"
 
     header_names = data["header_names"]
-    if not isinstance(header_names, list) or len(header_names) < 4 or not all(
-        isinstance(h, str) and h.strip() for h in header_names
+    if (
+        not isinstance(header_names, list)
+        or len(header_names) < 4
+        or not all(isinstance(h, str) and h.strip() for h in header_names)
     ):
         return False, "invalid_header_names"
 

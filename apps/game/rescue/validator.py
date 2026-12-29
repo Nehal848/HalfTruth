@@ -103,7 +103,9 @@ class ChallengeValidator:
                     "invalid_solution",
                     "Selected evidence matches, but the remediation/classification action is incorrect.",
                 )
-        return ValidationOutcome(True, "solved", "Evidence correlation and response action verified.")
+        return ValidationOutcome(
+            True, "solved", "Evidence correlation and response action verified."
+        )
 
     @staticmethod
     def _validate_code_repair(rules: dict[str, Any], payload: dict[str, Any]) -> ValidationOutcome:
@@ -120,7 +122,9 @@ class ChallengeValidator:
                     "invalid_solution",
                     f"Code execution order incorrect ({right_pos}/{len(expected_order)} lines aligned).",
                 )
-            return ValidationOutcome(True, "solved", "Code sequence passes static control-flow validation.")
+            return ValidationOutcome(
+                True, "solved", "Code sequence passes static control-flow validation."
+            )
 
         if mode == "predict_output":
             expected_out = str(rules.get("expected_output", "")).strip()
@@ -135,7 +139,9 @@ class ChallengeValidator:
                 try:
                     sub_line = int(payload.get("bug_line", -1))
                 except (TypeError, ValueError):
-                    return ValidationOutcome(False, "invalid_payload", "bug_line must be an integer.")
+                    return ValidationOutcome(
+                        False, "invalid_payload", "bug_line must be an integer."
+                    )
                 if sub_line != int(rules["expected_bug_line"]):
                     return ValidationOutcome(
                         False,
@@ -171,8 +177,7 @@ class ChallengeValidator:
     @staticmethod
     def _validate_diagram(rules: dict[str, Any], payload: dict[str, Any]) -> ValidationOutcome:
         expected_map = {
-            str(k).strip(): str(v).strip()
-            for k, v in (rules.get("expected_mapping") or {}).items()
+            str(k).strip(): str(v).strip() for k, v in (rules.get("expected_mapping") or {}).items()
         }
         submitted = payload.get("mapping") or {}
         if not isinstance(submitted, dict):

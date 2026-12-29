@@ -11,17 +11,18 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-os.environ.setdefault("REDIS_URL", "memory://")
-os.environ.setdefault("USE_IN_MEMORY_CHANNEL_LAYER", "1")
-os.environ.setdefault("SECRET_KEY", "docs-generator-placeholder-key-not-for-runtime")
+if not os.environ.get("DJANGO_SETTINGS_MODULE"):
+    os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.dev"
+    os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+    os.environ.setdefault("REDIS_URL", "memory://")
+    os.environ.setdefault("USE_IN_MEMORY_CHANNEL_LAYER", "1")
+    os.environ.setdefault("SECRET_KEY", "docs-generator-placeholder-key-not-for-runtime")
 
 import django  # noqa: E402
-
-django.setup()
-
 from django.apps import apps as django_apps  # noqa: E402
+
+if not django_apps.ready:
+    django.setup()
 
 from apps.game import puzzles as _loaded_puzzles  # noqa: E402, F401
 from apps.game import rules  # noqa: E402
@@ -29,7 +30,7 @@ from apps.game.puzzles import registry  # noqa: E402
 from config.settings import base as base_settings  # noqa: E402
 from tests.golden.snapshot_helpers import extract_interface_snapshots  # noqa: E402
 
-_SECRET_SUBSTRINGS = ("SECRET", "PASSWORD", "TOKEN", "KEY", "DSN")
+_SECRET_SUBSTRINGS = ("SECRET", "PASSWORD", "TOKEN", "KEY", "DSN", "CREDENTIAL")
 _ENV_DEPENDENT_SETTINGS = frozenset(
     {
         "DATABASES",
@@ -40,15 +41,22 @@ _ENV_DEPENDENT_SETTINGS = frozenset(
         "CSRF_TRUSTED_ORIGINS",
         "DEBUG",
         "BASE_DIR",
+        "STATICFILES_DIRS",
+        "STATIC_ROOT",
+        "TEMPLATES",
+        "WEBRTC_ICE_SERVERS",
+        "WEBRTC_TURN_URLS",
+        "WEBRTC_TURN_USERNAME",
+        "WEBRTC_TURN_CREDENTIAL",
     }
 )
 
 
 def _safe_setting_repr(name: str, val: Any) -> str:
-    if any(tok in name for tok in _SECRET_SUBSTRINGS) and isinstance(val, str) and val:
-        return "`<redacted>`"
     if name in _ENV_DEPENDENT_SETTINGS:
         return "`<env-configured>`"
+    if any(tok in name for tok in _SECRET_SUBSTRINGS) and isinstance(val, str) and val:
+        return "`<redacted>`"
     txt = repr(val).replace("|", "\\|").replace("\n", " ")
     if len(txt) > 90:
         txt = txt[:87] + "..."
@@ -100,7 +108,15 @@ def render_all_docs() -> dict[str, str]:
     ]
     for msg_type in snap["ws_message_types"]:
         ws_lines.append(f"- `{msg_type}`")
-    ws_lines.extend(["", "## Registered Game Actions", "", "| Action | Allowed Roles | Scope |", "|---|---|---|"])
+    ws_lines.extend(
+        [
+            "",
+            "## Registered Game Actions",
+            "",
+            "| Action | Allowed Roles | Scope |",
+            "|---|---|---|",
+        ]
+    )
     action_table = registry.action_table()
     for act in sorted(action_table):
         roles_str = ", ".join(action_table[act])
@@ -138,7 +154,9 @@ def render_all_docs() -> dict[str, str]:
     err_lines.append("")
 
     # 6. rate-limits.md
-    rl_keys = [k for k in snap["settings_keys"] if "RATE" in k or "LIMIT" in k or "MAX_" in k or "CAP" in k]
+    rl_keys = [
+        k for k in snap["settings_keys"] if "RATE" in k or "LIMIT" in k or "MAX_" in k or "CAP" in k
+    ]
     rl_lines = [
         "# Generated Rate Limits & Resource Caps",
         "",
@@ -174,8 +192,10 @@ def render_all_docs() -> dict[str, str]:
                     continue
                 ftype = field.get_internal_type()
                 null_flag = "yes" if getattr(field, "null", False) else "no"
-                idx_flag = "unique" if getattr(field, "unique", False) else (
-                    "index" if getattr(field, "db_index", False) else "-"
+                idx_flag = (
+                    "unique"
+                    if getattr(field, "unique", False)
+                    else ("index" if getattr(field, "db_index", False) else "-")
                 )
                 db_lines.append(f"| `{field.name}` | `{ftype}` | {null_flag} | {idx_flag} |")
             db_lines.append("")

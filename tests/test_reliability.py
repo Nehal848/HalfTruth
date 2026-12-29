@@ -1,7 +1,7 @@
 """Database reliability, Redis outage survival, query budgets, and payload size tests (T6, T10)."""
 
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from django.db import OperationalError, connection
@@ -56,7 +56,9 @@ def test_broadcast_survives_redis_outage_post_commit() -> None:
     session, pids = _start_4p_room()
 
     with patch("apps.game.broadcast.get_channel_layer") as mock_cl:
-        mock_cl.return_value.group_send.side_effect = ConnectionError("Redis unavailable")
+        mock_cl.return_value.group_send = AsyncMock(
+            side_effect=ConnectionError("Redis unavailable")
+        )
         res = process_action(
             session.id,
             pids["hacker"],

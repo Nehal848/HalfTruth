@@ -11,17 +11,18 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-os.environ.setdefault("REDIS_URL", "memory://")
-os.environ.setdefault("USE_IN_MEMORY_CHANNEL_LAYER", "1")
-os.environ.setdefault("SECRET_KEY", "docs-generator-placeholder-key-not-for-runtime")
+if not os.environ.get("DJANGO_SETTINGS_MODULE"):
+    os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.dev"
+    os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+    os.environ.setdefault("REDIS_URL", "memory://")
+    os.environ.setdefault("USE_IN_MEMORY_CHANNEL_LAYER", "1")
+    os.environ.setdefault("SECRET_KEY", "docs-generator-placeholder-key-not-for-runtime")
 
 import django  # noqa: E402
-
-django.setup()
-
 from django.apps import apps as django_apps  # noqa: E402
+
+if not django_apps.ready:
+    django.setup()
 
 from apps.game import puzzles as _loaded_puzzles  # noqa: E402, F401
 from apps.game import rules  # noqa: E402

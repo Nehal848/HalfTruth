@@ -1,8 +1,11 @@
 """Tests for EchoConsumer WebSocket behavior."""
 
+import pytest
 from channels.testing import WebsocketCommunicator
 
 from config.asgi import application
+
+pytestmark = pytest.mark.django_db
 
 WS_HEADERS = [(b"origin", b"http://localhost:8000")]
 

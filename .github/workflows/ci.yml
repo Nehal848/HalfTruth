@@ -120,6 +120,7 @@ jobs:
 
       - name: Run Python tests with coverage gates
         run: |
+          mkdir -p staticfiles
           pytest -m "not slow" --cov=apps --cov-report=term-missing --cov-report=json:coverage.json
           python scripts/check_coverage_thresholds.py coverage.json
 

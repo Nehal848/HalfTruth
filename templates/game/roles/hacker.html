@@ -10,10 +10,14 @@
         </template>
 
         <!-- Terminal Header -->
-        <div class="bg-neutral-950 border-b border-emerald-900/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-400" x-text="puzzles.rescue ? ('Ops Terminal · ' + (puzzles.rescue.mission_title || 'System Rescue')) : (puzzles.quiz ? ('Decoder Bench · ' + puzzles.quiz.topic) : 'Hacker Terminal')">
+        <div class="bg-neutral-950/95 border-b border-emerald-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1.5 mr-1" aria-hidden="true">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500/70"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400/70"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                </div>
+                <h1 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-300" x-text="puzzles.rescue ? ('Ops Terminal · ' + (puzzles.rescue.mission_title || 'System Rescue')) : (puzzles.quiz ? ('Decoder Bench · ' + puzzles.quiz.topic) : 'Hacker Terminal')">
                     Hacker Terminal
                 </h1>
                 <template x-if="puzzles.rescue && puzzles.rescue.challenge">
@@ -87,7 +91,8 @@
         </div>
 
         <!-- Prompt Input + Quick Commands -->
-        <div class="border-t border-emerald-800/80 bg-neutral-950 px-3 py-3 space-y-2.5">
+        <div class="border-t border-emerald-500/25 bg-neutral-950/95 px-4 py-3.5 space-y-3">
+            <p class="text-[11px] text-neutral-400">Type a command or tap a quick button below, then read what you uncover aloud to your team.</p>
             <form @submit.prevent="submit()" class="flex items-center gap-2">
                 <label for="hacker-cli-input" class="text-xs sm:text-sm text-emerald-400 font-bold shrink-0">
                     <span class="hidden sm:inline">halftruth@node:</span>~$
@@ -124,10 +129,10 @@
                             type="button"
                             @click="runQuick('diag')"
                             :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
-                            class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                            class="px-3 py-1.5 rounded-lg border font-mono text-xs transition active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
                             :class="priv.revealed?.serial
-                                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
-                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                                ? 'bg-emerald-950/80 border-emerald-400/80 text-emerald-200'
+                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950 hover:border-emerald-400'"
                         >
                             <span x-text="priv.revealed?.serial ? 'diag ✓ (Serial)' : 'diag (Reveal Serial)'"></span>
                         </button>
@@ -135,10 +140,10 @@
                             type="button"
                             @click="runQuick('scan')"
                             :disabled="$store.ht.controlsDisabled || isLocked || $store.ht.isBusy('terminal_cmd')"
-                            class="px-2.5 py-1 rounded border font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
+                            class="px-3 py-1.5 rounded-lg border font-mono text-xs transition active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-40"
                             :class="priv.revealed?.feed
-                                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
-                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950'"
+                                ? 'bg-emerald-950/80 border-emerald-400/80 text-emerald-200'
+                                : 'bg-neutral-900 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950 hover:border-emerald-400'"
                         >
                             <span x-text="priv.revealed?.feed ? 'scan ✓ (Feed)' : 'scan (Capture Feed)'"></span>
                         </button>

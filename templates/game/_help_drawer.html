@@ -6,71 +6,74 @@
         @keydown.escape.window="$store.ht.closeHelp()"
         class="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm flex justify-end"
     >
-        <div class="w-full max-w-md bg-neutral-900 border-l border-neutral-800 h-full overflow-y-auto p-5 space-y-5 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
-                <h2 id="ht-help-title" class="text-sm font-bold uppercase tracking-widest text-emerald-400">
-                    Role Quick Reference
-                </h2>
+        <div class="ht-help-panel w-full max-w-md bg-neutral-900/95 border-l border-white/10 h-full overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+                <div>
+                    <h2 id="ht-help-title" class="text-sm font-bold uppercase tracking-widest text-emerald-300">
+                        Quick Guide
+                    </h2>
+                    <p class="text-[11px] text-neutral-400 mt-0.5">Everything you need for your half of the room.</p>
+                </div>
                 <button
                     type="button"
                     @click="$store.ht.closeHelp()"
                     aria-label="Go back and close help drawer"
-                    class="min-h-[44px] px-3 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-neutral-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    class="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-100 transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 >
-                    &larr; Back
+                    Close
                 </button>
             </div>
 
-            <div class="space-y-4 text-xs text-neutral-300">
+            <div class="space-y-4 text-xs text-neutral-200 leading-relaxed">
                 <template x-if="$store.ht.role === 'hacker'">
-                    <div class="space-y-2 bg-black/60 border border-emerald-800/60 rounded-lg p-4">
-                        <p class="font-bold uppercase text-emerald-400">Hacker // Terminal</p>
-                        <ul class="list-disc list-inside space-y-1">
-                            <li>Run <code>diag</code> to reveal the hardware serial number.</li>
-                            <li>Run <code>scan</code> to capture the encrypted feed &amp; header.</li>
-                            <li>Run <code>clear</code> to clear local terminal scrollback.</li>
-                            <li>Read the serial and feed header/digits aloud to the Analyst.</li>
+                    <div class="space-y-2.5 bg-emerald-950/25 border border-emerald-500/35 rounded-xl p-4">
+                        <p class="font-bold uppercase tracking-wider text-emerald-300">Hacker &middot; Live Clues</p>
+                        <ul class="list-disc list-inside space-y-1.5 text-neutral-200">
+                            <li>Run <code class="px-1 py-0.5 rounded bg-black/50 text-emerald-300">diag</code> to reveal the hardware serial number.</li>
+                            <li>Run <code class="px-1 py-0.5 rounded bg-black/50 text-emerald-300">scan</code> to capture the encrypted feed &amp; header.</li>
+                            <li>Run <code class="px-1 py-0.5 rounded bg-black/50 text-emerald-300">clear</code> if your terminal gets crowded.</li>
+                            <li>Read the serial and feed header/digits aloud to your Analyst.</li>
                         </ul>
                     </div>
                 </template>
 
                 <template x-if="$store.ht.role === 'analyst'">
-                    <div class="space-y-2 bg-sky-950/40 border border-sky-700/60 rounded-lg p-4">
-                        <p class="font-bold uppercase text-sky-300">Analyst // Blueprint</p>
-                        <ul class="list-disc list-inside space-y-1">
-                            <li>Evaluate Wire rules in order — <strong>first matching rule wins</strong>.</li>
-                            <li>Decode OTP digits using the Hacker's header shift, then apply the Agent's LED transform.</li>
-                            <li>In 4P, check the Ops Manual tab for required Comms &amp; Vault power thresholds.</li>
+                    <div class="space-y-2.5 bg-sky-950/35 border border-sky-400/35 rounded-xl p-4">
+                        <p class="font-bold uppercase tracking-wider text-sky-300">Analyst &middot; Rulebook</p>
+                        <ul class="list-disc list-inside space-y-1.5 text-neutral-200">
+                            <li>Check Wire rules from top to bottom &mdash; <strong>first match wins</strong>.</li>
+                            <li>Decode OTP digits using Hacker&rsquo;s header shift, then apply Agent&rsquo;s LED rule.</li>
+                            <li>In 4P, check the Ops Manual tab for Comms &amp; Vault power thresholds.</li>
                         </ul>
                     </div>
                 </template>
 
                 <template x-if="$store.ht.role === 'agent'">
-                    <div class="space-y-2 bg-amber-950/30 border border-amber-700/60 rounded-lg p-4">
-                        <p class="font-bold uppercase text-amber-300">Field Agent // Hardware Deck</p>
-                        <ul class="list-disc list-inside space-y-1">
-                            <li>Describe all wires (colour, pattern, count) and LED colour aloud.</li>
-                            <li>Confirm carefully before cutting a wire — wrong cuts add a strike.</li>
-                            <li>In 4P, enter the Coordinator's 3-digit Auth code before submitting the final OTP.</li>
+                    <div class="space-y-2.5 bg-amber-950/25 border border-amber-400/35 rounded-xl p-4">
+                        <p class="font-bold uppercase tracking-wider text-amber-300">Field Agent &middot; Controls</p>
+                        <ul class="list-disc list-inside space-y-1.5 text-neutral-200">
+                            <li>Describe every wire (colour, pattern, count) and your LED colour aloud.</li>
+                            <li>Double-check with your Analyst before cutting &mdash; wrong cuts add a strike.</li>
+                            <li>In 4P, enter Coordinator&rsquo;s 3-digit Auth code before the final OTP.</li>
                         </ul>
                     </div>
                 </template>
 
                 <template x-if="$store.ht.role === 'coordinator'">
-                    <div class="space-y-2 bg-cyan-950/30 border border-cyan-700/60 rounded-lg p-4">
-                        <p class="font-bold uppercase text-cyan-300">Coordinator // Grid &amp; Thermal (4P)</p>
-                        <ul class="list-disc list-inside space-y-1">
-                            <li>Comms + Vault always equals 100%. Route Comms for Hacker, Vault for Agent.</li>
-                            <li>Boost Vault high enough to reveal the 3-digit Auth code, then read it aloud.</li>
-                            <li>Keep heat below 100 using up to 2 open vents; hitting 100 causes a strike + team lockout.</li>
-                            <li>Hold Dead-Man Override for 2s once per game (below thermal cap) for emergency time.</li>
+                    <div class="space-y-2.5 bg-cyan-950/25 border border-cyan-400/35 rounded-xl p-4">
+                        <p class="font-bold uppercase tracking-wider text-cyan-300">Coordinator &middot; Power &amp; Heat (4P)</p>
+                        <ul class="list-disc list-inside space-y-1.5 text-neutral-200">
+                            <li>Comms + Vault always equals 100%. Route Comms to Hacker, Vault to Agent.</li>
+                            <li>Push Vault high enough to reveal the 3-digit Auth code and read it aloud.</li>
+                            <li>Keep heat below 100 using up to 2 open vents; hitting 100 triggers a strike and lockout.</li>
+                            <li>Hold Dead-Man Override for 2s once per game for emergency time.</li>
                         </ul>
                     </div>
                 </template>
 
-                <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-4 space-y-1.5">
-                    <p class="font-bold uppercase text-neutral-200">Mission Rules</p>
-                    <p>Win by disarming both modules before time expires. Strike limits: Easy 4, Normal 3, Hard 2.</p>
+                <div class="bg-white/[0.03] border border-white/10 rounded-xl p-4 space-y-1.5">
+                    <p class="font-bold uppercase tracking-wider text-neutral-100">How to Win</p>
+                    <p class="text-neutral-300">Solve every module together before the timer hits 00:00. Strike limits: Easy 4, Normal 3, Hard 2.</p>
                 </div>
             </div>
         </div>

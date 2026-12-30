@@ -15,8 +15,8 @@ jobs:
       REDIS_URL: "memory://"
       USE_IN_MEMORY_CHANNEL_LAYER: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -30,7 +30,7 @@ jobs:
         run: pip-audit -r requirements.lock
       - name: Check architecture layer ratchet
         run: pytest tests/architecture/ -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gc-weekly-report

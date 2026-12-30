@@ -1,37 +1,62 @@
-<section class="px-card space-y-3">
-    <div class="flex items-center justify-between border-b border-white/10 pb-2">
-        <h2 class="px-lbl">Squad Presence</h2>
-        <span class="text-[11px]" style="color: var(--mut);" x-text="$store.ht.players.length + ' operators'"></span>
+<section class="px-card ht-room-panel space-y-3">
+    <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <div class="flex items-center gap-2">
+            <span class="ht-panel-pip" aria-hidden="true"></span>
+            <h2 class="px-lbl">Your Squad</h2>
+        </div>
+        <span class="text-[11px] font-medium" style="color: var(--mut);" x-text="$store.ht.players.filter((p) => p.connected).length + ' of ' + $store.ht.players.length + ' here'"></span>
     </div>
 
     <ul class="space-y-2">
         <template x-for="player in $store.ht.players" :key="player.id">
             <li
-                class="px-who justify-between gap-2 text-xs transition"
-                :class="player.connected ? 'opacity-100' : 'opacity-50'"
+                class="px-who ht-operator-row justify-between gap-2.5 text-xs transition"
+                :style="'--op-c:' + (player.role === 'hacker' ? '#3dff9a' : (player.role === 'analyst' ? '#7da2ff' : (player.role === 'agent' ? '#ffb020' : (player.role === 'coordinator' ? '#00d4ff' : '#94a3b8'))))"
+                :class="{
+                    'opacity-100': player.connected,
+                    'opacity-55': !player.connected,
+                    'ht-voice-speaking': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking'
+                }"
             >
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0">
                     <span
-                        class="w-2.5 h-2.5 rounded-full shrink-0"
-                        :class="player.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
-                        :aria-label="player.connected ? 'Connected' : 'Disconnected'"
-                    ></span>
-                    <span class="truncate font-semibold" x-text="player.nickname"></span>
-                    <template x-if="player.id === $store.ht.participantId">
-                        <span class="px-badge" style="--c:#38e1ff">You</span>
-                    </template>
+                        class="ht-avatar"
+                        :class="{ 'ht-avatar-speaking': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking' }"
+                        x-text="(player.nickname || '?').slice(0, 1).toUpperCase()"
+                        aria-hidden="true"
+                    >
+                        <span class="sr-only" x-text="player.connected ? 'Connected' : 'Disconnected'"></span>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="truncate font-semibold text-neutral-100" x-text="player.nickname"></span>
+                            <template x-if="player.id === $store.ht.participantId">
+                                <span class="px-badge" style="--c:#38e1ff">You</span>
+                            </template>
+                            <template x-if="player.is_host && player.id !== $store.ht.participantId">
+                                <span class="ht-host-badge">Host</span>
+                            </template>
+                        </div>
+                        <span class="text-[10px] uppercase tracking-wider text-neutral-400 block" x-text="player.role || 'Joining…'"></span>
+                    </div>
                 </div>
-                <div class="text-right shrink-0 flex items-center gap-2">
+                <div class="text-right shrink-0 flex flex-col items-end gap-1">
                     <span
-                        class="text-[10px] px-1.5 py-0.5 rounded border uppercase tracking-wider"
+                        class="text-[10px] px-2 py-0.5 rounded-full border font-medium"
                         :class="{
-                            'border-emerald-500 text-emerald-300 ring-2 ring-emerald-400/60': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking',
-                            'border-emerald-700/70 text-emerald-400': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'connected',
-                            'border-amber-700/70 text-amber-400': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'muted',
-                            'border-neutral-700 text-neutral-500': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'offline'
+                            'border-emerald-400/80 bg-emerald-500/15 text-emerald-200': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking',
+                            'border-emerald-700/60 bg-emerald-950/50 text-emerald-300': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'connected',
+                            'border-amber-600/60 bg-amber-950/50 text-amber-300': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'muted',
+                            'border-neutral-700/70 bg-white/5 text-neutral-400': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'offline'
                         }"
-                        x-text="$store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')"
+                        x-text="!player.connected ? 'Away' : (($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking' ? 'Speaking' : (($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'connected' ? 'In voice' : (($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'muted' ? 'Muted' : 'Text only')))"
                     ></span>
+                    <template x-if="!player.connected">
+                        <span
+                            class="text-[10px] text-rose-300/90 block"
+                            x-text="typeof player.last_seen_age_s === 'number' ? 'Left ' + player.last_seen_age_s + 's ago' : 'Reconnecting'"
+                        ></span>
+                    </template>
                     <template x-if="$store.voice.joined && player.id !== $store.ht.participantId && ($store.voice.peerStates[player.role] || 'offline') !== 'offline'">
                         <input
                             type="range"
@@ -41,36 +66,30 @@
                             :value="$store.voice.peerVolumes[player.role] ?? 1.0"
                             @input="$store.voice.setPeerVolume(player.role, $event.target.value)"
                             :aria-label="'Volume for ' + player.role"
-                            class="w-14 accent-emerald-400 cursor-pointer"
-                            title="Teammate volume"
+                            class="w-16 accent-emerald-400 cursor-pointer"
+                            title="Adjust teammate volume"
                         >
                     </template>
-                    <div>
-                        <span class="px-lbl block" x-text="player.role || '—'"></span>
-                        <template x-if="!player.connected">
-                            <span
-                                class="text-[10px] text-rose-400/90 block"
-                                x-text="typeof player.last_seen_age_s === 'number' ? 'Disconnected (' + player.last_seen_age_s + 's)' : 'Disconnected'"
-                            ></span>
-                        </template>
-                    </div>
                 </div>
             </li>
         </template>
     </ul>
 
-    <div class="border-t border-white/10 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="border-t border-white/10 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <template x-if="!$store.voice.joined">
-            <button
-                type="button"
-                @click="$store.voice.join()"
-                class="ht-comms-join"
-            >
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3zm-5 8a1 1 0 10-2 0 7 7 0 006 6.92V19H7a1 1 0 100 2h6a1 1 0 100-2h-2v-2.08A7 7 0 0017 10a1 1 0 10-2 0 5 5 0 01-10 0z"/>
-                </svg>
-                <span>Join Comms</span>
-            </button>
+            <div class="w-full space-y-2">
+                <p class="ht-voice-nudge">Talking makes this 10&times; easier &mdash; hop on voice with your squad.</p>
+                <button
+                    type="button"
+                    @click="$store.voice.join()"
+                    class="ht-comms-join w-full justify-center"
+                >
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path d="M10 2a3 3 0 00-3 3v5a3 3 0 006 0V5a3 3 0 00-3-3zm-5 8a1 1 0 10-2 0 7 7 0 006 6.92V19H7a1 1 0 100 2h6a1 1 0 100-2h-2v-2.08A7 7 0 0017 10a1 1 0 10-2 0 5 5 0 01-10 0z"/>
+                    </svg>
+                    <span>Join Voice Chat</span>
+                </button>
+            </div>
         </template>
         <template x-if="$store.voice.joined">
             <div class="flex flex-wrap items-center gap-1.5 w-full">

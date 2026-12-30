@@ -1,23 +1,22 @@
 <section
-    x-data="{ hintOpen: true }"
+    x-data="{ hintOpen: false }"
     aria-label="Role Mission Hints"
-    class="px-card mb-4 border border-cyan-500/30 bg-neutral-950/90"
-    style="--c:#38e1ff; padding: 0.85rem 1rem;"
+    class="ht-hint-bar mb-4"
 >
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-cyan-950 text-cyan-300 border border-cyan-700/70">
-                Quick Hints &middot; {{ role|upper }}
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="ht-hint-chip shrink-0">
+                Guide &middot; {{ role|title }}
             </span>
-            <span class="text-xs text-neutral-300">
-                No screen-sharing &mdash; talk with your team to solve all modules before the timer hits 00:00.
+            <span class="text-xs text-neutral-300 truncate">
+                Need a quick refresher on how to play your half?
             </span>
         </div>
         <button
             type="button"
             @click="hintOpen = !hintOpen"
-            class="px-2.5 py-1 rounded border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-semibold uppercase tracking-wider text-neutral-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-            x-text="hintOpen ? 'Hide Hints' : 'Show Hints'"
+            class="px-3 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-neutral-100 transition focus:outline-none focus:ring-2 focus:ring-cyan-400 shrink-0"
+            x-text="hintOpen ? 'Hide Guide' : 'Show Guide'"
         ></button>
     </div>
 

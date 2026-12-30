@@ -42,7 +42,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <!-- WIRES MODULE -->
             <section
-                class="relative bg-neutral-950 border border-amber-800/50 rounded-lg p-4 space-y-4 transition"
+                class="ht-bay ht-bay-amber relative rounded-xl p-4 space-y-4 transition"
                 :class="{ 'ring-2 ring-emerald-400': wireSuccessPulse }"
             >
                 <div class="flex items-center justify-between">
@@ -132,9 +132,9 @@
                                     role="dialog"
                                     aria-label="Confirm wire cut"
                                     @keydown.escape.prevent="cancelWireConfirm()"
-                                    class="mt-1.5 bg-neutral-900 border border-amber-500 rounded p-3 space-y-2 shadow-lg"
+                                    class="mt-2 bg-neutral-900/95 border border-amber-400/70 rounded-xl p-3.5 space-y-2.5 shadow-xl"
                                 >
-                                    <p class="text-xs text-amber-200" x-text="'Cut wire ' + wire.id + '? Strikes can\'t be undone.'"></p>
+                                    <p class="text-xs text-amber-100 leading-snug" x-text="'Cut wire ' + wire.id + '? Check with your Analyst first — wrong cuts add a strike.'"></p>
                                     <div class="flex gap-2">
                                         <button
                                             x-ref="confirmCutBtn"
@@ -163,22 +163,22 @@
             <section
                 tabindex="0"
                 @keydown="handleKeypadKey($event)"
-                class="bg-neutral-950 border border-amber-800/50 rounded-lg p-4 space-y-4 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                class="ht-bay ht-bay-amber rounded-xl p-4 space-y-4 focus:outline-none focus:ring-2 focus:ring-amber-400"
                 :class="{ 'ring-2 ring-emerald-400': otpSuccessPulse }"
             >
                 <div class="flex items-center justify-between">
                     <h2 class="text-xs uppercase tracking-widest text-amber-300 font-bold" x-text="isAuthStage ? 'Auth Code Entry (3-Digit)' : (quiz ? (quiz.topic + ' Access Keypad') : 'Auth Keypad')"></h2>
-                    <!-- LED Indicator (colour + explicit text label) -->
-                    <div class="flex items-center gap-2 px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 text-xs">
+                    <!-- LED Indicator (colour + glow + explicit text label) -->
+                    <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-neutral-900/90 border border-white/10 text-xs">
                         <span
                             class="w-3 h-3 rounded-full border border-white/30"
                             :class="{
-                                'bg-emerald-400': priv.led === 'green',
-                                'bg-amber-400': priv.led === 'amber',
-                                'bg-rose-500': priv.led === 'red'
+                                'bg-emerald-400 ht-led-glow-green': priv.led === 'green',
+                                'bg-amber-400 ht-led-glow-amber': priv.led === 'amber',
+                                'bg-rose-500 ht-led-glow-red': priv.led === 'red'
                             }"
                         ></span>
-                        <span class="uppercase font-bold text-neutral-200" x-text="'LED: ' + (priv.led || '—')"></span>
+                        <span class="uppercase font-bold text-neutral-100" x-text="'LED: ' + (priv.led || '—')"></span>
                     </div>
                 </div>
 
@@ -202,17 +202,17 @@
                 </template>
 
                 <!-- Digit Slots + Typed Digits -->
-                <div class="bg-black border border-neutral-800 rounded p-3 space-y-2">
-                    <div class="flex items-center justify-between text-[11px] text-neutral-500">
-                        <span x-text="'Expected length: ' + expectedCodeLength + ' digits'"></span>
+                <div class="bg-black/80 border border-amber-500/20 rounded-xl p-3 space-y-2 shadow-inner">
+                    <div class="flex items-center justify-between text-[11px] text-neutral-400">
+                        <span x-text="'Expected: ' + expectedCodeLength + ' digits'"></span>
                         <span x-text="'Attempts: ' + (priv.otp_attempts || 0)"></span>
                     </div>
                     <div class="flex items-center justify-center gap-2 py-1" aria-label="Entered OTP slots">
                         <template x-for="idx in expectedCodeLength" :key="idx">
                             <span
-                                class="w-8 h-10 rounded border flex items-center justify-center text-lg font-bold"
+                                class="w-9 h-11 rounded-lg border flex items-center justify-center text-lg font-bold font-mono transition"
                                 :class="idx <= code.length
-                                    ? 'bg-amber-950/50 border-amber-500 text-amber-200'
+                                    ? 'ht-key-slot-on bg-amber-950/60 border-amber-400 text-amber-200'
                                     : 'bg-neutral-950 border-neutral-800 text-neutral-600'"
                                 x-text="idx <= code.length ? code[idx - 1] : '○'"
                             ></span>
@@ -227,7 +227,7 @@
                             type="button"
                             @click="pressDigit(d)"
                             :disabled="otpSolved || otpLocked || isLocked || $store.ht.controlsDisabled || $store.ht.isBusy('enter_otp') || $store.ht.isBusy('enter_auth')"
-                            class="py-3 rounded bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-base font-bold text-amber-200 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                            class="ht-key-btn py-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700/90 text-base font-bold text-amber-200 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-amber-400"
                             x-text="d"
                         ></button>
                     </template>

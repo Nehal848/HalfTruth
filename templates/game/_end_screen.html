@@ -18,14 +18,14 @@
                             :class="$store.ht.result === 'WON' ? 'ht-end-pill-won' : 'ht-end-pill-lost'"
                         >
                             Room {{ game_session.room_code }} &middot;
-                            <span x-text="$store.ht.result === 'WON' ? 'Mission Complete' : 'Mission Failed'"></span>
+                            <span x-text="$store.ht.result === 'WON' ? 'Nice teamwork!' : 'So close — run it back?'"></span>
                         </span>
                     </div>
                     <h2
                         id="ht-end-title"
                         class="text-4xl font-extrabold tracking-widest"
                         :class="$store.ht.result === 'WON' ? 'ht-end-title-won' : 'ht-end-title-lost'"
-                        x-text="$store.ht.result"
+                        x-text="$store.ht.result === 'WON' ? 'DEFUSED' : 'BOOM'"
                     ></h2>
                     <p class="text-sm ht-end-subtitle" x-text="$store.ht.endReasonText"></p>
                 </div>
@@ -181,18 +181,18 @@
                 </div>
             </template>
 
-            <div class="flex flex-col sm:flex-row gap-3 pt-1">
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
                 <a
                     href="{% url 'mission_select' %}"
                     class="ht-end-btn-primary focus:outline-none focus:ring-2 focus:ring-emerald-300"
                 >
-                    Play Again
+                    Play Another Round
                 </a>
                 <a
                     href="/replay/{{ game_session.room_code }}/"
                     class="ht-end-btn-secondary focus:outline-none focus:ring-2 focus:ring-sky-400"
                 >
-                    View Replay
+                    Watch Replay
                 </a>
             </div>
         </div>

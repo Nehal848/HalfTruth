@@ -39,7 +39,7 @@
     <!-- Main Telemetry + Power Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <!-- Power Router (7 cols) -->
-        <section class="lg:col-span-7 bg-black/60 border border-cyan-900/70 rounded-lg p-4 space-y-4">
+        <section class="ht-bay ht-bay-cyan lg:col-span-7 rounded-xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Power Grid Router</h2>
                 <template x-if="ghostComms !== null">
@@ -97,7 +97,7 @@
         </section>
 
         <!-- Heat Gauge (5 cols) -->
-        <section class="lg:col-span-5 bg-black/60 border border-cyan-900/70 rounded-lg p-4 flex flex-col justify-between gap-4">
+        <section class="ht-bay ht-bay-cyan lg:col-span-5 rounded-xl p-4 flex flex-col justify-between gap-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Reactor Heat</h2>
                 <span
@@ -120,9 +120,9 @@
                         class="absolute inset-x-0 bottom-0 transition-all duration-100"
                         :style="'height: ' + currentHeat.toFixed(1) + '%'"
                         :class="{
-                            'bg-cyan-400': heatZone === 'nominal',
-                            'bg-amber-400': heatZone === 'warning',
-                            'bg-rose-500': heatZone === 'critical'
+                            'bg-cyan-400 ht-heat-bar-nominal': heatZone === 'nominal',
+                            'bg-amber-400 ht-heat-bar-warning': heatZone === 'warning',
+                            'bg-rose-500 ht-heat-bar-critical': heatZone === 'critical'
                         }"
                     ></div>
                 </div>
@@ -145,7 +145,7 @@
     <!-- Bottom Row: Vents, Auth Readout, Dead-Man Override -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <!-- Cooling Vents (5 cols) -->
-        <section class="lg:col-span-5 bg-black/60 border border-cyan-900/70 rounded-lg p-4 space-y-3">
+        <section class="ht-bay ht-bay-cyan lg:col-span-5 rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between">
                 <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Cooling Vents</h2>
                 <span class="text-xs text-neutral-300 tabular-nums" x-text="'Open: ' + openVentCount + '/' + maxOpenVents"></span>
@@ -164,10 +164,10 @@
                         :id="'ht-vent-btn-' + vent.id"
                         @click="toggleVent(vent.id)"
                         :disabled="$store.ht.controlsDisabled || $store.ht.isBusy('vent_' + vent.id) || ventCooldownMs(vent) > 0 || (!vent.open && ventLimitReached)"
-                        class="p-3 rounded-lg border text-center space-y-1 transition focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:opacity-45 disabled:cursor-not-allowed"
+                        class="p-3 rounded-xl border text-center space-y-1 transition active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:opacity-45 disabled:cursor-not-allowed"
                         :class="vent.open
-                            ? 'bg-cyan-950/70 border-cyan-400 text-cyan-200'
-                            : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:border-cyan-600'"
+                            ? 'ht-vent-open bg-cyan-950/75 border-cyan-400 text-cyan-200'
+                            : 'bg-neutral-950/90 border-neutral-800 text-neutral-300 hover:border-cyan-500/70'"
                     >
                         <div class="text-xs font-bold uppercase" x-text="'Vent ' + vent.id"></div>
                         <div
@@ -185,25 +185,25 @@
         </section>
 
         <!-- Auth Readout (4 cols) -->
-        <section class="lg:col-span-4 bg-black/60 border border-cyan-900/70 rounded-lg p-4 flex flex-col justify-between gap-3">
+        <section class="ht-bay ht-bay-cyan lg:col-span-4 rounded-xl p-4 flex flex-col justify-between gap-3">
             <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Vault Auth Readout</h2>
             <template x-if="env.auth_code">
-                <div class="bg-emerald-950/60 border border-emerald-500/80 rounded-lg p-3 text-center space-y-1">
+                <div class="bg-emerald-950/60 border border-emerald-400/70 rounded-xl p-3.5 text-center space-y-1 shadow-[0_0_24px_-10px_rgba(52,211,153,0.65)]">
                     <span class="block text-[10px] uppercase tracking-wider text-emerald-300">Active 3-Digit Auth Code</span>
-                    <span id="ht-coord-auth-code" class="block text-3xl font-bold tracking-[0.35em] text-emerald-200 select-text" x-text="env.auth_code"></span>
-                    <span class="block text-[10px] text-emerald-300/80">Relay to Field Agent to unlock OTP keypad.</span>
+                    <span id="ht-coord-auth-code" class="block text-3xl font-bold font-mono tracking-[0.35em] text-emerald-200 select-all" x-text="env.auth_code"></span>
+                    <span class="block text-[11px] text-emerald-200/85">Read this aloud to your Field Agent to unlock their keypad.</span>
                 </div>
             </template>
             <template x-if="!env.auth_code">
-                <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-3 text-center space-y-1">
-                    <span class="block text-xs font-bold uppercase text-amber-300">ENCRYPTED — insufficient vault power</span>
-                    <span class="block text-[11px] text-neutral-400">Boost Vault power high enough to decrypt code.</span>
+                <div class="bg-neutral-950/90 border border-neutral-800 rounded-xl p-3.5 text-center space-y-1">
+                    <span class="block text-xs font-bold uppercase text-amber-300">Locked — needs more Vault power</span>
+                    <span class="block text-[11px] text-neutral-400">Slide power toward Vault to reveal the code.</span>
                 </div>
             </template>
         </section>
 
         <!-- Dead-Man Override (3 cols) -->
-        <section class="lg:col-span-3 bg-black/60 border border-cyan-900/70 rounded-lg p-4 flex flex-col justify-between gap-3">
+        <section class="ht-bay ht-bay-cyan lg:col-span-3 rounded-xl p-4 flex flex-col justify-between gap-3">
             <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Dead-Man Override</h2>
             <button
                 id="ht-override-btn"

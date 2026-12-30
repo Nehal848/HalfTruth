@@ -188,13 +188,14 @@ def test_e2e_4p_replay_viewer_modes_integrity_and_tamper_demo(replay_asgi_server
             agt.click(f"section button:text-is('{ch}')")
         agt.click("button:has-text('Enter')")
 
-        for pg in [*pages.values(), spec_page]:
-            pg.wait_for_selector("text=WON")
+        for pg in pages.values():
+            pg.wait_for_selector("#ht-end-title:has-text('DEFUSED')")
+        spec_page.wait_for_selector("text=WON")
         judge_final_agent_text = spec_page.locator("[data-spectate-pane='agent']").inner_text()
 
-        # Participant clicks "View replay" on end screen
+        # Participant clicks "Watch Replay" on end screen
         h.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
-        h.click("a:has-text('View replay')")
+        h.click("a:has-text('Watch Replay')")
         h.wait_for_url(f"**/replay/{room_code}/")
         h.wait_for_selector("[data-replay-integrity-badge]:has-text('Verified')")
 
@@ -344,9 +345,9 @@ def test_e2e_4p_replay_overheat_lockout_highlight(replay_asgi_server: str) -> No
             # Coordinator sets 20/80 max heat -> 2 overheats (hard max_strikes=2) -> LOST
             pages["coordinator"].click("button:text-is('20/80')")
             for pg in pages.values():
-                pg.wait_for_selector("#ht-end-title:has-text('LOST')", timeout=120_000)
+                pg.wait_for_selector("#ht-end-title:has-text('BOOM')", timeout=120_000)
 
-            h.click("a:has-text('View replay')")
+            h.click("a:has-text('Watch Replay')")
             h.wait_for_url(f"**/replay/{room_code}/")
             h.wait_for_selector("[data-replay-integrity-badge]:has-text('Verified')")
 

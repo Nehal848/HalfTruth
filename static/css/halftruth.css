@@ -3794,3 +3794,80 @@ textarea {
     animation: none !important;
   }
 }
+
+
+/* ============================================================================
+   Role Console Tactile Polish (v47)
+   ============================================================================ */
+
+.ht-bay {
+  background: linear-gradient(180deg, rgba(12, 17, 29, 0.88), rgba(6, 9, 17, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 36px -24px rgba(0, 0, 0, 0.9);
+}
+
+.ht-bay-amber {
+  border: 1px solid rgba(251, 191, 36, 0.24);
+  box-shadow:
+    inset 0 2px 0 rgba(251, 191, 36, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 36px -24px rgba(0, 0, 0, 0.9);
+}
+
+.ht-bay-cyan {
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow:
+    inset 0 2px 0 rgba(34, 211, 238, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 36px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* Agent tactile keypad */
+.ht-key-btn {
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px -6px rgba(0, 0, 0, 0.8);
+}
+
+.ht-key-btn:not(:disabled):hover {
+  border-color: rgba(251, 191, 36, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px -6px rgba(251, 191, 36, 0.55);
+}
+
+.ht-key-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.ht-key-slot-on {
+  box-shadow: 0 0 14px -4px rgba(251, 191, 36, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Agent glowing LED indicator */
+.ht-led-glow-green {
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+}
+
+.ht-led-glow-amber {
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+}
+
+.ht-led-glow-red {
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.9);
+}
+
+/* Coordinator vent & heat bar glow */
+.ht-vent-open {
+  box-shadow: 0 0 18px -6px rgba(34, 211, 238, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.ht-heat-bar-nominal {
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.55);
+}
+
+.ht-heat-bar-warning {
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
+}
+
+.ht-heat-bar-critical {
+  box-shadow: 0 0 22px rgba(244, 63, 94, 0.8);
+}

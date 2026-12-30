@@ -60,9 +60,9 @@
         </div>
 
         <div role="note" class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10 text-xs">
-            <span class="px-badge" style="--c:#38e1ff">COMMS REQUIRED</span>
+            <span class="px-badge" style="--c:#34f5a1">VOICE READY</span>
             <span style="color: #d6d6e6;">
-                Hop on Discord or a voice call with your squad &mdash; nobody can see each other&rsquo;s screens.
+                Built-in voice chat is waiting inside the room &mdash; or stay on Discord with your squad. Nobody can see each other&rsquo;s screens.
             </span>
         </div>
     </section>
@@ -76,8 +76,11 @@
     </template>
 
     <!-- Role Slots -->
-    <section class="space-y-2">
-        <div class="px-lbl">PICK YOUR HALF OF THE TRUTH</div>
+    <section class="space-y-2.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="px-lbl">Choose Your Role</div>
+            <span class="text-xs text-neutral-400">Each role sees a different half of the room &mdash; pick what sounds most fun.</span>
+        </div>
         <div class="px-roles-grid">
             <template x-for="role in snapshot.roles" :key="role">
                 <div
@@ -136,30 +139,40 @@
     <!-- Squad Roster & Mission Readiness -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <section class="lg:col-span-2 px-card space-y-4" style="--c:#38e1ff">
-            <h2 class="px-lbl">Squad Roster</h2>
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="px-lbl">Your Squad</h2>
+                <span class="text-xs font-medium" style="color: var(--mut);" x-text="snapshot.participants.filter((p) => p.ready).length + ' of ' + snapshot.participants.length + ' ready'"></span>
+            </div>
             <div class="space-y-2.5">
                 <template x-for="p in snapshot.participants" :key="p.id">
-                    <div class="px-who justify-between flex-wrap gap-3 text-sm">
-                        <div class="flex items-center gap-3">
+                    <div
+                        class="px-who ht-operator-row justify-between flex-wrap gap-3 text-sm"
+                        :style="'--op-c:' + (p.role === 'hacker' ? '#3dff9a' : (p.role === 'analyst' ? '#7da2ff' : (p.role === 'agent' ? '#ffb020' : (p.role === 'coordinator' ? '#00d4ff' : '#94a3b8'))))"
+                    >
+                        <div class="flex items-center gap-3 min-w-0">
                             <span
-                                class="w-2.5 h-2.5 rounded-full"
-                                :class="p.connected ? 'bg-emerald-400' : 'bg-neutral-600'"
-                                :title="p.connected ? 'Connected' : 'Disconnected'"
+                                class="ht-avatar"
+                                x-text="(p.nickname || '?').slice(0, 1).toUpperCase()"
+                                aria-hidden="true"
                             ></span>
-                            <span class="font-semibold" x-text="p.nickname"></span>
-                            <template x-if="p.is_host">
-                                <span class="px-badge" style="--c:#ffb547">Host</span>
-                            </template>
-                            <template x-if="p.id === participantId">
-                                <span class="px-badge" style="--c:#38e1ff">You</span>
-                            </template>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-semibold text-neutral-100 truncate" x-text="p.nickname"></span>
+                                    <template x-if="p.is_host">
+                                        <span class="ht-host-badge">Host</span>
+                                    </template>
+                                    <template x-if="p.id === participantId">
+                                        <span class="px-badge" style="--c:#38e1ff">You</span>
+                                    </template>
+                                </div>
+                                <span class="text-[10px] uppercase tracking-wider text-neutral-400" x-text="p.connected ? (p.role ? roleLabel(p.role) : 'Picking a role…') : 'Reconnecting…'"></span>
+                            </div>
                         </div>
                         <div class="flex items-center gap-2.5 text-xs">
-                            <span class="px-lbl" x-text="p.role ? roleLabel(p.role) : 'No Role'"></span>
                             <span
                                 class="px-badge"
                                 :style="p.ready ? '--c:#34f5a1' : '--c:#a3a3b8'"
-                                x-text="p.ready ? 'READY' : 'NOT READY'"
+                                x-text="p.ready ? 'READY' : 'WAITING'"
                             ></span>
                             <template x-if="isHost && p.id !== participantId">
                                 <button type="button" @click="kickPlayer(p.id)" class="px-btn text-xs" style="padding: 4px 10px;">
@@ -174,7 +187,7 @@
 
         <section class="px-card space-y-4 flex flex-col justify-between" style="--c:#34f5a1">
             <div class="space-y-4">
-                <h2 class="px-lbl">Mission Readiness</h2>
+                <h2 class="px-lbl">Ready to Launch</h2>
 
                 <button
                     type="button"

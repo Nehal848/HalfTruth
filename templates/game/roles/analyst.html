@@ -107,9 +107,9 @@
         <div class="xl:col-span-2 space-y-4">
             <!-- WIRES TAB -->
             <section x-show="activeTab === 'wires'" role="tabpanel" class="space-y-3">
-                <div class="bg-sky-900/40 border border-sky-400/40 rounded px-3 py-2 text-xs text-sky-100 flex flex-wrap items-center justify-between gap-2">
-                    <span><strong>Rulebook Evaluation:</strong> First matching rule wins. Click a rule to cross it out locally.</span>
-                    <span class="uppercase text-[11px] text-sky-300" x-text="'Status: ' + (puzzles.wires?.status || 'pending')"></span>
+                <div class="bg-sky-900/35 border border-sky-400/35 border-l-2 border-l-sky-300 rounded-xl px-3.5 py-2.5 text-xs text-sky-100 flex flex-wrap items-center justify-between gap-2">
+                    <span><strong>How to read this:</strong> First matching rule wins. Tap any rule to cross it off as you go.</span>
+                    <span class="uppercase font-mono text-[10px] tracking-wider px-2 py-0.5 rounded-full bg-sky-950/80 border border-sky-400/30 text-sky-200" x-text="'Status: ' + (puzzles.wires?.status || 'pending')"></span>
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -119,7 +119,7 @@
                         type="search"
                         x-model="ruleFilter"
                         placeholder="Filter rules (e.g. blue, odd, last)…"
-                        class="w-full bg-sky-950/70 border border-sky-400/40 rounded px-3 py-1.5 text-xs text-sky-100 placeholder-sky-400/60 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                        class="w-full bg-sky-950/70 border border-sky-400/35 rounded-xl px-3.5 py-2 text-xs text-sky-100 placeholder-sky-400/60 transition focus:outline-none focus:ring-2 focus:ring-sky-300"
                     >
                 </div>
 
@@ -130,12 +130,18 @@
                                 type="button"
                                 @click="toggleRule(idx)"
                                 :aria-pressed="String(Boolean(crossedRules[idx]))"
-                                class="w-full text-left p-3 rounded border transition flex items-start gap-3 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                                class="w-full text-left p-3 rounded-xl border transition flex items-start gap-3 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-sky-300"
                                 :class="crossedRules[idx]
-                                    ? 'bg-sky-950/30 border-sky-400/20 text-sky-400/50 line-through'
-                                    : 'bg-sky-950/70 border-sky-400/40 text-sky-100 hover:border-sky-300'"
+                                    ? 'bg-sky-950/25 border-sky-400/15 text-sky-400/50 line-through'
+                                    : 'bg-sky-950/70 border-sky-400/35 text-sky-100 hover:bg-sky-900/50 hover:border-sky-300/70'"
                             >
-                                <span class="font-mono px-1.5 py-0.5 rounded bg-sky-900/80 border border-sky-400/30 text-[11px] font-bold shrink-0" x-text="idx + 1"></span>
+                                <span
+                                    class="font-mono w-6 h-6 rounded-lg border text-[11px] font-bold shrink-0 flex items-center justify-center transition"
+                                    :class="crossedRules[idx]
+                                        ? 'bg-sky-950/60 border-sky-400/20 text-sky-400/60'
+                                        : 'bg-sky-900/80 border-sky-400/35 text-sky-200'"
+                                    x-text="crossedRules[idx] ? '✓' : (idx + 1)"
+                                ></span>
                                 <span class="font-sans text-xs sm:text-sm leading-relaxed" x-text="ruleText"></span>
                             </button>
                         </li>
@@ -145,7 +151,7 @@
 
             <!-- OTP TAB -->
             <section x-show="activeTab === 'otp'" role="tabpanel" class="space-y-4">
-                <div class="font-sans bg-sky-900/40 border border-sky-400/40 rounded p-3.5 text-xs sm:text-sm text-sky-100 space-y-2 leading-relaxed">
+                <div class="font-sans bg-sky-900/35 border border-sky-400/35 border-l-2 border-l-sky-300 rounded-xl p-4 text-xs sm:text-sm text-sky-100 space-y-2 leading-relaxed">
                     <p class="font-bold uppercase tracking-wider text-sky-200 text-xs">How to Decode OTP (Step-by-Step Example)</p>
                     <p><strong>1. Hex &rarr; Digits:</strong> Ask Hacker for <strong>HDR</strong> and the <code class="font-mono text-cyan-300">30–39</code> hex bytes. Drop the leading <code class="font-mono text-cyan-300">3</code>: e.g. <code class="font-mono text-cyan-300">34 39 31 37 30 32</code> &rarr; <code class="font-mono text-white font-bold">491702</code>.</p>
                     <p><strong>2. Reverse Header Shift (mod 10):</strong> Look up HDR below. If <code class="font-mono">Uniform +2</code>, subtract 2 from each digit (<code class="font-mono">491702</code> &rarr; <code class="font-mono text-white font-bold">279580</code>, wrapping <code class="font-mono">0 - 2 = 8</code>). If <code class="font-mono">Alternating +k/-k</code>, do <code class="font-mono">-k, +k, -k, +k, -k, +k</code>.</p>
@@ -154,7 +160,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Header Table -->
-                    <div class="bg-sky-950/70 border border-sky-400/30 rounded overflow-hidden">
+                    <div class="bg-sky-950/70 border border-sky-400/30 rounded-xl overflow-hidden shadow-lg">
                         <h3 class="px-3 py-2 text-xs uppercase tracking-wider font-bold text-sky-200 border-b border-sky-400/30">
                             Header → Shift Pattern
                         </h3>

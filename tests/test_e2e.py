@@ -181,7 +181,7 @@ def test_e2e_full_3p_win_screenshots_and_no_leaks(asgi_server: str) -> None:
 
         # End screen appears on all 3 contexts
         for _role, page in pages.items():
-            page.wait_for_selector("#ht-end-title:has-text('WON')")
+            page.wait_for_selector("#ht-end-title:has-text('DEFUSED')")
         h.screenshot(path=str(img_dir / "hud_end.png"))
 
         # Verify DOM + WS frames never contain other roles' secrets or OTP answer
@@ -246,7 +246,7 @@ def test_e2e_strikes_refresh_and_offline_recovery(asgi_server: str) -> None:
         agt.click("button:has-text('Confirm Cut')")
 
         for page in pages.values():
-            page.wait_for_selector("#ht-end-title:has-text('LOST')")
+            page.wait_for_selector("#ht-end-title:has-text('BOOM')")
 
         for ctx in contexts.values():
             ctx.close()
@@ -286,7 +286,7 @@ def test_e2e_4p_full_flow_override_refresh_and_judge(asgi_server: str) -> None:
 
         coord = pages["coordinator"]
         coord.wait_for_selector("text=Coordinator Console")
-        coord.wait_for_selector("text=ENCRYPTED — insufficient vault power")
+        coord.wait_for_selector("text=Locked — needs more Vault power")
 
         # Open Vent 1 and Vent 2 -> verify cooldown label
         coord.click("#ht-vent-btn-1")
@@ -350,8 +350,9 @@ def test_e2e_4p_full_flow_override_refresh_and_judge(asgi_server: str) -> None:
             agt.click(f"section button:text-is('{ch}')")
         agt.click("button:has-text('Enter')")
 
-        for page in [*pages.values(), spec_page]:
-            page.wait_for_selector("text=WON")
+        for page in pages.values():
+            page.wait_for_selector("#ht-end-title:has-text('DEFUSED')")
+        spec_page.wait_for_selector("text=WON")
 
         # Verify zero leaks on Hacker / Analyst / Agent WS frames
         for role in ("hacker", "analyst", "agent"):
@@ -411,7 +412,7 @@ def test_e2e_4p_idle_coordinator_overheat_lockout_and_loss(asgi_server: str) -> 
                 env_next_at=now_dt2 + timedelta(seconds=1),
             )
             for page in pages.values():
-                page.wait_for_selector("#ht-end-title:has-text('LOST')", timeout=20000)
+                page.wait_for_selector("#ht-end-title:has-text('BOOM')", timeout=20000)
             for ctx in contexts.values():
                 ctx.close()
             browser.close()
@@ -456,12 +457,12 @@ def test_e2e_supervisor_timeout_and_tab_disconnect_recovery(asgi_server: str) ->
                 page.evaluate("() => window.Alpine?.store('ht')?._socket?.requestSync()")
 
             for page in pages.values():
-                page.wait_for_selector("#ht-end-title:has-text('LOST')", timeout=15000)
+                page.wait_for_selector("#ht-end-title:has-text('BOOM')", timeout=15000)
                 page.wait_for_selector("text=Time ran out")
 
             # Refreshing immediately after end still shows the end screen
             pages["hacker"].reload()
-            pages["hacker"].wait_for_selector("#ht-end-title:has-text('LOST')")
+            pages["hacker"].wait_for_selector("#ht-end-title:has-text('BOOM')")
 
             for ctx in contexts.values():
                 ctx.close()

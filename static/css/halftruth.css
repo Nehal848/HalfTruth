@@ -3871,3 +3871,45 @@ textarea {
 .ht-heat-bar-critical {
   box-shadow: 0 0 22px rgba(244, 63, 94, 0.8);
 }
+
+
+/* ============================================================================
+   End Screen & Help Drawer Entrance Polish (v48)
+   ============================================================================ */
+
+.ht-end-card {
+  animation: ht-card-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ht-help-panel {
+  animation: ht-drawer-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ht-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ht-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ht-end-card,
+  .ht-help-panel {
+    animation: none !important;
+  }
+}

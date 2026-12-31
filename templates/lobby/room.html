@@ -5,7 +5,7 @@
 {% block body_tab %}lobby{% endblock %}
 {% block head_scripts %}
 <script defer nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
-<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_3d.js' %}?v=2"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_3d.js' %}?v=4"></script>
 <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_vfx.js' %}?v=3"></script>
 {% endblock %}
 {% block main_container_class %}px-wrap px-lobby-wrap px-subpage-main{% endblock %}

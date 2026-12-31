@@ -15,8 +15,11 @@
 {% endblock %}
 
 {% block head_scripts %}
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_3d.js' %}?v=2"></script>
 <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/roles/' %}{{ role }}.js"></script>
 <script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/boot.js' %}?v=2"></script>
+<script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_vfx.js' %}?v=3"></script>
 {% endblock %}
 
 {% block navbar %}{% endblock %}
@@ -36,9 +39,13 @@
         'ht-room-critical': $store.ht.timeCritical && !$store.ht.isFinished
     }"
 >
-  <!-- Ambient tactical backdrop & scanline layer -->
-  <div aria-hidden="true" class="ht-room-bg"></div>
-  <div aria-hidden="true" class="ht-room-vignette"></div>
+  <!-- Full-viewport Three.js 3D WebGL Room -->
+  <div id="ht-room-gl" class="ht-room-gl" aria-hidden="true"></div>
+  <!-- Floating 3D Orbit Hint (visible only in Inspect 3D mode) -->
+  <div class="ht-inspect-banner" role="status">
+      <span>3D Room Mode &middot; Drag to orbit &middot; Scroll to zoom</span>
+      <button type="button" @click="window.htToggle3DInspect && window.htToggle3DInspect()" class="ht-inspect-exit">Back to HUD</button>
+  </div>
 
   <div class="relative z-[1] space-y-4">
     <!-- Warm Live Coach Strip -->
@@ -112,8 +119,8 @@
     {% include "game/_hud.html" %}
 
     <!-- Main Role Area + Sidebar -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <section id="ht-role-main" class="lg:col-span-8 min-w-0">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start ht-3d-deck">
+        <section id="ht-role-main" class="lg:col-span-8 min-w-0 ht-3d-panel">
             {% include "game/_atlas_beats.html" %}
             {% include "game/_rescue_beats.html" %}
             {% include "game/_role_hints.html" %}
@@ -134,7 +141,7 @@
 
         <aside
             id="ht-sidebar-aside"
-            class="lg:col-span-4 space-y-4 lg:block"
+            class="lg:col-span-4 space-y-4 lg:block ht-3d-panel ht-3d-panel-side"
             :class="$store.ht.drawerOpen ? 'block' : 'hidden lg:block'"
         >
             {% include "game/_presence.html" %}

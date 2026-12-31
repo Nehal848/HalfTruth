@@ -209,7 +209,13 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
                 return rescueRoles[this.role] || this.role;
             }
             if (!this.quiz) {
-                return this.role;
+                const classicRoles = {
+                    hacker: "Hacker",
+                    analyst: "Analyst",
+                    agent: "Field Agent",
+                    coordinator: "Coordinator",
+                };
+                return classicRoles[this.role] || this.role;
             }
             const atlasRoles = {
                 hacker: "Decoder Bench",
@@ -559,6 +565,9 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
             setTimeout(() => {
                 this.screenFlash = false;
             }, 600);
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ht:vfx", { detail: { type: "overheat" } }));
+            }
             this.pushToast("SYSTEM OVERHEAT — lockout engaged", "error", 5000);
         },
 
@@ -566,6 +575,9 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
             soundMgr.strike();
             this.strikeShake = true;
             this.screenFlash = true;
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ht:vfx", { detail: { type: "strike" } }));
+            }
             setTimeout(() => {
                 this.strikeShake = false;
             }, 500);
@@ -588,6 +600,13 @@ export function createHalfTruthStore(bootstrap, { sound = null, socket = null } 
             if (!endSoundPlayed) {
                 endSoundPlayed = true;
                 soundMgr.end(outcome === "WON");
+                if (typeof window !== "undefined") {
+                    window.dispatchEvent(
+                        new CustomEvent("ht:vfx", {
+                            detail: { type: outcome === "WON" ? "won" : "lost" },
+                        })
+                    );
+                }
             }
         },
 

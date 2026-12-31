@@ -18,19 +18,17 @@
             }"
         >
             <!-- Role SVG icon -->
-            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <template x-if="$store.ht.role === 'hacker'">
-                    <path d="M3 4a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V4zm3 3l3 3-3 3 1.4 1.4L11.8 10 7.4 5.6 6 7zm5 6h4v-2h-4v2z"/>
-                </template>
-                <template x-if="$store.ht.role === 'analyst'">
-                    <path d="M4 3h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm2 4v2h8V7H6zm0 4v2h5v-2H6z"/>
-                </template>
-                <template x-if="$store.ht.role === 'agent'">
-                    <path d="M11 2L4 11h5l-1 7 8-10h-5l0-6z"/>
-                </template>
-                <template x-if="$store.ht.role === 'coordinator'">
-                    <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 3a2 2 0 100 4 2 2 0 000-4z"/>
-                </template>
+            <svg x-show="$store.ht.role === 'hacker'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M3 4a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V4zm3 3l3 3-3 3 1.4 1.4L11.8 10 7.4 5.6 6 7zm5 6h4v-2h-4v2z"/>
+            </svg>
+            <svg x-show="$store.ht.role === 'analyst'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M4 3h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm2 4v2h8V7H6zm0 4v2h5v-2H6z"/>
+            </svg>
+            <svg x-show="$store.ht.role === 'agent'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M11 2L4 11h5l-1 7 8-10h-5l0-6z"/>
+            </svg>
+            <svg x-show="$store.ht.role === 'coordinator'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 3a2 2 0 100 4 2 2 0 000-4z"/>
             </svg>
             <span x-text="$store.ht.roleLabel"></span>
         </span>
@@ -220,6 +218,17 @@
         >
             <span x-text="$store.ht.highContrast ? 'High Contrast' : 'Contrast'"></span>
         </button>
+
+        <button
+            type="button"
+            x-data="{ active: false }"
+            @ht-inspect3d.window="active = Boolean($event.detail?.active)"
+            @click="window.htToggle3DInspect && window.htToggle3DInspect()"
+            class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-cyan-400"
+            :class="active ? 'border-cyan-400 bg-cyan-500 text-neutral-950' : 'border-cyan-500/40 bg-neutral-950/70 hover:bg-cyan-950/60 text-cyan-200'"
+            title="Orbit full 3D room (Alt+3)"
+            x-text="active ? 'HUD' : '3D Room'"
+        >3D Room</button>
 
         <button
             type="button"

@@ -216,6 +216,7 @@
 
     <!-- Revealed Telemetry Panel (Classic Bomb Defusal or active Wires/OTP in Education) -->
     <template x-if="!puzzles.quiz && !puzzles.rescue || $store.ht.state?.sequence?.active_item === 'wires' || $store.ht.state?.sequence?.active_item === 'otp'">
+        <div class="space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-black border border-emerald-900/70 rounded-lg p-4 space-y-2">
                 <h2 class="text-xs uppercase tracking-widest text-emerald-500" x-text="($store.ht.state?.theme_pack?.serial_label || 'Hardware Serial') + ' (diag)'"></h2>
@@ -246,6 +247,19 @@
                     <p class="text-xs text-neutral-600">Locked — run <code>scan</code> in terminal to capture feed.</p>
                 </template>
             </div>
+        </div>
+        <!-- Compact Live Signal Link Telemetry Strip -->
+        <div class="ht-hacker-link-bar rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+            <div class="flex items-center gap-2.5">
+                <span class="ht-link-pulse" :class="systems && !systems.comms_online ? 'ht-link-pulse-off' : ''" aria-hidden="true"></span>
+                <span class="uppercase tracking-[0.16em] text-emerald-300/90" x-text="systems && !systems.comms_online ? 'Uplink Degraded · Boost Comms' : 'Encrypted Relay · Active'"></span>
+            </div>
+            <div class="flex items-center gap-3 text-emerald-400/75">
+                <span x-text="'DIAG ' + (priv.revealed?.serial ? 'LOCKED' : 'READY')"></span>
+                <span class="opacity-40">|</span>
+                <span x-text="'SCAN ' + (priv.revealed?.feed ? 'CAPTURED' : 'STANDBY')"></span>
+            </div>
+        </div>
         </div>
     </template>
 

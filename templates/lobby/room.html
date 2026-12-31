@@ -2,10 +2,21 @@
 {% load static %}
 
 {% block title %}HalfTruth // Lobby {{ game_session.room_code }}{% endblock %}
+{% block body_tab %}lobby{% endblock %}
+{% block head_scripts %}
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'vendor/three.min.js' %}"></script>
+<script defer nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_3d.js' %}?v=2"></script>
+<script type="module" nonce="{{ request.csp_nonce }}" src="{% static 'js/halftruth/room_vfx.js' %}?v=3"></script>
+{% endblock %}
 {% block main_container_class %}px-wrap px-lobby-wrap px-subpage-main{% endblock %}
 
 {% block content %}
 {{ snapshot|json_script:"lobby-snapshot-data" }}
+<div id="ht-room-gl" class="ht-room-gl" aria-hidden="true"></div>
+<div class="ht-inspect-banner" role="status">
+    <span>3D Lobby Room &middot; Drag to orbit &middot; Scroll to zoom</span>
+    <button type="button" @click="window.htToggle3DInspect && window.htToggle3DInspect()" class="ht-inspect-exit">Back to Lobby</button>
+</div>
 <div class="px-sub-back-row mb-3 justify-between flex-wrap gap-3">
     <button
         type="button"
@@ -48,6 +59,9 @@
                 ></span>
                 <button type="button" @click="copyCode()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedCode ? 'Copied ✓' : 'Copy Code'"></span>
+                </button>
+                <button type="button" @click="window.htToggle3DInspect && window.htToggle3DInspect()" class="px-btn text-xs" style="padding: 6px 14px; border-color: rgba(56, 225, 255, 0.5); color: #a5f3fc;">
+                    3D Room
                 </button>
                 <button type="button" @click="copyShareLink()" class="px-btn text-xs" style="padding: 6px 14px;">
                     <span x-text="copiedLink ? 'Link Copied ✓' : 'Copy Share Link'"></span>

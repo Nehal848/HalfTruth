@@ -13,7 +13,7 @@
       "input": "static/css/input.css",
       "config": "tailwind.config.js",
       "output": "static/css/app.css",
-      "sha256": "e291d60093bac1f1b2962951d85fbcd8e64333ad1663092155383ee9fca9fce6",
+      "sha256": "70a227d081e66ddea7e15b0619144e5538eb228306399103798cd31d04685185",
       "cli_sha256": {
         "linux-x64": "7d24f7fa191d2193b78cd5f5a42a6093e14409521908529f42d80b11fde1f1d4",
         "linux-arm64": "69b1378b8133192d7d2feb12a116fa12d035594f58db3eff215879e4ad8cf39b",

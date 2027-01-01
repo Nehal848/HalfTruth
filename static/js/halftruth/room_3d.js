@@ -971,7 +971,12 @@
     };
 
     const clock = new THREE.Clock();
+    let rafId = null;
+    let contextLost = false;
+    let disposed = false;
+
     const render = () => {
+        if (disposed || contextLost) return;
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
         const st = getStoreState();
@@ -1014,8 +1019,49 @@
         dust.rotation.y += 0.012 * dt;
 
         renderer.render(scene, camera);
-        if (!reduceMotion) window.requestAnimationFrame(render);
+        if (!reduceMotion && !disposed && !contextLost) {
+            rafId = window.requestAnimationFrame(render);
+        }
     };
+
+    const disposeMaterial = (mat) => {
+        if (!mat) return;
+        for (const key of ["map", "bumpMap", "emissiveMap", "roughnessMap", "normalMap"]) {
+            if (mat[key] && typeof mat[key].dispose === "function") mat[key].dispose();
+        }
+        if (typeof mat.dispose === "function") mat.dispose();
+    };
+
+    const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        scene.traverse((obj) => {
+            if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+            if (Array.isArray(obj.material)) obj.material.forEach(disposeMaterial);
+            else disposeMaterial(obj.material);
+        });
+        renderer.dispose();
+        window.__htRoom3dInit = false;
+    };
+
+    renderer.domElement.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        contextLost = true;
+        if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+    });
+    renderer.domElement.addEventListener("webglcontextrestored", () => {
+        if (disposed) return;
+        contextLost = false;
+        render();
+    });
+    window.addEventListener("pagehide", dispose, { once: true });
 
     render();
 })();

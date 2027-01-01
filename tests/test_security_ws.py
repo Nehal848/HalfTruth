@@ -343,7 +343,7 @@ async def test_ws_closes_1011_when_redis_unavailable(settings) -> None:
     hdrs = [WS_ORIGIN, (b"cookie", f"sessionid={sk}".encode())]
     comm = WebsocketCommunicator(application, f"/ws/game/{session.room_code}/", headers=hdrs)
     try:
-        ok, code = await comm.connect()
+        ok, code = await comm.connect(timeout=5.0)
         assert not ok
         assert code == 1011
     finally:

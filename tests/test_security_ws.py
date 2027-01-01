@@ -181,7 +181,9 @@ async def test_ws_slow_consumer_drops_with_4408(monkeypatch, settings) -> None:
     try:
         ok, _ = await comm.connect()
         assert ok
-        await asyncio.sleep(0.05)
+        deadline = asyncio.get_running_loop().time() + 2.0
+        while not ACTIVE_WS_CONSUMERS and asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(0.01)
         active = list(ACTIVE_WS_CONSUMERS)
         assert active
         consumer = active[-1]
@@ -240,7 +242,13 @@ async def test_ws_200_connect_disconnect_cycles_no_task_leak(settings) -> None:
     assert (await warm.connect())[0]
     await _recv_until(warm, lambda m: m.get("type") == "presence")
     await warm.disconnect()
-    await asyncio.sleep(0.05)
+    prev_count = len(asyncio.all_tasks())
+    for _ in range(10):
+        await asyncio.sleep(0.02)
+        cur_count = len(asyncio.all_tasks())
+        if cur_count >= prev_count:
+            break
+        prev_count = cur_count
 
     baseline_tasks = len(asyncio.all_tasks())
     for _ in range(200):
@@ -249,7 +257,11 @@ async def test_ws_200_connect_disconnect_cycles_no_task_leak(settings) -> None:
         assert ok
         await comm.disconnect()
 
-    await asyncio.sleep(0.1)
+    deadline = asyncio.get_running_loop().time() + 2.0
+    while (
+        len(asyncio.all_tasks()) > baseline_tasks and asyncio.get_running_loop().time() < deadline
+    ):
+        await asyncio.sleep(0.01)
     after_tasks = len(asyncio.all_tasks())
     assert after_tasks <= baseline_tasks
 

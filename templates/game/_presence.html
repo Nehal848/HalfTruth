@@ -24,9 +24,8 @@
                         :class="{ 'ht-avatar-speaking': ($store.voice.peerStates[player.role] || (player.id === $store.ht.participantId ? $store.voice.localState : 'offline')) === 'speaking' }"
                         x-text="(player.nickname || '?').slice(0, 1).toUpperCase()"
                         aria-hidden="true"
-                    >
-                        <span class="sr-only" x-text="player.connected ? 'Connected' : 'Disconnected'"></span>
-                    </span>
+                    ></span>
+                    <span class="sr-only" x-text="player.connected ? 'Connected' : 'Disconnected'"></span>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="truncate font-semibold text-neutral-100" x-text="player.nickname"></span>

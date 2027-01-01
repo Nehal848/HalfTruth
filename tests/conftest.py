@@ -8,7 +8,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def _enforce_async_safety_flag(monkeypatch):
     """Ensure Django never bypasses async safety checks during tests."""
-    monkeypatch.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "false")
+    monkeypatch.delenv("DJANGO_ALLOW_ASYNC_UNSAFE", raising=False)
 
 
 @pytest.fixture(autouse=True)

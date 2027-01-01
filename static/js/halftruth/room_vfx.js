@@ -252,6 +252,10 @@ function initRoomVfx() {
 
     const drawStaticBackdrop = () => {
         bgCtx.clearRect(0, 0, width, height);
+        // Skip redundant concentric rings & ambient motes when Three.js 3D room is active
+        if (document.getElementById("ht-room-gl")) {
+            return;
+        }
         const pal = getPalette();
         const cx = width * 0.5;
         const cy = height * 0.48;
@@ -409,11 +413,13 @@ function initRoomVfx() {
         window.requestAnimationFrame(tick);
     };
 
-    // Subtle welcome energy pulse on room load (strictly behind UI panels)
-    window.setTimeout(() => {
-        const pal = getPalette();
-        addBgRing(width * 0.5, height * 0.45, pal[0], Math.min(width, height) * 0.55, 2.5);
-    }, 350);
+    // Subtle welcome energy pulse on room load (skipped when Three.js 3D room is active)
+    if (!document.getElementById("ht-room-gl")) {
+        window.setTimeout(() => {
+            const pal = getPalette();
+            addBgRing(width * 0.5, height * 0.45, pal[0], Math.min(width, height) * 0.55, 2.5);
+        }, 350);
+    }
 
     window.requestAnimationFrame(tick);
 }

@@ -58,7 +58,6 @@ jobs:
       SECRET_KEY: ci-test-secret-key
       DATABASE_URL: postgres://halftruth:halftruth@localhost:5432/halftruth
       REDIS_URL: redis://localhost:6379/0
-      DJANGO_ALLOW_ASYNC_UNSAFE: "false"
 
     steps:
       - uses: actions/checkout@v7
@@ -115,7 +114,6 @@ jobs:
           SECRET_KEY: ci-prod-deploy-check-secret-key-with-more-than-50-unique-chars-0123456789
           ALLOWED_HOSTS: localhost
           SECURE_SSL_REDIRECT: "True"
-          DJANGO_ALLOW_ASYNC_UNSAFE: ""
         run: python manage.py check --deploy --fail-level WARNING
 
       - name: Run Python tests with coverage gates
